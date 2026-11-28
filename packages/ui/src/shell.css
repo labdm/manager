@@ -67,7 +67,7 @@
 }
 
 /* The nav floats above the list and clear of the PWA's bottom edge. The strip is
-   hit-through; only the rounded button rail and the buttons themselves draw. */
+   hit-through; the rounded panel is a frosted glass layer over the rows. */
 .shell-main > .destination-bar {
   position: absolute;
   right: 0;
@@ -92,8 +92,10 @@
   padding: 0.35rem;
   border: 1px solid var(--border);
   border-radius: 1.5rem;
-  background: transparent;
-  box-shadow: none;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 8px 24px rgb(20 24 40 / 10%);
   pointer-events: auto;
 }
 

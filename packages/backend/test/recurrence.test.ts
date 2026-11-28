@@ -4,9 +4,15 @@ import { civilDayStart, periodStartFor } from "../convex/lib/civilDates";
 import { applyOverdue } from "../convex/lib/overdueService";
 import {
   createRecurrence,
+  reconcileOwner,
   reconcileRecurrence,
 } from "../convex/lib/recurrenceService";
-import { createTask, deleteTask, listTasks } from "../convex/lib/taskService";
+import {
+  createTask,
+  deleteTask,
+  listTasks,
+  setTaskDone,
+} from "../convex/lib/taskService";
 import { fakeDb, seedUser } from "./fakeDb";
 
 const OWNER = "user_1" as Id<"users">;
@@ -63,7 +69,71 @@ describe("recurrence", () => {
     expect(await listTasks(writer, OWNER, NOW)).toHaveLength(1);
   });
 
-  it("journal: stack daily keeps all three periods open", async () => {
+  it("replace hides a completed older occurrence after the reset", async () => {
+    const db = fakeDb();
+    await seedUser(db, OWNER);
+    const writer = db.asWriter();
+    const recurrence = await createRecurrence(
+      writer,
+      OWNER,
+      {
+        behavior: "replace",
+        cadence: "daily",
+        timezone: TZ,
+        title: "Dishes",
+        anchorOn: TWO_DAYS_AGO,
+      },
+      NOW,
+    );
+    const old = db.all("tasks")[0] as unknown as Doc<"tasks">;
+    await setTaskDone(writer, OWNER, old._id, true, TWO_DAYS_AGO + 60_000);
+    expect((await listTasks(writer, OWNER, TWO_DAYS_AGO + 60_000)).some((row) => row.done)).toBe(true);
+
+    await reconcileRecurrence(writer, recurrence, NOW);
+
+    const storedOld = await db.get(old._id);
+    expect(storedOld?.done).toBe(true);
+    expect(storedOld?.outcome).toBe("superseded");
+    expect(storedOld?.open).toBe(false);
+
+    const visible = await listTasks(writer, OWNER, NOW);
+    expect(visible).toHaveLength(1);
+    expect(visible[0].periodStart).toBe(periodStartFor("daily", NOW, TZ));
+    expect(visible[0].done).toBe(false);
+  });
+
+  it("replace leaves non-repeating tasks alone", async () => {
+    const db = fakeDb();
+    await seedUser(db, OWNER);
+    const writer = db.asWriter();
+    await createRecurrence(
+      writer,
+      OWNER,
+      {
+        behavior: "replace",
+        cadence: "daily",
+        timezone: TZ,
+        title: "Dishes",
+        anchorOn: TWO_DAYS_AGO,
+      },
+      NOW,
+    );
+    const oneOff = await createTask(writer, OWNER, {
+      title: "One-off",
+      dueAt: TWO_DAYS_AGO,
+    });
+    await setTaskDone(writer, OWNER, oneOff.id, true, TWO_DAYS_AGO + 60_000);
+
+    await reconcileOwner(writer, OWNER, NOW);
+
+    const visible = await listTasks(writer, OWNER, NOW);
+    expect(visible).toHaveLength(2);
+    const row = visible.find((task) => task.id === oneOff.id);
+    expect(row?.done).toBe(true);
+    expect(row?.outcome).toBeUndefined();
+  });
+
+  it("journal: stack keeps all three periods open", async () => {
     const db = fakeDb();
     await seedUser(db, OWNER);
     const writer = db.asWriter();

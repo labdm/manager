@@ -199,13 +199,12 @@ export async function reconcileRecurrence(
   }
 
   if (recurrence.behavior === "replace") {
-    // Only the current period is minted. Older open rows leave the board.
-    const rows = await occurrences(db, recurrence._id);
-    for (const row of rows) {
+    // Only the current period stays visible. A completed older occurrence is
+    // just as stale as a missed one: hide both from the board and the list.
+    for (const row of existing) {
       if (
         row.deletedAt === undefined &&
-        row.outcome === undefined &&
-        !row.done &&
+        row.outcome !== "superseded" &&
         row.periodStart !== undefined &&
         row.periodStart < current
       ) {
