@@ -150,6 +150,12 @@ export const declineInviteRef = makeFunctionReference<
   unknown
 >("invites:decline");
 
+export const markInviteSeenRef = makeFunctionReference<
+  "mutation",
+  { id: string },
+  unknown
+>("invites:markSeen");
+
 export const listRoutingsRef = makeFunctionReference<
   "query",
   Record<string, never>,

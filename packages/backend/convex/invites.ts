@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 import { findCurrentUser, requireUser } from "./users";
 import { inviteWire } from "./lib/clientWire";
@@ -6,8 +7,10 @@ import {
   acceptInvite,
   createInvite,
   declineInvite,
+  INVITE_DESTINATION_URL,
   listInvites,
   markInviteSeen,
+  prepareInviteDelivery,
 } from "./lib/inviteService";
 
 export const list = query({
@@ -40,7 +43,30 @@ export const create = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-    const created = await createInvite(ctx.db, user._id, args);
+    const now = Date.now();
+    const created = await createInvite(ctx.db, user._id, args, now);
+    const { recipient, groupName, inviterName } = await prepareInviteDelivery(
+      ctx.db,
+      created,
+      now,
+    );
+
+    ctx.scheduler.runAfter(0, internal.inviteDelivery.sendEmail, {
+      to: created.email,
+      groupName,
+      inviterName,
+    });
+    if (recipient) {
+      ctx.scheduler.runAfter(0, internal.pushNode.sendToUser, {
+        userId: recipient._id,
+        title: `Invitation to ${groupName}`,
+        body: `${inviterName} invited you. Open Groups to respond.`,
+        url: INVITE_DESTINATION_URL,
+        kind: "invite",
+        requestId: String(created._id),
+        requestedAt: now,
+      });
+    }
     return { id: created._id };
   },
 });

@@ -77,6 +77,8 @@ export interface FeedRow {
   questMark?: boolean;
   taskId?: Id<"tasks"> | string;
   alertId?: string;
+  /** In-app message deep link, for example an invitation's Groups destination. */
+  url?: string;
   inviteId?: string;
   progressionId?: string;
   questionId?: string;
