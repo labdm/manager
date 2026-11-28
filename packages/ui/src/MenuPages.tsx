@@ -22,7 +22,6 @@ import type { BoardSlice } from "./homeTypes";
 import type {
   ActivityValue,
   CategoryRecord,
-  GroupItem,
   InviteItem,
   MenuPage,
   ResourceRecord,
@@ -46,7 +45,6 @@ export interface MenuPageViewProps {
   resources: ResourceRecord[];
   categories: CategoryRecord[];
   contacts: InviteItem[];
-  groups: GroupItem[];
   error?: string | null;
   buildInfo?: BuildInfo;
   vapidPublicKey?: string;
@@ -55,7 +53,8 @@ export interface MenuPageViewProps {
   onActivityChange: (value: ActivityValue) => void;
   onResetMinuteChange: (value: number) => void;
   onCreateRouting: (name: string, cadence: "daily" | "weekly" | "monthly", title: string) => Promise<void> | void;
-  onCreate: (kind: "resource" | "category" | "group" | "invite" | "quest" | "progression") => void;
+  onCreate: (kind: "resource" | "category" | "group" | "quest" | "progression") => void;
+  onOpenGroups: () => void;
   onBack: () => void;
 }
 
@@ -175,7 +174,6 @@ export function MenuPageView({
   resources,
   categories,
   contacts,
-  groups,
   error,
   buildInfo,
   vapidPublicKey,
@@ -185,6 +183,7 @@ export function MenuPageView({
   onResetMinuteChange,
   onCreateRouting,
   onCreate,
+  onOpenGroups,
   onBack,
 }: MenuPageViewProps) {
   const title = TITLES[page];
@@ -270,11 +269,11 @@ export function MenuPageView({
           resources={resources}
           categories={categories}
           contacts={contacts}
-          groups={groups}
           routings={routings}
           error={error}
           onCreate={onCreate}
           onCreateRouting={onCreateRouting}
+          onOpenGroups={onOpenGroups}
         />
       ) : null}
 

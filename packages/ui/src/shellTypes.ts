@@ -91,12 +91,23 @@ export interface FeedRow {
   hint?: string | null;
 }
 
+export interface GroupMemberPreview {
+  id: string;
+  name?: string;
+  email?: string;
+  role?: string;
+}
+
 export interface GroupItem {
   id: string;
   name: string;
   isDefault?: boolean;
   role?: string;
   canInvite?: boolean;
+  icon?: string | null;
+  color?: string | null;
+  memberCount?: number;
+  members?: GroupMemberPreview[];
 }
 
 export interface InviteItem {

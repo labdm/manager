@@ -1,6 +1,7 @@
 import type { DatabaseReader, DatabaseWriter } from "../_generated/server";
 import type { Doc, Id, TableNames } from "../_generated/dataModel";
 import { normalizeTitle } from "./taskFields";
+import { userError } from "./userErrors";
 
 export type MemberRole = Doc<"spaceMembers">["role"];
 
@@ -30,7 +31,7 @@ export async function createDefaultGroup(
     createdAt: now,
   });
   const created = await db.get(id);
-  if (!created) throw new Error("Group not found");
+  if (!created) userError("Group not found");
   return created;
 }
 
@@ -95,7 +96,7 @@ export async function assertCanReadGroup(
   groupId: Id<"spaces">,
 ): Promise<void> {
   const member = await membershipFor(db, userId, groupId);
-  if (!member) throw new Error("Group not found");
+  if (!member) userError("Group not found");
 }
 
 export async function assertCanWriteGroup(
@@ -104,7 +105,7 @@ export async function assertCanWriteGroup(
   groupId: Id<"spaces">,
 ): Promise<void> {
   const member = await membershipFor(db, userId, groupId);
-  if (!memberCanWrite(member)) throw new Error("Group write denied");
+  if (!memberCanWrite(member)) userError("Group write denied");
 }
 
 export async function assertGroupIsShareable(
@@ -113,7 +114,7 @@ export async function assertGroupIsShareable(
 ): Promise<void> {
   const group = await db.get(groupId);
   if (group && group.isDefault) {
-    throw new Error("Default group cannot be shared");
+    userError("Default group cannot be shared");
   }
 }
 
@@ -124,7 +125,7 @@ export async function assertCanInvite(
 ): Promise<void> {
   await assertGroupIsShareable(db, groupId);
   const member = await membershipFor(db, userId, groupId);
-  if (!memberCanInvite(member)) throw new Error("Invite permission required");
+  if (!memberCanInvite(member)) userError("Invite permission required");
 }
 
 /**
@@ -192,7 +193,7 @@ export async function createGroup(
     createdAt: now,
   });
   const created = await db.get(id);
-  if (!created) throw new Error("Group not found");
+  if (!created) userError("Group not found");
   return created;
 }
 
@@ -216,7 +217,7 @@ export async function renameGroup(
 ): Promise<Doc<"spaces">> {
   await assertCanWriteGroup(db, userId, groupId);
   const group = await db.get(groupId);
-  if (!group || group.deletedAt !== undefined) throw new Error("Group not found");
+  if (!group || group.deletedAt !== undefined) userError("Group not found");
   const patch: Partial<Doc<"spaces">> = {};
   // Same path for the default group and every other group.
   if (input.name !== undefined) patch.name = normalizeTitle(input.name);
@@ -224,7 +225,7 @@ export async function renameGroup(
   if (input.color !== undefined) patch.color = input.color;
   await db.patch(groupId, patch);
   const updated = await db.get(groupId);
-  if (!updated) throw new Error("Group not found");
+  if (!updated) userError("Group not found");
   return updated;
 }
 
@@ -236,8 +237,8 @@ export async function removeGroup(
 ): Promise<{ success: true; id: Id<"spaces"> }> {
   await assertCanWriteGroup(db, userId, groupId);
   const group = await db.get(groupId);
-  if (!group || group.deletedAt !== undefined) throw new Error("Group not found");
-  if (group.isDefault) throw new Error("Default group cannot be deleted");
+  if (!group || group.deletedAt !== undefined) userError("Group not found");
+  if (group.isDefault) userError("Default group cannot be deleted");
   await db.patch(groupId, { deletedAt: now });
   return { success: true, id: groupId };
 }
@@ -285,4 +286,39 @@ export async function listMembers(
     .withIndex("by_space", (q) => q.eq("spaceId", groupId))
     .collect();
   return rows.filter((row) => row.deletedAt === undefined);
+}
+
+/** Compact stats for a group card: one count and a short avatar stack. */
+export async function groupMemberStats(
+  db: DatabaseReader,
+  userId: Id<"users">,
+  groupId: Id<"spaces">,
+  previewLimit = 7,
+): Promise<{
+  memberCount: number;
+  members: Array<{
+    id: Id<"users">;
+    name?: string;
+    email?: string;
+    role: MemberRole;
+  }>;
+}> {
+  await assertCanReadGroup(db, userId, groupId);
+  const rows = await db
+    .query("spaceMembers")
+    .withIndex("by_space", (q) => q.eq("spaceId", groupId))
+    .collect();
+  const members = rows.filter((row) => row.deletedAt === undefined);
+  const previews = await Promise.all(
+    members.slice(0, previewLimit).map(async (member) => {
+      const user = await db.get(member.userId);
+      return {
+        id: member.userId,
+        name: user?.name,
+        email: user?.email,
+        role: member.role,
+      };
+    }),
+  );
+  return { memberCount: members.length, members: previews };
 }
