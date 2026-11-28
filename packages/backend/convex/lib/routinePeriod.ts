@@ -83,20 +83,27 @@ function intervalDays(routine: Routine): number {
   return routine.unit === "weeks" ? every * 7 : every;
 }
 
-/** Local midnight that opens the period containing `now`. */
-export function periodStartEpoch(routine: Routine, now: number, timezone: string): number {
+/** Start of the period containing `now`, at the user's configured reset time. */
+export function periodStartEpoch(
+  routine: Routine,
+  now: number,
+  timezone: string,
+  resetMinute = 0,
+): number {
   const zone = timezoneOf(timezone);
-  if (routine.kind === "weekly") return weekStart(now, zone);
-  if (routine.kind === "monthly") return monthStart(now, zone);
+  // Moving the clock back moves the civil boundary to the configured time.
+  const moment = now - resetMinute * 60_000;
+  if (routine.kind === "weekly") return weekStart(moment, zone);
+  if (routine.kind === "monthly") return monthStart(moment, zone);
   if (routine.kind === "interval") {
-    const anchor = civilDayStart(routine.anchorOn ?? now, zone);
-    const cursor = civilDayStart(now, zone);
+    const anchor = civilDayStart(routine.anchorOn ?? moment, zone);
+    const cursor = civilDayStart(moment, zone);
     const step = intervalDays(routine);
     const fromAnchor = periodsBetween("daily", anchor, cursor, zone);
     const index = Math.floor(fromAnchor / step);
     return addPeriods("daily", anchor, index * step, zone);
   }
-  return civilDayStart(now, zone);
+  return civilDayStart(moment, zone);
 }
 
 export function periodIdFor(routine: Routine, start: number): string {
@@ -107,9 +114,17 @@ export function periodIdFor(routine: Routine, start: number): string {
 }
 
 /** Null for a quest: quests do not reset. */
-export function periodId(routine: Routine, now: number, timezone: string): string | null {
+export function periodId(
+  routine: Routine,
+  now: number,
+  timezone: string,
+  resetMinute = 0,
+): string | null {
   if (routine.kind === "none") return null;
-  return periodIdFor(routine, periodStartEpoch(routine, now, timezone));
+  return periodIdFor(
+    routine,
+    periodStartEpoch(routine, now, timezone, resetMinute),
+  );
 }
 
 export function shiftPeriod(
@@ -132,10 +147,11 @@ export function streakFor(
   periodIds: ReadonlySet<string>,
   now: number,
   timezone: string,
+  resetMinute = 0,
 ): number {
   if (routine.kind === "none") return 0;
   const zone = timezoneOf(timezone);
-  let start = periodStartEpoch(routine, now, zone);
+  let start = periodStartEpoch(routine, now, zone, resetMinute);
   if (!periodIds.has(periodIdFor(routine, start))) {
     start = shiftPeriod(routine, start, -1, zone);
   }
@@ -166,10 +182,20 @@ export function nextReminderAt(
   return at > now ? at : on(shiftPeriod(routine, start, 1, zone));
 }
 
-export function resetHint(kind: string | undefined): string | null {
-  if (kind === "daily") return "Resets at midnight";
-  if (kind === "weekly") return "Resets Monday";
-  if (kind === "monthly") return "Resets on the 1st";
-  if (kind === "interval") return "Resets each period";
+function clockLabel(minutes: number): string {
+  const hours = String(Math.floor(minutes / 60)).padStart(2, "0");
+  const mins = String(minutes % 60).padStart(2, "0");
+  return `${hours}:${mins}`;
+}
+
+export function resetHint(
+  kind: string | undefined,
+  resetMinute = 0,
+): string | null {
+  const at = resetMinute > 0 ? ` at ${clockLabel(resetMinute)}` : "";
+  if (kind === "daily") return resetMinute > 0 ? `Resets daily${at}` : "Resets at midnight";
+  if (kind === "weekly") return `Resets Monday${at}`;
+  if (kind === "monthly") return `Resets on the 1st${at}`;
+  if (kind === "interval") return `Resets each period${at}`;
   return null;
 }

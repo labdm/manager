@@ -9,6 +9,7 @@ import {
 import { DEFAULT_TIMEZONE, periodId, readRoutine } from "./routinePeriod";
 import { fireStateRoutings, stateRevision } from "./routingService";
 import { normalizeTitle } from "./taskFields";
+import { resetMinuteFor } from "./userSettings";
 
 export type ResourceView = {
   id: Id<"resources">;
@@ -368,7 +369,12 @@ export async function setTaskResourceEffect(
   const applied = task.done === true;
   const appliedPeriod =
     applied && routine.kind !== "none"
-      ? (periodId(routine, now, task.routineTimezone || DEFAULT_TIMEZONE) ?? undefined)
+      ? (periodId(
+          routine,
+          now,
+          task.routineTimezone || DEFAULT_TIMEZONE,
+          await resetMinuteFor(db, ownerId),
+        ) ?? undefined)
       : undefined;
   const effect: ResourceEffect = { resourceId, delta };
   if (existing) {

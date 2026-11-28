@@ -97,7 +97,7 @@ export function TaskForm({
             onChange={(event) => setDraft({ ...draft, plannedDay: event.target.value })}
           />
         </Field>
-        <Field label="Recurrence">
+        <Field label="Reset">
           <select
             className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
             value={draft.routine}
@@ -105,12 +105,15 @@ export function TaskForm({
               setDraft({ ...draft, routine: event.target.value as TaskFormDraft["routine"] })
             }
           >
-            <option value="none">Quest — does not repeat</option>
+            <option value="none">Never — stays until done</option>
             <option value="daily">Daily</option>
             <option value="weekly">Weekly</option>
             <option value="monthly">Monthly</option>
             <option value="interval">Every N days or weeks</option>
           </select>
+          <p className="text-xs text-muted-foreground">
+            A finished repeating task stays visible as done until its next reset.
+          </p>
         </Field>
         {draft.routine === "interval" ? (
           <div className="flex gap-2">

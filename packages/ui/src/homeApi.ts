@@ -162,6 +162,18 @@ export const setActivityRef = makeFunctionReference<
   unknown
 >("users:setActivityOnTasks");
 
+export const meRef = makeFunctionReference<
+  "query",
+  Record<string, never>,
+  { resetMinute?: number | null } | null
+>("users:me");
+
+export const setResetMinuteRef = makeFunctionReference<
+  "mutation",
+  { value: number },
+  unknown
+>("users:setResetMinute");
+
 export const listCategoriesRef = makeFunctionReference<
   "query",
   Record<string, never>,

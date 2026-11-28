@@ -5,6 +5,7 @@ import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
 import { ActivityControl } from "./Forms";
 import { HapticsSettings } from "./HapticsSettings";
+import { Input } from "./components/ui/input";
 import { ManagePage } from "./ManagePage";
 import { achievementCounts } from "./shellFacts";
 import { hapticsSupported, playCompleteSound, readSoundMuted, writeSoundMuted } from "./feedback";
@@ -15,6 +16,7 @@ import {
   type PushTimingReport,
 } from "./pushClient";
 import { savePushSubscriptionRef, sendTestPushRef } from "./homeApi";
+import { minutesToTimeStr, timeStrToMinutes } from "./taskFacts";
 import { CHANGELOG, DONATE_URL } from "./support";
 import type { BoardSlice } from "./homeTypes";
 import type {
@@ -38,6 +40,7 @@ export interface MenuPageViewProps {
   page: MenuPage;
   board: BoardSlice | null;
   activity: ActivityValue;
+  resetMinute: number;
   routings: RoutingItem[];
   events: ReadonlyArray<{ id: string; title: string; kind?: string }>;
   resources: ResourceRecord[];
@@ -50,6 +53,7 @@ export interface MenuPageViewProps {
   update?: UpdateControl;
   onSignOut?: () => void;
   onActivityChange: (value: ActivityValue) => void;
+  onResetMinuteChange: (value: number) => void;
   onCreateRouting: (name: string, cadence: "daily" | "weekly" | "monthly", title: string) => Promise<void> | void;
   onCreate: (kind: "resource" | "category" | "group" | "invite" | "quest" | "progression") => void;
   onBack: () => void;
@@ -165,6 +169,7 @@ export function MenuPageView({
   page,
   board,
   activity,
+  resetMinute,
   routings,
   events,
   resources,
@@ -177,6 +182,7 @@ export function MenuPageView({
   update,
   onSignOut,
   onActivityChange,
+  onResetMinuteChange,
   onCreateRouting,
   onCreate,
   onBack,
@@ -228,6 +234,21 @@ export function MenuPageView({
       {page === "settings" ? (
         <div className="flex flex-col gap-3">
           <ActivityControl value={activity} onChange={onActivityChange} />
+          <section className="flex flex-col gap-2 rounded-xl border bg-card p-3">
+            <h3 className="text-sm font-medium">Reset time</h3>
+            <p className="text-xs text-muted-foreground">
+              Local time when daily, weekly and monthly tasks become open again.
+            </p>
+            <Input
+              type="time"
+              aria-label="Reset time"
+              value={minutesToTimeStr(resetMinute)}
+              onChange={(event) => {
+                const value = timeStrToMinutes(event.target.value);
+                if (value != null) onResetMinuteChange(value);
+              }}
+            />
+          </section>
           <SoundToggle />
           {hapticsSupported() ? <HapticsSettings /> : null}
           <Notifications vapidPublicKey={vapidPublicKey} />

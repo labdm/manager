@@ -1,6 +1,5 @@
 import {
   AlertCircle,
-  Calendar,
   CalendarDays,
   CalendarRange,
   CircleHelp,
@@ -114,12 +113,6 @@ export function ProductRow({ row, selected, onOpen, onAction, onSecondary, celeb
             <span className="mt-0.5 block truncate text-xs text-muted-foreground">{row.body}</span>
           ) : null}
           {row.hint ? <span className="mt-0.5 block truncate text-xs text-muted-foreground">{row.hint}</span> : null}
-          {row.plannedLabel ? (
-            <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-              <Calendar className="size-3 shrink-0" aria-hidden="true" />
-              <span className="min-w-0">{row.plannedLabel}</span>
-            </span>
-          ) : null}
           {row.countdown ? (
             <span
               className={cn(

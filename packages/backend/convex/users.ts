@@ -59,6 +59,7 @@ export async function upsertUserByTokenIdentifier(
     if (email && email !== existing.email) patch.email = email;
     if (promote && existing.role !== "admin") patch.role = "admin";
     if (existing.activityOnTasks === undefined) patch.activityOnTasks = "others";
+    if (existing.resetMinute === undefined) patch.resetMinute = 0;
 
     if (Object.keys(patch).length > 0) {
       await ctx.db.patch(existing._id, patch);
@@ -78,12 +79,30 @@ export async function upsertUserByTokenIdentifier(
     email,
     role: promote ? "admin" : "user",
     activityOnTasks: "others",
+    resetMinute: 0,
   });
   await createDefaultGroup(ctx.db, id);
   const created = await ctx.db.get(id);
   if (!created) throw new Error("Could not create user");
   return created;
 }
+
+/** Local minute of day (0–1439) at which repeating tasks reset. */
+export const setResetMinute = mutation({
+  args: { value: v.number() },
+  handler: async (ctx, args) => {
+    if (
+      !Number.isInteger(args.value) ||
+      args.value < 0 ||
+      args.value > 1439
+    ) {
+      throw new Error("Invalid reset time");
+    }
+    const user = await requireUser(ctx);
+    await ctx.db.patch(user._id, { resetMinute: args.value });
+    return { ...user, resetMinute: args.value };
+  },
+});
 
 /** Look up a user by token identifier without mutating. */
 export async function findUserByTokenIdentifier(

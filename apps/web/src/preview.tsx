@@ -29,9 +29,9 @@ const STARTER: FeedRow[] = [
 
 const TABS = [
   { id: "quests", label: "Quests" },
-  { id: "daily", label: "Daily", hint: "Resets at midnight" },
-  { id: "weekly", label: "Weekly", hint: "Resets Monday" },
-  { id: "monthly", label: "Monthly", hint: "Resets on the 1st" },
+  { id: "daily", label: "Daily", hint: "Repeats every day" },
+  { id: "weekly", label: "Weekly", hint: "Repeats every week" },
+  { id: "monthly", label: "Monthly", hint: "Repeats every month" },
   { id: "events", label: "Events" },
 ] as const;
 
