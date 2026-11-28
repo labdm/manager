@@ -118,6 +118,7 @@ import {
   taskPayloadFromForm,
   taskToRow,
   activityVisible,
+  answerableInvites,
   inviteToRow,
 } from "./shellFacts";
 import {
@@ -737,6 +738,12 @@ export function Shell({
     return [...byId.values()];
   }, [alerts, board?.alerts]);
 
+  // Invites to groups the viewer is not in yet are theirs to answer.
+  const incomingInvites = useMemo(
+    () => answerableInvites(invites, groups),
+    [groups, invites],
+  );
+
   const rows = useMemo(() => {
     if (destination === "messages") return messageAlerts.map(alertToRow);
     if (destination !== "tasks") return [];
@@ -746,9 +753,7 @@ export function Shell({
       ),
       ...(board?.alerts ?? []).map(alertToRow),
       ...(board?.questions ?? []).map(questionToRow),
-      ...invites
-        .filter((invite) => !invite.status || invite.status === "pending")
-        .map((invite) => inviteToRow(invite, groups)),
+      ...incomingInvites.map((invite) => inviteToRow(invite, groups)),
       ...(board?.progressions ?? []).map(progressionToRow),
       ...(board?.quests ?? []).map(questToRow),
     ];
@@ -760,7 +765,7 @@ export function Shell({
       }
       return true;
     });
-  }, [activity, board, chip, destination, groups, invites, locallySeen, messageAlerts]);
+  }, [activity, board, chip, destination, groups, incomingInvites, locallySeen, messageAlerts]);
 
   useEffect(() => {
     writeShellLocation({
@@ -804,16 +809,6 @@ export function Shell({
     return map;
   }, [invites]);
   const selectedInvites = selectedGroup ? pendingInvitesByGroup.get(selectedGroup.id) ?? [] : [];
-  // Invites to groups the viewer is not in yet are theirs to answer.
-  const incomingInvites = useMemo(
-    () =>
-      invites.filter(
-        (invite) =>
-          (!invite.status || invite.status === "pending") &&
-          !groups.some((group) => group.id === invite.groupId),
-      ),
-    [groups, invites],
-  );
 
   function resetPanes() {
     setSelected(null);

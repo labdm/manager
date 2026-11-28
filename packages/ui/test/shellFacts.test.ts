@@ -1,7 +1,8 @@
 import type { Id } from "@manager/backend/convex/_generated/dataModel";
 import { describe, expect, it } from "vitest";
-import { taskToRow } from "../src/shellFacts";
+import { answerableInvites, taskToRow } from "../src/shellFacts";
 import type { BoardTask } from "../src/homeTypes";
+import type { GroupItem, InviteItem } from "../src/shellTypes";
 
 const NOW = Date.UTC(2026, 10, 28, 12, 0);
 
@@ -29,5 +30,18 @@ describe("task rows", () => {
     const row = taskToRow(task({ deadlineAt }), new Set(), NOW);
     expect(row.countdown?.text).toBe("1h");
     expect(row.dueText).toBeTruthy();
+  });
+});
+
+describe("answerable invites", () => {
+  const groups: GroupItem[] = [{ id: "group-owned", name: "Household" }];
+
+  it("keeps pending invites to groups the viewer has not joined", () => {
+    const invites: InviteItem[] = [
+      { id: "incoming", groupId: "group-other", status: "pending" },
+      { id: "sent", groupId: "group-owned", status: "pending" },
+      { id: "answered", groupId: "group-other", status: "accepted" },
+    ];
+    expect(answerableInvites(invites, groups).map((invite) => invite.id)).toEqual(["incoming"]);
   });
 });

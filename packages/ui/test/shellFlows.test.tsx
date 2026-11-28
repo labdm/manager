@@ -179,7 +179,7 @@ beforeEach(() => {
     ],
   });
   state.queries.set(listInvitesRef, {
-    invites: [{ id: "inv1", groupId: "g1", email: "sam@example.com", status: "pending", origin: "member" }],
+    invites: [{ id: "inv1", groupId: "g-other", email: "sam@example.com", status: "pending", origin: "member" }],
   });
   state.queries.set(listCategoriesRef, [{ id: "cat1", name: "Home" }]);
   state.queries.set(listResourcesRef, [{ id: "res1", title: "Milk", quantity: 1, unit: "L" }]);
@@ -413,6 +413,19 @@ describe("shell item actions", () => {
     render(<Shell />);
     await user.click(await screen.findByRole("button", { name: "Done" }));
     expect((await screen.findByRole("alert")).textContent).toContain("toggle failed");
+  });
+
+  it("does not offer to accept an invite the viewer sent", async () => {
+    state.queries.set(listInvitesRef, {
+      invites: [
+        { id: "sent", groupId: "g1", email: "sam2@example.com", status: "pending", origin: "self" },
+        { id: "incoming", groupId: "g-other", email: "sam@example.com", status: "pending", origin: "member" },
+      ],
+    });
+    render(<Shell />);
+    await screen.findByText("Invite sam@example.com");
+    expect(screen.queryByText("Invite sam2@example.com")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Accept" })).toHaveLength(1);
   });
 
   it("marks a message read, accepts an invite, and declines an invite", async () => {

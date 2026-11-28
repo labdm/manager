@@ -6,21 +6,57 @@ export const CHANGELOG: ReadonlyArray<{ version: string; date: string; items: re
     version: "Unreleased",
     date: "2026-11-28",
     items: [
-      "Quests, Daily, Weekly and Monthly each have a segmented progress meter.",
-      "A routine resets from a completion record for that period. Waiting tasks stay visible until unblocked.",
-      "Checking a task plays a short animation, a synthesized chime and a vibration where the device allows it.",
-      "The web app can be installed, and reminders can arrive as Web Push.",
+      "Shell chrome matches the paper canvas and the bottom navigation fits the phone viewport.",
+      "Sent group invites no longer appear as invitations you can accept yourself.",
+      "Progression milestone knobs are exactly two concentric circles.",
+      "About reports the deployed release and checks the server build instead of only the service worker.",
+    ],
+  },
+  {
+    version: "0.1.10",
+    date: "2026-11-28",
+    items: [
+      "Polished the progress meter, done stamp and shell backgrounds.",
+      "Delivered group invitations by email, in-app message and push.",
+    ],
+  },
+  {
+    version: "0.1.9",
+    date: "2026-11-28",
+    items: [
+      "Scoped repeating tasks to their own tab and added reset settings.",
+      "Rebuilt Groups and scoped invites.",
+      "Fixed Groups refresh, invite visibility, group management and the Manage tab.",
+    ],
+  },
+  {
+    version: "0.1.8",
+    date: "2026-11-28",
+    items: ["Instrumented and accelerated web push delivery."],
+  },
+  {
+    version: "0.1.7",
+    date: "2026-11-28",
+    items: ["Polished the web shell and feedback UI."],
+  },
+  {
+    version: "0.1.6",
+    date: "2026-11-28",
+    items: [
+      "Fit the signed-in shell to phone viewports.",
+      "Gamified the web board with routines and installable push.",
+      "Polished the web shell, account, feedback and push setup.",
     ],
   },
   {
     version: "0.1.5",
     date: "2026-11-25",
-    items: ["Row-first shell on the web app."],
+    items: ["Locked shell navigation and item actions with tests."],
   },
   {
     version: "0.1.4",
     date: "2026-11-25",
-    items: ["Groups, routings and the activity split."],
+    items: ["Groups, routings and the activity split across web, Apple and Android."],
   },
   {
     version: "0.1.3",

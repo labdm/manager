@@ -28,9 +28,7 @@ export function SectionMeter({
         aria-label={summary.total ? `${summary.done} of ${summary.total} done` : "No tasks in this section yet"}
       >
         <div className="section-meter-track" aria-hidden="true">
-          <div className="section-meter-fill" style={{ width: `${summary.percent}%` }}>
-            <span className="section-meter-gloss" />
-          </div>
+          <div className="section-meter-fill" style={{ width: `${summary.percent}%` }} />
           {summary.total > 0
             ? MILESTONE_STEPS.map((milestone) => {
                 const reached = summary.percent >= milestone;

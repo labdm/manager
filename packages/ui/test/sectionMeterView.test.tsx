@@ -7,10 +7,23 @@ import { SectionMeter } from "../src/SectionMeter";
 const meterCss = readFileSync(resolve(process.cwd(), "src/sectionMeter.css"), "utf8");
 
 describe("section meter visuals", () => {
-  it("uses a full-width track and concentric two-circle knobs", () => {
+  it("uses a full-width track and exactly two concentric circles per knob", () => {
     expect(meterCss).toMatch(/\.section-meter-track\s*\{[^}]*width:\s*100%/);
-    expect(meterCss).toContain(".section-meter-knob-outer");
-    expect(meterCss).toContain(".section-meter-knob-inner");
+    const knobRule = meterCss.match(/\.section-meter-knob\s*\{[^}]*\}/)?.[0] ?? "";
+    const innerRule =
+      meterCss
+        .split(/\n\s*\n/)
+        .map((block) => block.trim())
+        .find((block) => block.startsWith(".section-meter-knob-inner {")) ?? "";
+
+    expect(knobRule).not.toContain("display: grid");
+    expect(innerRule).toContain("top: 50%");
+    expect(innerRule).toContain("left: 50%");
+    expect(innerRule).toContain("transform: translate(-50%, -50%)");
+    expect(meterCss).not.toContain("section-meter-gloss");
+    expect(meterCss).not.toContain("knob-pop");
+    expect(meterCss).not.toContain("knob-halo");
+    expect(meterCss).not.toContain(".section-meter-knob.is-reached::after");
   });
 
   it("reaches a milestone only at its threshold and keeps the prize locked", () => {
@@ -25,6 +38,7 @@ describe("section meter visuals", () => {
       />,
     );
 
+    expect(container.querySelector(".section-meter-gloss")).toBeNull();
     const knobs = container.querySelectorAll(".section-meter-knob");
     expect(knobs).toHaveLength(3);
     for (const knob of knobs) {

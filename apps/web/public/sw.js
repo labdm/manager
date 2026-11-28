@@ -1,4 +1,6 @@
-const CACHE = "manager-shell-v2";
+const BUILD = "__MANAGER_VERSION__";
+const SHA = "__MANAGER_SHA__";
+const CACHE = `manager-shell-${BUILD}-${SHA}`;
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
