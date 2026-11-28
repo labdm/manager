@@ -19,7 +19,7 @@ export function FormFrame({
 }) {
   return (
     <section
-      className="flex h-full flex-col gap-4 overflow-y-auto p-4"
+      className="nav-clearance flex h-full flex-col gap-4 overflow-y-auto p-4"
       aria-label={title}
     >
       <div className="flex items-center gap-2">

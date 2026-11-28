@@ -16,6 +16,10 @@
     <link rel="stylesheet" href="/src/index.css" />
   </head>
   <body>
+    <!-- Safari 26 ignores theme-color. These canvas-colored slivers make it tint
+         its own top and bottom chrome with the exact page color. -->
+    <div class="safari-tint safari-tint-top" aria-hidden="true"></div>
+    <div class="safari-tint safari-tint-bottom" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

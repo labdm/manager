@@ -257,7 +257,7 @@ function RowDetail({
 }) {
   const specialized = row.type === "question" || row.type === "progression" || row.type === "quest";
   return (
-    <section className="flex h-full flex-col gap-4 overflow-y-auto p-4" aria-label="Row detail">
+    <section className="nav-clearance flex h-full flex-col gap-4 overflow-y-auto p-4" aria-label="Row detail">
       <div className="flex items-center gap-2 md:hidden">
         <Button type="button" variant="ghost" size="icon" aria-label="Back" onClick={onBack}>
           <ArrowLeft aria-hidden="true" />
@@ -431,7 +431,7 @@ function GroupDetail({
   const canManage = group.canManage ?? (group.role === "owner" || group.role === "admin");
 
   return (
-    <section className="flex h-full flex-col gap-4 overflow-y-auto p-4" aria-label="Group detail">
+    <section className="nav-clearance flex h-full flex-col gap-4 overflow-y-auto p-4" aria-label="Group detail">
       <div className="flex items-center gap-2 md:hidden">
         <Button type="button" variant="ghost" size="icon" aria-label="Back" onClick={onBack}>
           <ArrowLeft aria-hidden="true" />
@@ -1521,10 +1521,10 @@ export function Shell({
                   <DropdownMenuTrigger asChild>
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
                       aria-label="Group switcher"
-                      className="max-w-[12rem]"
+                      className="max-w-[12rem] px-2"
                     >
                       <span className="truncate">
                         {filterGroup ? filterGroup.name : "Groups"}
@@ -1563,7 +1563,11 @@ export function Shell({
                       return (
                         <TabsTrigger key={item.id} value={item.id} title={CHIP_HINTS[item.id]}>
                           {item.label}
-                          {count > 0 ? <Badge variant="secondary">{count}</Badge> : null}
+                          {count > 0 ? (
+                            <span className="text-xs font-semibold tabular-nums text-foreground">
+                              {count}
+                            </span>
+                          ) : null}
                         </TabsTrigger>
                       );
                     })}
@@ -1589,7 +1593,11 @@ export function Shell({
                 >
                   <div
                     key={destination === "tasks" ? `${chip}-${slide}` : destination}
-                    className={cn("pb-4", slide === "left" && "board-slide-left", slide === "right" && "board-slide-right")}
+                    className={cn(
+                      "nav-clearance",
+                      slide === "left" && "board-slide-left",
+                      slide === "right" && "board-slide-right",
+                    )}
                     style={{ touchAction: "pan-y" }}
                   >
                     {!ready ? <p className="px-4 text-sm text-muted-foreground">Loading…</p> : null}
@@ -1642,7 +1650,7 @@ export function Shell({
               </div>
             </div>
 
-            <nav className="destination-bar shrink-0 lg:hidden" aria-label="Primary">
+            <nav className="destination-bar lg:hidden" aria-label="Primary">
               <div className="destination-panel">
                 {DESTINATIONS.map((item) => {
                   const Icon = DESTINATION_ICONS[item.id];

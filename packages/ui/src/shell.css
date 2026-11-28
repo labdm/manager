@@ -24,6 +24,7 @@
 }
 
 .shell-main {
+  position: relative;
   flex: 1 1 auto;
   height: 100%;
   min-height: 0;
@@ -65,14 +66,21 @@
   flex-shrink: 0;
 }
 
+/* The nav floats over the list. Only the buttons draw; the strip is a hit-through
+   transparent layer, so scrolled rows stay visible and scroll under it. */
 .shell-main > .destination-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
   display: flex;
-  flex-shrink: 0;
   justify-content: center;
   padding: 0.35rem 0.75rem 0.5rem;
   background: transparent;
   border: 0;
   box-shadow: none;
+  pointer-events: none;
   touch-action: manipulation;
 }
 
@@ -81,11 +89,12 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.125rem;
   width: min(28rem, 100%);
-  padding: 0.35rem;
-  border: 1px solid var(--border);
-  border-radius: 1.5rem;
-  background: var(--background);
-  box-shadow: 0 8px 24px rgb(20 24 40 / 12%);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: auto;
 }
 
 .destination-button {
@@ -263,6 +272,12 @@
     flex: 1 1 auto;
     width: 100%;
     min-height: 0;
+  }
+
+  /* The floating nav covers the bottom of the scroll surface. Keep the last
+     row reachable instead of letting it disappear under the buttons. */
+  .nav-clearance {
+    padding-bottom: 5rem;
   }
 }
 
