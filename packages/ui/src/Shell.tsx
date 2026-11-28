@@ -56,6 +56,7 @@ import {
 } from "./Forms";
 import { MenuButton, type ShellProfile } from "./AppMenu";
 import { chipAfterSwipe } from "./chipSwipe";
+import { errorMessage, reportError } from "./ErrorReporting";
 import { playCompleteSound, triggerFeedback } from "./feedback";
 import { meterSegments, sectionComplete } from "./meter";
 import { MenuPageView, type BuildInfo } from "./MenuPages";
@@ -136,10 +137,6 @@ const TIMEZONE = resolvedTimezone();
 
 function emptyBoard(): BoardSlice {
   return { tasks: [], progressions: [], quests: [], alerts: [], questions: [] };
-}
-
-function errorMessage(caught: unknown, fallback: string): string {
-  return caught instanceof Error ? caught.message : fallback;
 }
 
 /** iOS Safari's toolbars change the visible viewport after load. */
@@ -416,26 +413,40 @@ export function Shell({
   }, [chip, groupId, sliceBoard]);
 
   const loadQueries = useCallback(async () => {
-    try {
-      const [alertsResult, groupsResult, invitesResult, categoriesResult, resourcesResult, routingsResult] =
-        await Promise.all([
-          convex.query(listAlertsRef, {}),
-          convex.query(listGroupsRef, {}),
-          convex.query(listInvitesRef, {}),
-          convex.query(listCategoriesRef, {}),
-          convex.query(listResourcesRef, {}),
-          convex.query(listRoutingsRef, {}),
-        ]);
-      setAlerts(Array.isArray(alertsResult) ? alertsResult : []);
-      setGroups(groupsResult?.groups ?? []);
-      setInvites(invitesResult?.invites ?? []);
-      setCategories(Array.isArray(categoriesResult) ? categoriesResult : []);
-      setResources(Array.isArray(resourcesResult) ? resourcesResult : []);
-      setRoutings(routingsResult?.routings ?? []);
-    } catch {
-      // A function from a later milestone may not be deployed. The screens
-      // stay usable and the failure surfaces when the user writes to one.
+    // One missing or failed query must not hide unrelated screens. In
+    // particular, messages cannot block the group list (and group creation).
+    const [alerts, groups, invites, categories, resources, routings] = await Promise.allSettled([
+      convex.query(listAlertsRef, {}),
+      convex.query(listGroupsRef, {}),
+      convex.query(listInvitesRef, {}),
+      convex.query(listCategoriesRef, {}),
+      convex.query(listResourcesRef, {}),
+      convex.query(listRoutingsRef, {}),
+    ]);
+
+    if (alerts.status === "fulfilled") {
+      setAlerts(
+        Array.isArray(alerts.value)
+          ? alerts.value.map((row) => ({
+              ...row,
+              origin: row.origin ?? row.authorOrigin ?? null,
+            }))
+          : [],
+      );
+    } else {
+      reportError(alerts.reason, "query");
     }
+    if (groups.status === "fulfilled") setGroups(groups.value?.groups ?? []);
+    else reportError(groups.reason, "query");
+    if (invites.status === "fulfilled") setInvites(invites.value?.invites ?? []);
+    else reportError(invites.reason, "query");
+    if (categories.status === "fulfilled") setCategories(Array.isArray(categories.value) ? categories.value : []);
+    else reportError(categories.reason, "query");
+    if (resources.status === "fulfilled") setResources(Array.isArray(resources.value) ? resources.value : []);
+    else reportError(resources.reason, "query");
+    if (routings.status === "fulfilled") setRoutings(routings.value?.routings ?? []);
+    else reportError(routings.reason, "query");
+
     try {
       const meResult = await convex.query(meRef, {});
       if (typeof meResult?.resetMinute === "number") setResetMinute(meResult.resetMinute);

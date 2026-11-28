@@ -2,6 +2,8 @@ export type { BuildInfo } from "./MenuPages";
 export { MenuButton } from "./AppMenu";
 export type { ShellProfile } from "./AppMenu";
 export { DownloadPage } from "./DownloadPage";
+export { AppErrorBoundary, GlobalErrorReporter, reportError } from "./ErrorReporting";
+export { errorMessage } from "./ErrorReporting";
 export { ProductRow } from "./Row";
 export { SectionMeter } from "./SectionMeter";
 export { playCompleteSound, prefersReducedMotion, vibrateComplete } from "./feedback";

@@ -122,7 +122,7 @@ export function alertToRow(alert: AlertItem): FeedRow {
     action: "Mark as read",
     groupMark: Boolean(alert.groupId),
     alertId: alert.id,
-    origin: alert.origin ?? null,
+    origin: alert.origin ?? alert.authorOrigin ?? null,
   };
 }
 
