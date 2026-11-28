@@ -4,14 +4,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
 import { RoutingForm } from "./Forms";
 import type { CategoryRecord, InviteItem, ResourceRecord, RoutingItem } from "./shellTypes";
 
-export type ManageTab = "events" | "resources" | "categories" | "contacts" | "groups" | "routines" | "tracks";
+export type ManageTab = "events" | "resources" | "categories" | "contacts" | "routines" | "tracks";
 
 const TABS: ReadonlyArray<{ id: ManageTab; label: string }> = [
   { id: "events", label: "Events" },
   { id: "resources", label: "Resources" },
   { id: "categories", label: "Categories" },
   { id: "contacts", label: "Contacts" },
-  { id: "groups", label: "Groups" },
   { id: "routines", label: "Routines" },
   { id: "tracks", label: "Tracks" },
 ];
@@ -103,14 +102,6 @@ export function ManagePage({
             </li>
           ))}
         </ul>
-      </TabsContent>
-      <TabsContent value="groups" className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">
-          Open a group to see its members and invite people.
-        </p>
-        <Button type="button" className="self-start" onClick={onOpenGroups}>
-          Open groups
-        </Button>
       </TabsContent>
       <TabsContent value="routines" className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">

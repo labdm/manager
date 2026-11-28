@@ -11,6 +11,7 @@ import {
   groupMemberStats,
   membershipFor,
   removeGroup,
+  renameGroup,
 } from "../convex/lib/groupService";
 import { createInvite } from "../convex/lib/inviteService";
 import { setOverride } from "../convex/lib/linkService";
@@ -251,7 +252,7 @@ describe("layout happy path", () => {
       execution: "createTask",
     });
 
-    await expect(removeGroup(writer, owner._id, group._id)).rejects.toThrow(
+    await expect(removeGroup(writer, owner._id, group._id, "DELETE")).rejects.toThrow(
       "Default group cannot be deleted",
     );
   });
@@ -300,6 +301,50 @@ describe("layout happy path", () => {
     const outsider = await provision(db, "clerk|stats-outsider", "outsider@example.com");
     await expect(groupMemberStats(reader, outsider._id, group._id)).rejects.toThrow(
       "Group not found",
+    );
+  });
+
+  it("lets an owner rename and delete a group only with typed confirmation", async () => {
+    const db = fakeDb();
+    const writer = db.asWriter();
+    const owner = await provision(db, "clerk|manage-owner", "manage@example.com");
+    const group = await createGroup(writer, owner._id, { name: "Household" });
+    const membership = await membershipFor(writer, owner._id, group._id);
+
+    expect(groupWire(group, membership).canManage).toBe(true);
+
+    const renamed = await renameGroup(writer, owner._id, group._id, {
+      name: " Home ",
+      icon: "house",
+      color: "amber",
+    });
+    expect(renamed.name).toBe("Home");
+    expect(renamed.icon).toBe("house");
+    expect(renamed.color).toBe("amber");
+
+    await expect(
+      removeGroup(writer, owner._id, group._id, "delete" as "DELETE"),
+    ).rejects.toThrow("Type DELETE to confirm");
+
+    await removeGroup(writer, owner._id, group._id, "DELETE");
+    expect(db.all("spaces").find((row) => row._id === group._id)?.deletedAt).toBeDefined();
+  });
+
+  it("does not let an editor rename or delete a group", async () => {
+    const db = fakeDb();
+    const writer = db.asWriter();
+    const owner = await provision(db, "clerk|manage-owner-2", "owner2@example.com");
+    const editor = await provision(db, "clerk|manage-editor", "editor@example.com");
+    const group = await createGroup(writer, owner._id, { name: "Household" });
+    await addMembership(writer, editor._id, group._id, { role: "editor" });
+    const membership = await membershipFor(writer, editor._id, group._id);
+
+    expect(groupWire(group, membership).canManage).toBe(false);
+    await expect(renameGroup(writer, editor._id, group._id, { name: "Hacked" })).rejects.toThrow(
+      "Group management required",
+    );
+    await expect(removeGroup(writer, editor._id, group._id, "DELETE")).rejects.toThrow(
+      "Group management required",
     );
   });
 });

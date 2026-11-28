@@ -341,6 +341,9 @@ export function AppearanceForm({
   onSubmit,
   onCancel,
   error,
+  initialValue = "",
+  initialIcon,
+  initialColor,
 }: {
   title: string;
   label: string;
@@ -348,10 +351,13 @@ export function AppearanceForm({
   onSubmit: (value: string, appearance: AppearanceDraft) => Promise<void> | void;
   onCancel: () => void;
   error?: string | null;
+  initialValue?: string;
+  initialIcon?: string | null;
+  initialColor?: string | null;
 }) {
-  const [value, setValue] = useState("");
-  const [icon, setIcon] = useState<string | undefined>();
-  const [color, setColor] = useState<string | undefined>();
+  const [value, setValue] = useState(initialValue);
+  const [icon, setIcon] = useState<string | undefined>(initialIcon ?? undefined);
+  const [color, setColor] = useState<string | undefined>(initialColor ?? undefined);
 
   return (
     <FormFrame title={title} onCancel={onCancel} error={error}>
@@ -374,6 +380,51 @@ export function AppearanceForm({
           setColor(next.color);
         }} />
         <Button type="submit">{buttonLabel}</Button>
+      </form>
+    </FormFrame>
+  );
+}
+
+export function DeleteGroupForm({
+  groupName,
+  onSubmit,
+  onCancel,
+  error,
+}: {
+  groupName?: string;
+  onSubmit: (confirmation: string) => Promise<void> | void;
+  onCancel: () => void;
+  error?: string | null;
+}) {
+  const [confirmation, setConfirmation] = useState("");
+  const ready = confirmation === "DELETE";
+
+  return (
+    <FormFrame title="Delete group" onCancel={onCancel} error={error}>
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (ready) void onSubmit(confirmation);
+        }}
+      >
+        <div className="rounded-xl border bg-card p-3 text-sm text-muted-foreground">
+          <p>
+            Deleting <span className="font-medium text-foreground">{groupName ?? "this group"}</span>{" "}
+            hides it from everyone. Tasks and messages stay where they are.
+          </p>
+        </div>
+        <Field label="Type DELETE to confirm">
+          <Input
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+            autoComplete="off"
+            placeholder="DELETE"
+          />
+        </Field>
+        <Button type="submit" variant="destructive" disabled={!ready}>
+          Delete group
+        </Button>
       </form>
     </FormFrame>
   );

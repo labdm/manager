@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { beforeEach, vi } from "vitest";
 
 class ResizeObserverStub {
   observe = vi.fn();
@@ -35,3 +35,8 @@ if (!Element.prototype.releasePointerCapture) {
 if (!Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = () => {};
 }
+
+// Shell navigation lives in the URL now. Each test starts from the home view.
+beforeEach(() => {
+  window.history.replaceState(null, "", "/");
+});

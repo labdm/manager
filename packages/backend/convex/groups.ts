@@ -67,10 +67,10 @@ export const rename = mutation({
 
 /** Soft delete. The default group is the one group that cannot be removed. */
 export const remove = mutation({
-  args: { id: v.id("spaces") },
+  args: { id: v.id("spaces"), confirmation: v.string() },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-    return await removeGroup(ctx.db, user._id, args.id);
+    return await removeGroup(ctx.db, user._id, args.id, args.confirmation);
   },
 });
 

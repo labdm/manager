@@ -90,6 +90,12 @@ export function memberCanWrite(member: Doc<"spaceMembers"> | null): boolean {
   return member.role === "owner" || member.role === "admin" || member.role === "editor";
 }
 
+/** Renaming and deleting a group are management actions, not item writes. */
+export function memberCanManageGroup(member: Doc<"spaceMembers"> | null): boolean {
+  if (!member) return false;
+  return member.role === "owner" || member.role === "admin";
+}
+
 export async function assertCanReadGroup(
   db: DatabaseReader,
   userId: Id<"users">,
@@ -106,6 +112,15 @@ export async function assertCanWriteGroup(
 ): Promise<void> {
   const member = await membershipFor(db, userId, groupId);
   if (!memberCanWrite(member)) userError("Group write denied");
+}
+
+export async function assertCanManageGroup(
+  db: DatabaseReader,
+  userId: Id<"users">,
+  groupId: Id<"spaces">,
+): Promise<void> {
+  const member = await membershipFor(db, userId, groupId);
+  if (!memberCanManageGroup(member)) userError("Group management required");
 }
 
 export async function assertGroupIsShareable(
@@ -215,7 +230,7 @@ export async function renameGroup(
   groupId: Id<"spaces">,
   input: { name?: string; icon?: string; color?: string },
 ): Promise<Doc<"spaces">> {
-  await assertCanWriteGroup(db, userId, groupId);
+  await assertCanManageGroup(db, userId, groupId);
   const group = await db.get(groupId);
   if (!group || group.deletedAt !== undefined) userError("Group not found");
   const patch: Partial<Doc<"spaces">> = {};
@@ -233,12 +248,14 @@ export async function removeGroup(
   db: DatabaseWriter,
   userId: Id<"users">,
   groupId: Id<"spaces">,
+  confirmation: string,
   now = Date.now(),
 ): Promise<{ success: true; id: Id<"spaces"> }> {
-  await assertCanWriteGroup(db, userId, groupId);
+  await assertCanManageGroup(db, userId, groupId);
   const group = await db.get(groupId);
   if (!group || group.deletedAt !== undefined) userError("Group not found");
   if (group.isDefault) userError("Default group cannot be deleted");
+  if (confirmation !== "DELETE") userError("Type DELETE to confirm");
   await db.patch(groupId, { deletedAt: now });
   return { success: true, id: groupId };
 }

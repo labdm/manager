@@ -35,6 +35,8 @@ import {
   listInvitesRef,
   listResourcesRef,
   listRoutingsRef,
+  removeGroupRef,
+  renameGroupRef,
 } from "../src/homeApi";
 import { Shell } from "../src/Shell";
 
@@ -89,7 +91,19 @@ beforeEach(() => {
   })));
   state.mutations.set(createGroupRef, vi.fn(async () => ({ id: "g3" })));
   state.mutations.set(createCategoryRef, vi.fn(async () => ({ id: "cat-2" })));
-  state.mutations.set(createInviteRef, vi.fn(async () => ({ id: "inv-2" })));
+  state.mutations.set(renameGroupRef, vi.fn(async () => ({ ...groups[1], name: "Home" })));
+  state.mutations.set(removeGroupRef, vi.fn(async () => ({ success: true, id: "g2" })));
+  state.mutations.set(createInviteRef, vi.fn(async (args: unknown) => {
+    const { groupId, email } = args as { groupId: string; email: string };
+    const current = state.queries.get(listInvitesRef) as { invites: unknown[] };
+    state.queries.set(listInvitesRef, {
+      invites: [
+        ...current.invites,
+        { id: "inv-2", groupId, email, status: "pending", origin: "self" },
+      ],
+    });
+    return { id: "inv-2" };
+  }));
   state.queries.set(listGroupsRef, { groups });
   state.queries.set(listAlertsRef, []);
   state.queries.set(listInvitesRef, {
@@ -137,6 +151,11 @@ describe("Groups screen", () => {
     await waitFor(() =>
       expect(mutation(createInviteRef)).toHaveBeenCalledWith({ groupId: "g2", email: "friend@example.com" })
     );
+    await waitFor(() => {
+      const updated = screen.getByLabelText("Group detail");
+      expect(within(updated).getByText("friend@example.com")).toBeTruthy();
+      expect(within(updated).getAllByText("Invited").length).toBeGreaterThan(0);
+    });
   });
 
   it("explains that the default group is private instead of offering an invite", async () => {
@@ -187,6 +206,69 @@ describe("Groups screen", () => {
         icon: "heart-pulse",
         color: "rose",
       })
+    );
+  });
+
+  it("restores the selected group after a refresh", async () => {
+    window.history.replaceState(null, "", "/?view=groups&open=g2");
+    render(<Shell />);
+
+    const detail = await screen.findByLabelText("Group detail");
+    expect(within(detail).getByRole("heading", { name: "Household" })).toBeTruthy();
+
+    cleanup();
+    render(<Shell />);
+    const restored = await screen.findByLabelText("Group detail");
+    expect(within(restored).getByRole("heading", { name: "Household" })).toBeTruthy();
+  });
+
+  it("edits a group name and appearance", async () => {
+    const user = userEvent.setup();
+    render(<Shell />);
+    await openGroups(user);
+    await user.click(screen.getByRole("button", { name: "Open Household" }));
+
+    await user.click(within(screen.getByLabelText("Group detail")).getByRole("button", { name: "Edit group" }));
+    const form = screen.getByLabelText("Edit group");
+    const name = within(form).getByLabelText("Name") as HTMLInputElement;
+    expect(name.value).toBe("Household");
+    await user.clear(name);
+    await user.type(name, "Home");
+    await user.click(within(form).getByRole("button", { name: "Save group" }));
+
+    await waitFor(() =>
+      expect(mutation(renameGroupRef)).toHaveBeenCalledWith({
+        id: "g2",
+        name: "Home",
+        icon: "house",
+        color: "emerald",
+      })
+    );
+  });
+
+  it("requires typed DELETE before deleting a group", async () => {
+    const user = userEvent.setup();
+    render(<Shell />);
+    await openGroups(user);
+    await user.click(screen.getByRole("button", { name: "Open Household" }));
+
+    await user.click(within(screen.getByLabelText("Group detail")).getByRole("button", { name: "Delete group" }));
+    const form = screen.getByLabelText("Delete group");
+    const confirmation = within(form).getByLabelText("Type DELETE to confirm");
+    const button = within(form).getByRole("button", { name: "Delete group" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+
+    await user.type(confirmation, "delete");
+    expect(button.disabled).toBe(true);
+    expect(mutation(removeGroupRef)).not.toHaveBeenCalled();
+
+    await user.clear(confirmation);
+    await user.type(confirmation, "DELETE");
+    expect(button.disabled).toBe(false);
+    await user.click(button);
+
+    await waitFor(() =>
+      expect(mutation(removeGroupRef)).toHaveBeenCalledWith({ id: "g2", confirmation: "DELETE" })
     );
   });
 });
