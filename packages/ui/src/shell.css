@@ -86,19 +86,6 @@
   box-shadow: 0 10px 30px rgb(20 24 40 / 18%);
 }
 
-@supports (backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px)) {
-  .destination-panel {
-    border-color: rgb(255 255 255 / 35%);
-    background: color-mix(in srgb, var(--card) 86%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(1.4);
-    backdrop-filter: blur(16px) saturate(1.4);
-  }
-}
-
-.dark .destination-panel {
-  border-color: rgb(255 255 255 / 12%);
-}
-
 .destination-button {
   flex-direction: column;
   gap: 0.125rem;

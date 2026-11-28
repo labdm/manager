@@ -15,7 +15,7 @@ import { UpdateProvider, useUpdate } from "./update";
 const accountAppearance = {
   variables: {
     colorPrimary: "#3d4fbf",
-    colorBackground: "#fbfaf7",
+    colorBackground: "#fcfbf8",
     colorForeground: "#1c2130",
     colorBorder: "#e5e7eb",
     borderRadius: "0.85rem",

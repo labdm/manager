@@ -145,4 +145,6 @@ Vercel project `manager` (team labdm), domain https://manager.labdm.dev. The pro
 
 GitHub Actions do not deploy the site or Convex. A green check is not a deploy. A push to `main` starts the Vercel production deployment. GitHub's deployment list stays empty until the Vercel GitHub app can write commit statuses. Details and the settings to change by hand are in [docs/ci.md](docs/ci.md).
 
-After you merge to `main`, confirm a production deployment of that SHA is `READY` and aliased to https://manager.labdm.dev. If none exists, create one from that git SHA (Vercel API or CLI, `target: production`). Then confirm the live site is serving it. Then publish the release described above. Leave LAB-145 open.
+**Ship every task to production as soon as it is ready.** This repo is in active development: after the required checks pass, merge and create or verify a Vercel production deployment for the merged SHA in the same task. Do not leave merged work waiting for a later deploy. A GitHub release is separate and still requires an explicit request.
+
+After you merge to `main`, confirm a production deployment of that SHA is `READY` and aliased to https://manager.labdm.dev. If none exists, create one from that git SHA (Vercel API or CLI, `target: production`). Then confirm the live site is serving it. Then publish the release described above if the user asked for a release. Leave LAB-145 open.

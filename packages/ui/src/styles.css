@@ -12,7 +12,8 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(0.99 0.005 90);
+  /* Literal hex keeps the canvas, browser chrome, and PWA status bar identical. */
+  --background: #fcfbf8;
   --foreground: oklch(0.2 0.02 260);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.2 0.02 260);
@@ -34,7 +35,7 @@
 }
 
 .dark {
-  --background: oklch(0.18 0.015 260);
+  --background: #2a2833;
   --foreground: oklch(0.96 0.005 260);
   --card: oklch(0.21 0.015 260);
   --card-foreground: oklch(0.96 0.005 260);

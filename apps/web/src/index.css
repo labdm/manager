@@ -3,14 +3,14 @@
   /* Keep the canvas in sync with --background in packages/ui/src/styles.css.
      Safari can expose the canvas below the visual viewport; a different root
      color shows up as a band under the shell. */
-  background: var(--background, #fbfaf7);
+  background: var(--background, #fcfbf8);
 }
 
 html,
 body,
 #root {
   height: 100%;
-  background: var(--background, #fbfaf7);
+  background: var(--background, #fcfbf8);
 }
 
 html:has(.shell-frame),
