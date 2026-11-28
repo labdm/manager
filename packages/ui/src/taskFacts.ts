@@ -147,6 +147,74 @@ export function formatInstant(ts: number | null | undefined): string | null {
   });
 }
 
+/** Civil day length in ms. */
+const DAY_MS = 86_400_000;
+/** Hour length in ms. */
+const HOUR_MS = 3_600_000;
+/** Minute length in ms. */
+const MINUTE_MS = 60_000;
+
+/**
+ * The single most relevant countdown unit for a positive duration.
+ * Returns compact strings like "3d", "23h", "58m", "45sec".
+ */
+function formatCountdownUnit(diffMs: number): string {
+  if (diffMs >= DAY_MS) return `${Math.floor(diffMs / DAY_MS)}d`;
+  if (diffMs >= HOUR_MS) return `${Math.floor(diffMs / HOUR_MS)}h`;
+  if (diffMs >= MINUTE_MS) return `${Math.floor(diffMs / MINUTE_MS)}m`;
+  return `${Math.max(1, Math.floor(diffMs / 1_000))}sec`;
+}
+
+export type CountdownTone = "normal" | "soon" | "overdue";
+
+export type Countdown = {
+  text: string;
+  tone: CountdownTone;
+  icon: "timer" | "alert";
+  fullDate?: string | null;
+};
+
+/**
+ * Single-unit deadline countdown. Returns the most relevant time unit only
+ * ("3d", "23h", "58m", "45sec") or an "Overdue <unit>" alert. Done tasks have no
+ * active countdown.
+ */
+export function formatCountdown(
+  targetMs: number | null | undefined,
+  nowMs: number = Date.now(),
+  done: boolean = false,
+): Countdown | null {
+  if (done) return null;
+  if (targetMs == null || !Number.isFinite(targetMs)) return null;
+  const diff = targetMs - nowMs;
+  if (diff <= 0) {
+    const unit = formatCountdownUnit(Math.abs(diff));
+    return { text: `Overdue ${unit}`, tone: "overdue", icon: "alert", fullDate: formatInstant(targetMs) };
+  }
+  const unit = formatCountdownUnit(diff);
+  return {
+    text: unit,
+    tone: diff < DAY_MS ? "soon" : "normal",
+    icon: "timer",
+    fullDate: formatInstant(targetMs),
+  };
+}
+
+/**
+ * Short planned-day label: "Today", "Tomorrow", or "Dec 1".
+ */
+export function formatShortDay(ts: number | null | undefined): string | null {
+  if (ts == null || !Number.isFinite(ts)) return null;
+  const date = new Date(ts);
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfTomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const startOfTs = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  if (startOfTs === startOfToday) return "Today";
+  if (startOfTs === startOfTomorrow) return "Tomorrow";
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
 /**
  * Checks if a task is overdue.
  * True when deadlineAt is before now, task is not done, and deadline exists.

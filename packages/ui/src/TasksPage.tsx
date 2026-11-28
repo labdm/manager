@@ -6,10 +6,12 @@ export function TasksPage({
   showDownloadsLink = true,
   buildInfo,
   vapidPublicKey,
+  onManageAccount,
 }: {
   showDownloadsLink?: boolean;
   buildInfo?: BuildInfo;
   vapidPublicKey?: string;
+  onManageAccount?: () => void;
 }) {
   const { isLoaded, isSignedIn } = useAuth();
   const { user } = useUser();
@@ -26,6 +28,7 @@ export function TasksPage({
         onSignOut={() => {
           void signOut();
         }}
+        onManageAccount={onManageAccount}
         buildInfo={buildInfo}
         vapidPublicKey={vapidPublicKey}
       />

@@ -1,12 +1,42 @@
 export function isIos(): boolean {
   if (typeof navigator === "undefined") return false;
-  return /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const userAgent = navigator.userAgent;
+  if (/iphone|ipad|ipod/i.test(userAgent)) return true;
+  // iPadOS 13+ reports a desktop Mac user agent. Touch points distinguish it
+  // from a real Mac, which is relevant because iOS Web Push has different rules.
+  return /Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1;
 }
 
 export function isStandalone(): boolean {
   if (typeof window === "undefined") return false;
   const nav = navigator as Navigator & { standalone?: boolean };
   return window.matchMedia?.("(display-mode: standalone)").matches === true || nav.standalone === true;
+}
+
+export type PushCapability = {
+  supported: boolean;
+  /** iOS/iPadOS Safari tab: the app must be launched from a Home Screen icon. */
+  needsInstall: boolean;
+  permissionDenied: boolean;
+};
+
+/**
+ * Capability check for the Settings screen. Use value checks, not `in`: some
+ * engines expose these APIs as present-but-undefined properties.
+ */
+export function pushCapability(): PushCapability {
+  const hasWindow = typeof window !== "undefined";
+  const hasNotification = hasWindow && typeof window.Notification !== "undefined";
+  const hasServiceWorker =
+    typeof navigator !== "undefined" && typeof navigator.serviceWorker !== "undefined";
+  const hasPushManager =
+    hasWindow &&
+    typeof (window as unknown as { PushManager?: unknown }).PushManager !== "undefined";
+  return {
+    supported: hasNotification && hasServiceWorker && hasPushManager,
+    needsInstall: isIos() && !isStandalone() && !hasNotification,
+    permissionDenied: hasNotification && window.Notification.permission === "denied",
+  };
 }
 
 export type PushRegistration = {
@@ -29,8 +59,13 @@ function urlBase64ToUint8Array(value: string): Uint8Array<ArrayBuffer> {
 /** Must run from a click or tap. iOS only delivers push to an installed Home Screen app. */
 export async function subscribeToPush(publicKey: string): Promise<PushRegistration> {
   if (!publicKey) throw new Error("Notifications are not configured");
-  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-    throw new Error("This browser cannot receive notifications");
+  const capability = pushCapability();
+  if (!capability.supported) {
+    throw new Error(
+      capability.needsInstall
+        ? "Add Manager to your Home Screen to enable notifications"
+        : "This browser cannot receive notifications",
+    );
   }
   const permission = await Notification.requestPermission();
   if (permission !== "granted") throw new Error("Notifications are blocked");

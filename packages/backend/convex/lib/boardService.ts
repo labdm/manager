@@ -117,6 +117,7 @@ export type BoardSlice = {
   quests: QuestView[];
   alerts: AlertView[];
   questions: QuestionView[];
+  defaultGroupId: string;
 };
 
 export type SliceInput = {
@@ -498,5 +499,6 @@ export async function boardSlice(
     quests,
     alerts,
     questions,
+    defaultGroupId: String(homeGroup._id),
   };
 }

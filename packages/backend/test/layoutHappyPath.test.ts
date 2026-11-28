@@ -101,26 +101,29 @@ describe("layout happy path", () => {
     expect(db.all("tasks")).toHaveLength(tasksBeforeRoutings + 1);
     expect(db.all("routingRuns")).toHaveLength(1);
 
-    // Owner can invite; a viewer on the same group cannot.
-    const invite = await createInvite(writer, owner._id, {
-      groupId: group._id,
-      email: "friend@example.com",
-    });
-    expect(invite.status).toBe("pending");
-    expect(invite.origin).toBe("self");
-    expect(invite.seenAt).toBeDefined();
+    // Owner inviting to the default group is rejected.
+    await expect(
+      createInvite(writer, owner._id, {
+        groupId: group._id,
+        email: "friend@example.com",
+      }),
+    ).rejects.toThrow("Default group cannot be shared");
 
     const viewer = await provision(db, "clerk|viewer", "viewer@example.com");
-    await addMembership(writer, viewer._id, group._id, {
-      role: "viewer",
-      canInvite: false,
-    });
+    // Adding membership to the default group is rejected.
+    await expect(
+      addMembership(writer, viewer._id, group._id, {
+        role: "viewer",
+        canInvite: false,
+      }),
+    ).rejects.toThrow("Default group cannot be shared");
+    // Viewer cannot invite to the default group.
     await expect(
       createInvite(writer, viewer._id, {
         groupId: group._id,
         email: "another@example.com",
       }),
-    ).rejects.toThrow("Invite permission required");
+    ).rejects.toThrow("Default group cannot be shared");
 
     // An include cannot pull another group's row (or its resource data) onto the board.
     const outsider = await provision(db, "clerk|outsider", "outsider@example.com");

@@ -99,7 +99,7 @@ export function TaskForm({
         </Field>
         <Field label="Recurrence">
           <select
-            className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+            className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
             value={draft.routine}
             onChange={(event) =>
               setDraft({ ...draft, routine: event.target.value as TaskFormDraft["routine"] })
@@ -125,7 +125,7 @@ export function TaskForm({
             </Field>
             <Field label="Unit">
               <select
-                className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
                 value={draft.everyUnit}
                 onChange={(event) =>
                   setDraft({ ...draft, everyUnit: event.target.value as TaskFormDraft["everyUnit"] })
@@ -340,7 +340,7 @@ export function RoutingForm({
         </Field>
         <Field label="Cadence">
           <select
-            className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+            className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
             value={cadence}
             onChange={(event) =>
               setCadence(event.target.value as "daily" | "weekly" | "monthly")
@@ -441,7 +441,7 @@ export function QuestStepForm({
     >
       <Field label="Step task">
         <select
-          className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+          className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
           value={taskId}
           onChange={(event) => setTaskId(event.target.value)}
         >

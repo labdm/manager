@@ -130,14 +130,15 @@ describe("signed-in shell", () => {
     expect(screen.getByRole("button", { name: "Others" })).toBeTruthy();
   });
 
-  it("shows the profile inline in the menu drawer", async () => {
+  it("shows the profile inline in the menu drawer and moves sign out to Settings", async () => {
     const user = userEvent.setup();
     const signOut = vi.fn();
+    const onManageAccount = vi.fn();
     render(
       <Shell
         profile={{ name: "Ada Lovelace", email: "ada@lab.dev" }}
         onSignOut={signOut}
-        onManageAccount={() => undefined}
+        onManageAccount={onManageAccount}
       />,
     );
 
@@ -147,8 +148,15 @@ describe("signed-in shell", () => {
 
     expect(within(drawer).getByText("Ada Lovelace")).toBeTruthy();
     expect(within(drawer).getByText("ada@lab.dev")).toBeTruthy();
-    expect(within(drawer).queryByRole("button", { name: "Profile" })).toBeNull();
-    await user.click(within(drawer).getByRole("button", { name: "Sign out" }));
+    expect(within(drawer).queryByRole("button", { name: "Sign out" })).toBeNull();
+
+    await user.click(within(drawer).getByRole("button", { name: "Manage account" }));
+    expect(onManageAccount).toHaveBeenCalled();
+
+    await user.click(screen.getAllByRole("button", { name: "Menu" })[0]);
+    const drawerAgain = await screen.findByRole("dialog", { name: "Menu" });
+    await user.click(within(drawerAgain).getByRole("button", { name: "Settings" }));
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
     expect(signOut).toHaveBeenCalled();
   });
 

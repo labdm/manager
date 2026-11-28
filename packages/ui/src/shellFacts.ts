@@ -1,7 +1,7 @@
 import type { AchievementCounts, AlertItem, BoardSlice, BoardTask, QuestItem, QuestionItem } from "./homeTypes";
 import { ZERO_ACHIEVEMENTS } from "./homeApi";
 import type { Chip, FeedRow, GroupItem, InviteItem, ActivityValue, TaskFormDraft } from "./shellTypes";
-import { formatInstant, formatPlannedDay, isOverdue, isTaskNew, mapDraftToCreatePayload, timeStrToMinutes } from "./taskFacts";
+import { formatCountdown, formatShortDay, isOverdue, isTaskNew, mapDraftToCreatePayload, timeStrToMinutes } from "./taskFacts";
 
 export function resolvedTimezone(): string {
   try {
@@ -38,13 +38,14 @@ export function colorClass(token: string | null | undefined): string {
 }
 
 export function dueTextFor(task: BoardTask): string | null {
-  const planned = formatPlannedDay(task.plannedOn ?? task.dueAt, task.plannedTime);
-  const deadline = formatInstant(task.deadlineAt);
+  const deadline = task.deadlineAt;
   const overdue = task.overdue ?? isOverdue(task.deadlineAt, task.done);
-  const parts: string[] = [];
-  if (planned) parts.push(`Planned ${planned}`);
-  if (deadline) parts.push(`${overdue ? "Overdue" : "Deadline"} ${deadline}`);
-  return parts.length ? parts.join(" · ") : null;
+  const shortDate = (ts: number | null | undefined): string | null =>
+    ts == null || !Number.isFinite(ts) ? null : formatShortDay(ts);
+  const when = deadline != null ? shortDate(deadline) : shortDate(task.plannedOn ?? task.dueAt);
+  if (when == null) return null;
+  if (deadline == null) return when;
+  return overdue ? `Overdue ${when}` : when;
 }
 
 function recordIsNew(record: {
@@ -54,10 +55,16 @@ function recordIsNew(record: {
   return record.origin !== "self" && record.seenAt == null;
 }
 
-export function taskToRow(task: BoardTask, locallySeen: ReadonlySet<string>): FeedRow {
+export function taskToRow(task: BoardTask, locallySeen: ReadonlySet<string>, now: number = Date.now(), defaultGroupId?: string | null): FeedRow {
   const isNew = !locallySeen.has(String(task.id)) && isTaskNew(task);
   const waiting = Boolean(task.waiting);
   const streak = task.streak && task.streak > 1 ? `${task.streak} in a row` : null;
+  const plannedLabel =
+    task.plannedOn != null ? formatShortDay(task.plannedOn) : task.dueAt != null ? formatShortDay(task.dueAt) : null;
+  const countdown = formatCountdown(task.deadlineAt ?? task.dueAt ?? task.plannedOn ?? null, now, task.done);
+  const countdownPayload = countdown
+    ? { text: countdown.text, tone: countdown.tone, fullDate: countdown.fullDate ?? undefined }
+    : null;
   return {
     id: `task:${task.id}`,
     type: "task",
@@ -71,8 +78,10 @@ export function taskToRow(task: BoardTask, locallySeen: ReadonlySet<string>): Fe
         ? `${task.progression.current} / ${task.progression.target}`
         : null,
     action: waiting ? "Unblock" : task.done ? null : "Done",
-    groupMark: Boolean((task as { groupId?: string | null }).groupId),
-    dueText: dueTextFor(task),
+    groupMark: Boolean(task.groupId) && String(task.groupId) !== String(defaultGroupId ?? ""),
+    dueText: task.deadlineAt != null ? dueTextFor(task) : null,
+    plannedLabel,
+    countdown: countdownPayload,
     resourceDelta:
       task.resourceDelta != null
         ? formatDelta(task.resourceDelta)
@@ -87,6 +96,16 @@ export function taskToRow(task: BoardTask, locallySeen: ReadonlySet<string>): Fe
     routineKind: task.routineKind,
     hint: streak,
   };
+}
+
+/** Task-only board slice to feed rows, with an optional clock for deterministic countdowns. */
+export function boardToRows(
+  tasks: ReadonlyArray<BoardTask>,
+  locallySeen: ReadonlySet<string> = new Set<string>(),
+  now: number = Date.now(),
+  defaultGroupId?: string | null,
+): FeedRow[] {
+  return tasks.map((task) => taskToRow(task, locallySeen, now, defaultGroupId));
 }
 
 function formatDelta(delta: number): string {

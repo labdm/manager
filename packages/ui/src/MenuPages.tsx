@@ -4,10 +4,11 @@ import { ArrowLeft } from "lucide-react";
 import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
 import { ActivityControl } from "./Forms";
+import { HapticsSettings } from "./HapticsSettings";
 import { ManagePage } from "./ManagePage";
 import { achievementCounts } from "./shellFacts";
 import { playCompleteSound, readSoundMuted, writeSoundMuted } from "./feedback";
-import { isIos, isStandalone, subscribeToPush } from "./pushClient";
+import { pushCapability, subscribeToPush } from "./pushClient";
 import { savePushSubscriptionRef, sendTestPushRef } from "./homeApi";
 import { CHANGELOG, DONATE_URL } from "./support";
 import type { BoardSlice } from "./homeTypes";
@@ -40,6 +41,7 @@ export interface MenuPageViewProps {
   error?: string | null;
   buildInfo?: BuildInfo;
   vapidPublicKey?: string;
+  onSignOut?: () => void;
   onActivityChange: (value: ActivityValue) => void;
   onCreateRouting: (name: string, cadence: "daily" | "weekly" | "monthly", title: string) => Promise<void> | void;
   onCreate: (kind: "resource" | "category" | "group" | "invite" | "quest" | "progression") => void;
@@ -58,15 +60,24 @@ function Notifications({ vapidPublicKey }: { vapidPublicKey?: string }) {
   const save = useMutation(savePushSubscriptionRef);
   const sendTest = useMutation(sendTestPushRef);
   const [message, setMessage] = useState<string | null>(null);
-  const showInstallHint = isIos() && !isStandalone();
+  const capability = pushCapability();
+  const canEnable = Boolean(vapidPublicKey) && capability.supported && !capability.permissionDenied;
 
   return (
     <section className="flex flex-col gap-2 rounded-xl border bg-card p-3">
       <h3 className="text-sm font-medium">Notifications</h3>
-      {showInstallHint ? (
+      {capability.needsInstall ? (
         <p className="text-sm text-muted-foreground">
-          On iPhone, notifications work from iOS 16.4 after you install Manager. In Safari, tap Share, then Add to Home Screen, and open the app from the icon.
+          iPhone and iPad only deliver notifications to an installed app. Tap Share, then Add to Home Screen, keep “Open as Web App” on, and open Manager from the Home Screen icon.
         </p>
+      ) : null}
+      {capability.permissionDenied ? (
+        <p className="text-sm text-muted-foreground">
+          Notifications are blocked. Turn them on for Manager in Settings → Notifications.
+        </p>
+      ) : null}
+      {!capability.supported && !capability.needsInstall ? (
+        <p className="text-sm text-muted-foreground">This browser cannot receive notifications.</p>
       ) : null}
       {!vapidPublicKey ? (
         <p className="text-sm text-muted-foreground">Notifications are not configured on this build.</p>
@@ -74,6 +85,7 @@ function Notifications({ vapidPublicKey }: { vapidPublicKey?: string }) {
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
+          disabled={!canEnable}
           onClick={() => {
             void subscribeToPush(vapidPublicKey ?? "")
               .then((subscription) => save(subscription))
@@ -143,6 +155,7 @@ export function MenuPageView({
   error,
   buildInfo,
   vapidPublicKey,
+  onSignOut,
   onActivityChange,
   onCreateRouting,
   onCreate,
@@ -155,7 +168,7 @@ export function MenuPageView({
   const builtAt = buildInfo?.builtAt ?? "";
 
   return (
-    <section className="flex h-full flex-col gap-4 overflow-y-auto p-4" aria-label={title}>
+    <section className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4" aria-label={title}>
       <div className="flex items-center gap-2">
         <Button type="button" variant="ghost" size="icon" aria-label="Back" onClick={onBack}>
           <ArrowLeft aria-hidden="true" />
@@ -191,7 +204,17 @@ export function MenuPageView({
         <div className="flex flex-col gap-3">
           <ActivityControl value={activity} onChange={onActivityChange} />
           <SoundToggle />
+          <HapticsSettings />
           <Notifications vapidPublicKey={vapidPublicKey} />
+          {onSignOut ? (
+            <section className="rounded-xl border bg-card p-3">
+              <h3 className="text-sm font-medium">Account</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Sign out of Manager on this device.</p>
+              <Button type="button" variant="outline" className="mt-3" onClick={onSignOut}>
+                Sign out
+              </Button>
+            </section>
+          ) : null}
         </div>
       ) : null}
 

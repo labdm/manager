@@ -107,11 +107,22 @@ export async function assertCanWriteGroup(
   if (!memberCanWrite(member)) throw new Error("Group write denied");
 }
 
+export async function assertGroupIsShareable(
+  db: DatabaseReader,
+  groupId: Id<"spaces">,
+): Promise<void> {
+  const group = await db.get(groupId);
+  if (group && group.isDefault) {
+    throw new Error("Default group cannot be shared");
+  }
+}
+
 export async function assertCanInvite(
   db: DatabaseReader,
   userId: Id<"users">,
   groupId: Id<"spaces">,
 ): Promise<void> {
+  await assertGroupIsShareable(db, groupId);
   const member = await membershipFor(db, userId, groupId);
   if (!memberCanInvite(member)) throw new Error("Invite permission required");
 }
@@ -238,6 +249,7 @@ export async function addMembership(
   input: { role?: MemberRole; canInvite?: boolean },
   now = Date.now(),
 ): Promise<Doc<"spaceMembers">> {
+  await assertGroupIsShareable(db, groupId);
   const existing = await membershipFor(db, userId, groupId);
   if (existing) {
     await db.patch(existing._id, {
