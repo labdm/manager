@@ -50,7 +50,7 @@ const indexRoute = createRoute({
         buildInfo={buildInfo}
         vapidPublicKey={import.meta.env.VITE_VAPID_PUBLIC_KEY}
         accountControl={
-          <UserButton afterSignOutUrl="/" showName appearance={accountAppearance} />
+          <UserButton showName appearance={accountAppearance} />
         }
         update={{
           status: update.status,
