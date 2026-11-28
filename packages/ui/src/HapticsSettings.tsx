@@ -24,7 +24,7 @@ export function HapticsSettings() {
       <div>
         <h3 className="text-sm font-medium">Haptics</h3>
         <p className="text-xs text-muted-foreground">
-          Choose a vibration pattern for each interaction. Devices without vibration use a short audio tick.
+          Choose a vibration pattern for each interaction. This section only appears on devices that support vibration.
         </p>
       </div>
       <div className="flex flex-col gap-2">

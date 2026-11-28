@@ -17,3 +17,76 @@ html:has(.shell-frame) body {
 body {
   margin: 0;
 }
+
+.update-toast {
+  position: fixed;
+  top: calc(var(--shell-safe-top, env(safe-area-inset-top, 0px)) + 0.75rem);
+  left: 50%;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(24rem, calc(100% - 1.5rem));
+  padding: 0.65rem 0.7rem 0.65rem 0.85rem;
+  transform: translateX(-50%);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow: 0 12px 32px rgb(20 24 40 / 16%);
+}
+
+.update-toast-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.update-toast-kicker {
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.update-toast-title {
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.update-toast-action,
+.update-toast-dismiss {
+  flex-shrink: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.update-toast-action {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--primary);
+  border-radius: 0.6rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.update-toast-dismiss {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.update-toast-dismiss:hover {
+  background: var(--muted);
+}

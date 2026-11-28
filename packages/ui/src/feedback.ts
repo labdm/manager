@@ -108,7 +108,8 @@ export function writeHapticPattern(interaction: HapticInteraction, id: HapticPat
   storageSet(`${HAPTIC_KEY_PREFIX}${interaction}`, id);
 }
 
-function canVibrate(): boolean {
+/** WebKit does not implement navigator.vibrate, and an audio tick is not a haptic. */
+export function hapticsSupported(): boolean {
   try {
     return typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
   } catch {
@@ -116,51 +117,17 @@ function canVibrate(): boolean {
   }
 }
 
-/** Very short WebAudio tick fallback for devices without vibration (e.g. iOS). */
-function playHapticTick(pattern: readonly number[]): void {
-  const Ctx =
-    window.AudioContext ??
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctx) return;
-  try {
-    const ctx = new Ctx();
-    const start = ctx.currentTime;
-    const pulses = pattern.filter((_, i) => i % 2 === 0);
-    const pulse = Math.max(8, Math.min(40, pulses[0] ?? 10));
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "square";
-    osc.frequency.setValueAtTime(180, start);
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.015, start + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + pulse / 1000);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(start);
-    osc.stop(start + pulse / 1000 + 0.02);
-    osc.onended = () => {
-      void ctx.close();
-    };
-  } catch {
-    // No audio device or autoplay restriction.
-  }
-}
-
 export function triggerFeedback(interaction: HapticInteraction): void {
-  if (prefersReducedMotion() || readSoundMuted()) return;
+  if (prefersReducedMotion() || !hapticsSupported()) return;
   const patternId = readHapticPattern(interaction);
   if (patternId === "off") return;
   const pattern = HAPTIC_PATTERNS.find((item) => item.id === patternId)?.pattern ?? [];
   if (pattern.length === 0) return;
-  if (canVibrate()) {
-    try {
-      navigator.vibrate(pattern);
-      return;
-    } catch {
-      // Fall through to audio tick.
-    }
+  try {
+    navigator.vibrate(pattern);
+  } catch {
+    // A browser can expose the API and still refuse to vibrate. Stay silent.
   }
-  playHapticTick(pattern);
 }
 
 /** Short synthesized chime. No audio file. */

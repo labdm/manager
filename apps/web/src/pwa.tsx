@@ -1,51 +1,46 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useUpdate } from "./update";
 
-/** Registers the app-shell service worker and offers an update when a new one is waiting. */
+/** Timed, top-anchored notice for a waiting service worker. About owns the durable status. */
 export function PwaUpdate() {
-  const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
-  const reloadOnControl = useRef(false);
+  const update = useUpdate();
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (!("serviceWorker" in navigator)) return;
-    let cancelled = false;
-    void navigator.serviceWorker.register("/sw.js").then((registration) => {
-      if (cancelled) return;
-      if (registration.waiting) setWaiting(registration.waiting);
-      registration.addEventListener("updatefound", () => {
-        const installing = registration.installing;
-        if (!installing) return;
-        installing.addEventListener("statechange", () => {
-          if (installing.state === "installed" && navigator.serviceWorker.controller) {
-            setWaiting(installing);
-          }
-        });
-      });
-    });
-    const onController = () => {
-      if (!reloadOnControl.current) return;
-      window.location.reload();
-    };
-    navigator.serviceWorker.addEventListener("controllerchange", onController);
-    return () => {
-      cancelled = true;
-      navigator.serviceWorker.removeEventListener("controllerchange", onController);
-    };
-  }, []);
+    if (!update.available) {
+      setVisible(false);
+      return;
+    }
+    setVisible(true);
+    const timer = window.setTimeout(() => setVisible(false), 12000);
+    return () => window.clearTimeout(timer);
+  }, [update.available]);
 
-  if (!waiting) return null;
+  if (!visible) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 flex items-center justify-between gap-3 border-t bg-white px-4 py-3 text-sm">
-      <p>A new version of Manager is ready.</p>
+    <div className="update-toast" role="status">
+      <span className="update-toast-copy">
+        <span className="update-toast-kicker">Update ready</span>
+        <span className="update-toast-title">A new version of Manager is waiting.</span>
+      </span>
       <button
         type="button"
-        className="rounded-md bg-blue-700 px-3 py-1.5 text-white"
+        className="update-toast-action"
         onClick={() => {
-          reloadOnControl.current = true;
-          waiting.postMessage("SKIP_WAITING");
+          update.apply();
+          setVisible(false);
         }}
       >
         Update
+      </button>
+      <button
+        type="button"
+        className="update-toast-dismiss"
+        aria-label="Dismiss update"
+        onClick={() => setVisible(false)}
+      >
+        ×
       </button>
     </div>
   );

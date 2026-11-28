@@ -125,6 +125,7 @@ import {
   type ResourceRecord,
   type RoutingItem,
   type TaskFormDraft,
+  type UpdateControl,
 } from "./shellTypes";
 import "./styles.css";
 import "./shell.css";
@@ -315,14 +316,18 @@ export function Shell({
   profile,
   onSignOut,
   onManageAccount,
+  accountControl,
   buildInfo,
   vapidPublicKey,
+  update,
 }: {
   profile?: ShellProfile;
   onSignOut?: () => void;
   onManageAccount?: () => void;
+  accountControl?: ReactNode;
   buildInfo?: BuildInfo;
   vapidPublicKey?: string;
+  update?: UpdateControl;
 } = {}) {
   const convex = useConvex();
   const ensureUser = useMutation(ensureUserRef);
@@ -376,6 +381,16 @@ export function Shell({
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const openedFromUrl = useRef(false);
   const visibleViewportHeight = useVisibleViewportHeight();
+
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(() => setUndo(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [undo]);
+
+  useEffect(() => {
+    setUndo(null);
+  }, [destination, menuPage, form]);
 
   const loadBoard = useCallback(async () => {
     try {
@@ -1001,6 +1016,7 @@ export function Shell({
             onDestination={chooseDestination}
             profile={profile}
             onManageAccount={onManageAccount}
+            accountControl={accountControl}
           />
         </div>
       </aside>
@@ -1020,6 +1036,7 @@ export function Shell({
             error={error}
             buildInfo={buildInfo}
             vapidPublicKey={vapidPublicKey}
+            update={update}
             onSignOut={onSignOut}
             onActivityChange={(value) => void changeActivity(value)}
             onCreateRouting={(name, cadence, title) => submitRouting(name, cadence, title)}
@@ -1034,6 +1051,7 @@ export function Shell({
                 onDestination={chooseDestination}
                 profile={profile}
                 onManageAccount={onManageAccount}
+                accountControl={accountControl}
                 className="lg:hidden"
               />
               <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -1152,23 +1170,27 @@ export function Shell({
               </div>
             </div>
 
-            <nav className="destination-bar flex shrink-0 border-t lg:hidden" aria-label="Primary">
-              {DESTINATIONS.map((item) => {
-                const Icon = DESTINATION_ICONS[item.id];
-                return (
-                  <Button
-                    key={item.id}
-                    type="button"
-                    variant={destination === item.id ? "secondary" : "ghost"}
-                    className="destination-button flex-1 rounded-none"
-                    aria-current={destination === item.id ? "page" : undefined}
-                    onClick={() => chooseDestination(item.id)}
-                  >
-                    <Icon aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </Button>
-                );
-              })}
+            <nav className="destination-bar shrink-0 lg:hidden" aria-label="Primary">
+              <div className="destination-panel">
+                {DESTINATIONS.map((item) => {
+                  const Icon = DESTINATION_ICONS[item.id];
+                  return (
+                    <Button
+                      key={item.id}
+                      type="button"
+                      variant="ghost"
+                      className="destination-button"
+                      aria-current={destination === item.id ? "page" : undefined}
+                      onClick={() => chooseDestination(item.id)}
+                    >
+                      <span className="destination-icon">
+                        <Icon aria-hidden="true" strokeWidth={destination === item.id ? 2.4 : 1.8} />
+                      </span>
+                      <span className="destination-label">{item.label}</span>
+                    </Button>
+                  );
+                })}
+              </div>
             </nav>
           </>
         )}

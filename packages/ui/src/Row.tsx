@@ -57,6 +57,8 @@ export function ProductRow({ row, selected, onOpen, onAction, onSecondary, celeb
       ? ROUTINE_ICONS[(row.routineKind as keyof typeof ROUTINE_ICONS) ?? "none"] ?? Swords
       : null;
   const CategoryIcon = row.categoryIcon ? resolveLucideIcon(row.categoryIcon) : null;
+  const settled = row.type === "task" && row.done && !row.waiting;
+  const activeTask = row.type === "task" && !row.done && !row.waiting;
 
   return (
     <li className="list-none min-w-0">
@@ -73,11 +75,13 @@ export function ProductRow({ row, selected, onOpen, onAction, onSecondary, celeb
           }
         }}
         className={cn(
-          "relative flex min-w-0 w-full items-start gap-2 overflow-hidden rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "relative flex min-w-0 w-full items-start gap-2 overflow-hidden rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          !settled && "hover:bg-accent/40",
           selected && "border-primary bg-accent/50",
           row.waiting && "bg-muted/70 text-muted-foreground",
           celebrating && !row.waiting && "task-complete",
-          row.type === "task" && row.done && !row.waiting && "task-claimed",
+          activeTask && "task-active",
+          settled && "task-settled",
         )}
       >
         {row.isNew ? <Badge aria-label="New">NEW</Badge> : null}
@@ -146,7 +150,7 @@ export function ProductRow({ row, selected, onOpen, onAction, onSecondary, celeb
                 type="button"
                 aria-pressed={Boolean(row.done)}
                 disabled={row.waiting}
-                className={cn("task-claim min-h-11 px-4 sm:min-h-9 sm:px-3", row.waiting && "task-claim-waiting")}
+                className={cn("task-claim", row.waiting && "task-claim-waiting")}
                 onClick={(event) => {
                   event.stopPropagation();
                   if (!row.waiting) onAction();
