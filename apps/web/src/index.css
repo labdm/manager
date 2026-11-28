@@ -22,6 +22,27 @@ body {
   margin: 0;
 }
 
+/* Safari 26+ samples a wide fixed element at the viewport edge and uses its
+   background-color for the native status bar/toolbar. theme-color no longer
+   works. Keep only a thin sliver on screen; the rest sits past the edge. */
+.safari-tint {
+  position: fixed;
+  left: 0;
+  z-index: 1;
+  width: 100%;
+  height: 12px;
+  background-color: #fcfbf8;
+  pointer-events: none;
+}
+
+.safari-tint-top {
+  top: -7px;
+}
+
+.safari-tint-bottom {
+  bottom: -8px;
+}
+
 .update-toast {
   position: fixed;
   top: calc(var(--shell-safe-top, env(safe-area-inset-top, 0px)) + 0.75rem);

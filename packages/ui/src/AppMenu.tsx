@@ -65,7 +65,7 @@ export function MenuButton({
       <SheetTrigger asChild>
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="icon"
           className={cn("size-10 shrink-0 p-0", className)}
           aria-label="Menu"

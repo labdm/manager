@@ -32,4 +32,22 @@ describe("shell canvas color", () => {
   it("lets Safari reserve the status bar instead of painting under its vibrancy", () => {
     expect(read("index.html")).not.toContain("viewport-fit=cover");
   });
+
+  it("tints Safari's native top and bottom chrome with the canvas color", () => {
+    const html = read("index.html");
+    const css = read("src/index.css");
+
+    expect(html).toContain('class="safari-tint safari-tint-top"');
+    expect(html).toContain('class="safari-tint safari-tint-bottom"');
+    expect(css).toContain(".safari-tint {");
+    expect(css).toContain("position: fixed");
+    expect(css).toContain("width: 100%");
+    expect(css).toContain("height: 12px");
+    expect(css).toContain("background-color: #fcfbf8");
+    expect(css).toContain("top: -7px");
+    expect(css).toContain("bottom: -8px");
+    expect(css).not.toContain("backdrop-filter");
+    expect(css).not.toContain("opacity: 0");
+    expect(css).not.toContain("visibility: hidden");
+  });
 });
