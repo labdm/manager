@@ -25,18 +25,17 @@ describe("shell chrome", () => {
     const trigger = container.querySelector('[role="tab"]');
 
     expect(list?.className).not.toContain("bg-muted");
-    expect(list?.className).not.toContain("text-muted-foreground");
+    expect(list?.className).toContain("text-muted-foreground");
     expect(list?.className.split(/\s+/)).not.toContain("p-1");
     expect(trigger?.className).toContain("data-[state=active]:bg-transparent");
     expect(trigger?.className).not.toContain("data-[state=active]:bg-background");
     expect(trigger?.className).not.toContain("data-[state=active]:shadow-sm");
   });
 
-  it("keeps top buttons as clean ghost controls like the sidebar", () => {
-    expect(shellSource).toContain('variant="ghost"');
-    expect(shellSource).not.toContain('variant="outline"\n                      size="sm"\n                      aria-label="Group switcher"');
-    expect(appMenuSource).not.toContain('variant="outline"');
-    expect(shellSource).not.toContain('<Badge variant="secondary">{count}</Badge>');
+  it("restores the original top navigation chrome", () => {
+    expect(shellSource).toContain('variant="outline"\n                      size="sm"\n                      aria-label="Group switcher"');
+    expect(appMenuSource).toContain('variant="outline"');
+    expect(shellSource).toContain('<Badge variant="secondary">{count}</Badge>');
   });
 
   it("floats a raised, transparent nav over the list instead of reserving a layout block", () => {

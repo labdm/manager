@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SectionMeter } from "../src/SectionMeter";
 
@@ -63,6 +63,6 @@ describe("section meter visuals", () => {
 
     expect(container.querySelector(".section-meter-prize")?.getAttribute("data-unlocked")).toBe("true");
     expect(container.querySelectorAll(".section-meter-knob.is-reached")).toHaveLength(3);
-    expect(screen.getByRole("status").textContent).toContain("Section complete");
+    expect(container.querySelector('[role="status"]')).toBeNull();
   });
 });

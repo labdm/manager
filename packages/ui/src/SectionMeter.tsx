@@ -8,13 +8,10 @@ const MILESTONE_STEPS = [25, 50, 75] as const;
 /** Mobile-game-inspired progression bar: full-width rail, milestone knobs, a prize. */
 export function SectionMeter({
   rows,
-  celebrate,
 }: {
   rows: ReadonlyArray<{ id: string; type: string; done?: boolean; waiting?: boolean }>;
-  celebrate?: boolean;
 }) {
   const summary = meterSummary(rows);
-  const complete = celebrate || summary.complete;
   const prizeUnlocked = summary.percent >= 100;
 
   return (
@@ -54,11 +51,6 @@ export function SectionMeter({
         {summary.total ? `${summary.done} of ${summary.total}` : "No tasks in this section yet."}
         {summary.waiting > 0 ? ` · ${summary.waiting} waiting` : ""}
       </p>
-      {complete ? (
-        <p role="status" className="text-sm font-medium text-primary">
-          Section complete
-        </p>
-      ) : null}
     </div>
   );
 }
