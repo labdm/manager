@@ -166,7 +166,17 @@ beforeEach(() => {
   state.mutations.set(setActivityRef, vi.fn(async () => ({})));
   state.queries.set(listAlertsRef, []);
   state.queries.set(listGroupsRef, {
-    groups: [{ id: "g1", name: "Personal", isDefault: true, role: "owner", canInvite: true }],
+    groups: [
+      { id: "g1", name: "Personal", isDefault: true, role: "owner", canInvite: true },
+      {
+        id: "g2",
+        name: "Household",
+        role: "owner",
+        canInvite: true,
+        memberCount: 2,
+        members: [{ id: "u1", name: "Ada Lovelace", role: "owner" }],
+      },
+    ],
   });
   state.queries.set(listInvitesRef, {
     invites: [{ id: "inv1", groupId: "g1", email: "sam@example.com", status: "pending", origin: "member" }],
@@ -226,6 +236,25 @@ describe("shell navigation", () => {
     expect(screen.getByRole("button", { name: "Others" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByText("Select an item.")).toBeTruthy();
+  });
+
+  it("sends Contacts and Manage groups to the Groups screen", async () => {
+    const user = userEvent.setup();
+    render(<Shell />);
+    await screen.findByRole("region", { name: "Tasks" });
+
+    await openMenu(user, "Manage");
+    let page = screen.getByRole("region", { name: "Manage" });
+    await user.click(within(page).getByRole("tab", { name: "Contacts" }));
+    expect(within(page).queryByRole("button", { name: "Invite" })).toBeNull();
+    await user.click(within(page).getByRole("button", { name: "Choose a group" }));
+    expect(screen.getByRole("region", { name: "Groups" })).toBeTruthy();
+
+    await openMenu(user, "Manage");
+    page = screen.getByRole("region", { name: "Manage" });
+    await user.click(within(page).getByRole("tab", { name: "Groups" }));
+    await user.click(within(page).getByRole("button", { name: "Open groups" }));
+    expect(screen.getByRole("region", { name: "Groups" })).toBeTruthy();
   });
 
   it("reloads every Tasks chip and clears the open row", async () => {
@@ -446,12 +475,16 @@ describe("shell item actions", () => {
 
     await user.click(destinationButton("Groups"));
     expect(await screen.findByText("Personal")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Send invite" }));
+    expect(screen.queryByRole("button", { name: "Send invite" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Open Household" }));
+    await user.click(
+      within(screen.getByLabelText("Group detail")).getByRole("button", { name: "Invite people" })
+    );
     const invite = screen.getByLabelText("Invite to group");
     await user.type(within(invite).getByLabelText("Email"), "sam2@example.com");
     await user.click(within(invite).getByRole("button", { name: "Send invite" }));
     await waitFor(() =>
-      expect(mutation(createInviteRef)).toHaveBeenCalledWith({ groupId: "g1", email: "sam2@example.com" })
+      expect(mutation(createInviteRef)).toHaveBeenCalledWith({ groupId: "g2", email: "sam2@example.com" })
     );
   });
 

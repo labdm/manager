@@ -8,6 +8,7 @@ import {
   addMembership,
   createGroup,
   defaultGroupForUser,
+  groupMemberStats,
   membershipFor,
   removeGroup,
 } from "../convex/lib/groupService";
@@ -266,5 +267,39 @@ describe("layout happy path", () => {
     expect(created.isDefault).toBe(false);
     expect(db.all("spaces").find((row) => row._id === created._id)?.name).toBe("Household");
     expect((await membershipFor(reader, owner._id, created._id))?.role).toBe("owner");
+  });
+
+  it("counts members and builds avatar previews for a shareable group", async () => {
+    const db = fakeDb();
+    const writer = db.asWriter();
+    const reader = db.asReader();
+    const owner = await provision(db, "clerk|stats-owner", "owner@example.com");
+    const member = await provision(db, "clerk|stats-member", "sam@example.com");
+    await writer.patch(member._id, { name: "Sam Rivera" });
+    const group = await createGroup(writer, owner._id, {
+      name: "Household",
+      icon: "house",
+      color: "emerald",
+    });
+    await addMembership(writer, member._id, group._id, { role: "editor" });
+
+    const stats = await groupMemberStats(reader, owner._id, group._id);
+
+    expect(stats.memberCount).toBe(2);
+    expect(stats.members).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: member._id,
+          name: "Sam Rivera",
+          email: "sam@example.com",
+          role: "editor",
+        }),
+      ]),
+    );
+
+    const outsider = await provision(db, "clerk|stats-outsider", "outsider@example.com");
+    await expect(groupMemberStats(reader, outsider._id, group._id)).rejects.toThrow(
+      "Group not found",
+    );
   });
 });

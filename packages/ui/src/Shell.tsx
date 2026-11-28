@@ -18,6 +18,7 @@ import {
   Shapes,
   Package,
   ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
@@ -44,6 +45,8 @@ import {
 } from "./components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "./components/ui/tabs";
 import {
+  AppearanceForm,
+  type AppearanceDraft,
   InviteForm,
   MessageForm,
   NameForm,
@@ -56,7 +59,7 @@ import {
 } from "./Forms";
 import { MenuButton, type ShellProfile } from "./AppMenu";
 import { chipAfterSwipe } from "./chipSwipe";
-import { errorMessage, reportError } from "./ErrorReporting";
+import { friendlyError, reportError } from "./ErrorReporting";
 import { playCompleteSound, triggerFeedback } from "./feedback";
 import { meterSegments, sectionComplete } from "./meter";
 import { MenuPageView, type BuildInfo } from "./MenuPages";
@@ -101,6 +104,7 @@ import { cn } from "./lib/utils";
 import {
   alertToRow,
   chipBadge,
+  colorClass,
   chipTab,
   progressionToRow,
   questToRow,
@@ -123,6 +127,7 @@ import {
   type FeedRow,
   type FormKind,
   type GroupItem,
+  type GroupMemberPreview,
   type InviteItem,
   type MenuPage,
   type ResourceRecord,
@@ -307,6 +312,172 @@ function RowDetail({
   );
 }
 
+function memberInitials(member: GroupMemberPreview): string {
+  const parts = (member.name ?? member.email ?? "?")
+    .trim()
+    .split(/[\s@._-]+/)
+    .filter(Boolean);
+  if (!parts.length) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function AvatarStack({ members }: { members: ReadonlyArray<GroupMemberPreview> }) {
+  return (
+    <div
+      role="img"
+      aria-label={`${members.length} member ${members.length === 1 ? "avatar" : "avatars"}`}
+      className="flex -space-x-2"
+    >
+      {members.slice(0, 7).map((member) => (
+        <span
+          key={member.id}
+          title={member.name ?? member.email ?? "Member"}
+          className="flex size-7 items-center justify-center rounded-full border-2 border-background bg-muted text-[10px] font-semibold text-muted-foreground"
+        >
+          {memberInitials(member)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function memberLabel(count: number): string {
+  return `${count} ${count === 1 ? "member" : "members"}`;
+}
+
+function GroupRow({
+  group,
+  selected,
+  onOpen,
+}: {
+  group: GroupItem;
+  selected: boolean;
+  onOpen: () => void;
+}) {
+  const Icon = resolveLucideIcon(group.icon);
+  const members = group.members ?? [];
+  const count = group.memberCount ?? members.length;
+  return (
+    <li>
+      <button
+        type="button"
+        aria-label={`Open ${group.name}`}
+        aria-current={selected ? "true" : undefined}
+        onClick={onOpen}
+        className={`flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left shadow-sm transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          selected ? "border-primary/50 bg-accent/30" : ""
+        }`}
+      >
+        <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${colorClass(group.color)}`}>
+          <Icon className="size-5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <span className="truncate font-medium">{group.name}</span>
+            {group.isDefault ? <Badge variant="secondary">Default</Badge> : null}
+          </span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {group.isDefault ? "Your private space" : group.role ?? "Member"}
+            {!group.isDefault && group.canInvite ? " · can invite" : ""}
+          </span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          <AvatarStack members={members} />
+          <span className="text-xs text-muted-foreground">{memberLabel(count)}</span>
+        </span>
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </button>
+    </li>
+  );
+}
+
+function GroupDetail({
+  group,
+  onBack,
+  onInvite,
+  onCreateGroup,
+}: {
+  group: GroupItem;
+  onBack: () => void;
+  onInvite: () => void;
+  onCreateGroup: () => void;
+}) {
+  const Icon = resolveLucideIcon(group.icon);
+  const members = group.members ?? [];
+  const count = group.memberCount ?? members.length;
+  const canInvite = Boolean(group.canInvite && !group.isDefault);
+
+  return (
+    <section className="flex h-full flex-col gap-4 overflow-y-auto p-4" aria-label="Group detail">
+      <div className="flex items-center gap-2 md:hidden">
+        <Button type="button" variant="ghost" size="icon" aria-label="Back" onClick={onBack}>
+          <ArrowLeft aria-hidden="true" />
+        </Button>
+      </div>
+      <div className="flex items-start gap-3">
+        <span className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${colorClass(group.color)}`}>
+          <Icon className="size-6" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h2 className="truncate text-xl font-semibold">{group.name}</h2>
+            {group.isDefault ? <Badge variant="secondary">Default</Badge> : null}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {group.isDefault
+              ? "Your personal space. Tasks that have no group live here."
+              : "A shared space for people and the items you give them."}
+          </p>
+        </div>
+      </div>
+
+      <div className="rounded-xl border bg-card p-3">
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-medium">{memberLabel(count)}</p>
+          <AvatarStack members={members} />
+        </div>
+        <ul className="mt-3 flex flex-col gap-2" aria-label="Group members">
+          {members.length ? (
+            members.map((member) => (
+              <li key={member.id} className="flex items-center justify-between gap-3 text-sm">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
+                    {memberInitials(member)}
+                  </span>
+                  <span className="truncate">{member.name ?? member.email ?? "Member"}</span>
+                </span>
+                <span className="shrink-0 text-xs capitalize text-muted-foreground">{member.role ?? "member"}</span>
+              </li>
+            ))
+          ) : (
+            <li className="text-sm text-muted-foreground">No members to show yet.</li>
+          )}
+        </ul>
+      </div>
+
+      {canInvite ? (
+        <Button type="button" className="self-start" onClick={onInvite}>
+          Invite people
+        </Button>
+      ) : (
+        <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed p-3 text-sm text-muted-foreground">
+          <p>
+            {group.isDefault
+              ? `${group.name} is private. Create a group to invite people.`
+              : "You can view this group, but only an owner or admin can invite people."}
+          </p>
+          {group.isDefault ? (
+            <Button type="button" variant="outline" onClick={onCreateGroup}>
+              Create group
+            </Button>
+          ) : null}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /**
  * The signed-in shell shared by the web app and the desktop client.
  * Writes go through makeFunctionReference refs in homeApi.
@@ -368,6 +539,7 @@ export function Shell({
   const [destination, setDestination] = useState<Destination>("tasks");
   const [chip, setChip] = useState<Chip>("all");
   const [groupId, setGroupId] = useState<string | undefined>();
+  const [selectedGroupId, setSelectedGroupId] = useState<string | undefined>();
   const [selected, setSelected] = useState<FeedRow | null>(null);
   const [form, setForm] = useState<FormKind | null>(null);
   const [menuPage, setMenuPage] = useState<MenuPage | null>(null);
@@ -408,7 +580,7 @@ export function Shell({
         setBoard(emptyBoard());
         return;
       }
-      setError(errorMessage(caught, "Could not load the board"));
+      setError(friendlyError(caught, "Could not load the board"));
     }
   }, [chip, groupId, sliceBoard]);
 
@@ -479,7 +651,7 @@ export function Shell({
         if (!cancelled) setReady(true);
       })
       .catch((caught: unknown) => {
-        if (!cancelled) setError(errorMessage(caught, "Could not sign in"));
+        if (!cancelled) setError(friendlyError(caught, "Could not sign in"));
       });
     return () => {
       cancelled = true;
@@ -538,9 +710,19 @@ export function Shell({
     });
   }, [activity, board, chip, destination, groups, invites, locallySeen, messageAlerts]);
 
-  const selectedGroup = groups.find((group) => group.id === groupId);
+  const selectedGroup = groups.find((group) => group.id === selectedGroupId);
+  const filterGroup = groups.find((group) => group.id === groupId);
 
   function resetPanes() {
+    setSelected(null);
+    setSelectedGroupId(undefined);
+    setForm(null);
+    setMenuPage(null);
+    setError(null);
+  }
+
+  function openGroup(group: GroupItem) {
+    setSelectedGroupId(group.id);
     setSelected(null);
     setForm(null);
     setMenuPage(null);
@@ -551,6 +733,11 @@ export function Shell({
     triggerFeedback("navigation");
     setDestination(next);
     resetPanes();
+  }
+
+  function changeFilterGroup(next: string | undefined) {
+    setGroupId(next);
+    setSelectedGroupId(undefined);
   }
 
   function chooseChip(next: Chip, direction?: "left" | "right") {
@@ -582,6 +769,7 @@ export function Shell({
     setMenuPage(page);
     setForm(null);
     setSelected(null);
+    setSelectedGroupId(undefined);
     setError(null);
   }
 
@@ -592,9 +780,15 @@ export function Shell({
     setError(null);
   }
 
+  function closeFormToGroup() {
+    setForm(null);
+    setError(null);
+  }
+
   function openRow(row: FeedRow) {
     const seenRow = row.isNew ? { ...row, isNew: false } : row;
     setSelected(seenRow);
+    setSelectedGroupId(undefined);
     setForm(null);
     setMenuPage(null);
     setError(null);
@@ -611,7 +805,7 @@ export function Shell({
           return next;
         });
         setSelected((current) => (current?.id === row.id ? { ...current, isNew: true } : current));
-        setError(errorMessage(caught, "Could not mark the task as read"));
+        setError(friendlyError(caught, "Could not mark the task as read"));
       });
     }
     if (row.isNew && row.alertId && !locallySeen.has(row.id)) {
@@ -624,7 +818,7 @@ export function Shell({
           return next;
         });
         setSelected((current) => (current?.id === row.id ? { ...current, isNew: true } : current));
-        setError(errorMessage(caught, "Could not mark the message as read"));
+        setError(friendlyError(caught, "Could not mark the message as read"));
       });
     }
   }
@@ -635,7 +829,7 @@ export function Shell({
       await logProgression({ progressionId, amount });
       await loadBoard();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not log progress"));
+      setError(friendlyError(caught, "Could not log progress"));
     }
   }
 
@@ -647,7 +841,7 @@ export function Shell({
       setSelected(null);
       await loadBoard();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not answer the question"));
+      setError(friendlyError(caught, "Could not answer the question"));
     }
   }
 
@@ -657,7 +851,7 @@ export function Shell({
       await addQuestStep({ questId, taskId });
       await loadBoard();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not add the quest step"));
+      setError(friendlyError(caught, "Could not add the quest step"));
     }
   }
 
@@ -714,7 +908,7 @@ export function Shell({
         setError(`${row.action ?? "That action"} is not available.`);
       }
     } catch (caught) {
-      setError(errorMessage(caught, `Could not ${row.action?.toLowerCase() ?? "act"}`));
+      setError(friendlyError(caught, `Could not ${row.action?.toLowerCase() ?? "act"}`));
     }
   }
 
@@ -724,7 +918,7 @@ export function Shell({
       await declineInviteMutation({ inviteId: row.inviteId });
       await loadQueries();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not decline the invite"));
+      setError(friendlyError(caught, "Could not decline the invite"));
     }
   }
 
@@ -735,7 +929,7 @@ export function Shell({
       setForm(null);
       await loadBoard();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not create the task"));
+      setError(friendlyError(caught, "Could not create the task"));
     }
   }
 
@@ -748,42 +942,58 @@ export function Shell({
       ]);
       setForm(null);
     } catch (caught) {
-      setError(errorMessage(caught, "Could not send the message"));
+      setError(friendlyError(caught, "Could not send the message"));
     }
   }
 
-  async function submitGroup(name: string) {
+  async function submitGroup(name: string, appearance: AppearanceDraft) {
     try {
-      await createGroup({ name });
+      await createGroup({
+        name,
+        ...(appearance.icon ? { icon: appearance.icon } : {}),
+        ...(appearance.color ? { color: appearance.color } : {}),
+      });
       setForm(null);
       await loadQueries();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not create the group"));
+      setError(friendlyError(caught, "Could not create the group"));
     }
   }
 
   async function submitInvite(email: string) {
-    const targetGroup = groupId ?? groups.find((group) => group.isDefault)?.id ?? groups[0]?.id;
-    if (!targetGroup) {
-      setError("Choose a group before sending an invite");
+    const group = groups.find((item) => item.id === selectedGroupId);
+    if (!group) {
+      setError("Open a group before sending an invite.");
+      return;
+    }
+    if (group.isDefault) {
+      setError("Your Personal group is private. Create a group to invite people.");
+      return;
+    }
+    if (!group.canInvite) {
+      setError("You don’t have permission to invite people to this group.");
       return;
     }
     try {
-      await createInvite({ groupId: targetGroup, email });
+      await createInvite({ groupId: group.id, email });
       setForm(null);
       await loadQueries();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not send the invite"));
+      setError(friendlyError(caught, "Could not send the invite"));
     }
   }
 
-  async function submitCategory(name: string) {
+  async function submitCategory(name: string, appearance: AppearanceDraft) {
     try {
-      await createCategory({ name });
+      await createCategory({
+        name,
+        ...(appearance.icon ? { icon: appearance.icon } : {}),
+        ...(appearance.color ? { color: appearance.color } : {}),
+      });
       setForm(null);
       await loadQueries();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not create the category"));
+      setError(friendlyError(caught, "Could not create the category"));
     }
   }
 
@@ -793,7 +1003,7 @@ export function Shell({
       setForm(null);
       await loadQueries();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not create the resource"));
+      setError(friendlyError(caught, "Could not create the resource"));
     }
   }
 
@@ -803,7 +1013,7 @@ export function Shell({
       setForm(null);
       await loadBoard();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not create the quest"));
+      setError(friendlyError(caught, "Could not create the quest"));
     }
   }
 
@@ -813,7 +1023,7 @@ export function Shell({
       setForm(null);
       await loadBoard();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not create the progression"));
+      setError(friendlyError(caught, "Could not create the progression"));
     }
   }
 
@@ -828,7 +1038,7 @@ export function Shell({
       });
       await loadQueries();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not create the routing"));
+      setError(friendlyError(caught, "Could not create the routing"));
     }
   }
 
@@ -837,7 +1047,7 @@ export function Shell({
       await saveActivity({ value });
       setActivity(value);
     } catch (caught) {
-      setError(errorMessage(caught, "Could not save the activity setting"));
+      setError(friendlyError(caught, "Could not save the activity setting"));
     }
   }
 
@@ -847,7 +1057,7 @@ export function Shell({
       setResetMinute(value);
       await loadBoard();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not save the reset time"));
+      setError(friendlyError(caught, "Could not save the reset time"));
     }
   }
 
@@ -860,7 +1070,7 @@ export function Shell({
       setSelected(null);
       await loadBoard();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not delete the task"));
+      setError(friendlyError(caught, "Could not delete the task"));
     }
   }
 
@@ -879,11 +1089,11 @@ export function Shell({
       case "message":
         return <MessageForm onSubmit={(title, body) => void submitMessage(title, body)} onCancel={resetPanes} error={error} />;
       case "group":
-        return <NameForm title="New group" label="Name" buttonLabel="Create group" onSubmit={(value) => void submitGroup(value)} onCancel={resetPanes} error={error} />;
+        return <AppearanceForm title="New group" label="Name" buttonLabel="Create group" onSubmit={(value, appearance) => void submitGroup(value, appearance)} onCancel={closeFormToGroup} error={error} />;
       case "invite":
-        return <InviteForm onSubmit={(email) => void submitInvite(email)} onCancel={resetPanes} error={error} />;
+        return <InviteForm groupName={selectedGroup?.name} onSubmit={(email) => void submitInvite(email)} onCancel={closeFormToGroup} error={error} />;
       case "category":
-        return <NameForm title="New category" label="Name" buttonLabel="Create category" onSubmit={(value) => void submitCategory(value)} onCancel={resetPanes} error={error} />;
+        return <AppearanceForm title="New category" label="Name" buttonLabel="Create category" onSubmit={(value, appearance) => void submitCategory(value, appearance)} onCancel={resetPanes} error={error} />;
       case "resource":
         return <ResourceForm onSubmit={(title, quantity) => void submitResource(title, quantity)} onCancel={resetPanes} error={error} />;
       case "routing":
@@ -898,41 +1108,29 @@ export function Shell({
   function renderList() {
     if (destination === "groups") {
       return (
-        <div className="flex flex-col gap-3 p-4">
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={() => openForm("group")}>Create group</Button>
-            <Button type="button" variant="outline" onClick={() => openForm("invite")}>
-              Send invite
-            </Button>
+        <div className="flex flex-col gap-4 p-4">
+          <div>
+            <h2 className="text-lg font-semibold">Groups</h2>
+            <p className="text-sm text-muted-foreground">
+              Groups hold the people and items you share.
+            </p>
           </div>
-          <ul className="flex flex-col gap-2 text-sm">
-            {groups.map((group) => (
-              <li key={group.id} className="flex items-center justify-between rounded-md border bg-card px-3 py-2">
-                <span className="font-medium">{group.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  {group.isDefault ? "Default" : group.role ?? "Member"}
-                  {group.canInvite ? " · can invite" : ""}
-                </span>
+          <ul className="flex flex-col gap-2 text-sm" aria-label="Groups">
+            {groups.length ? (
+              groups.map((group) => (
+                <GroupRow
+                  key={group.id}
+                  group={group}
+                  selected={selectedGroupId === group.id}
+                  onOpen={() => openGroup(group)}
+                />
+              ))
+            ) : (
+              <li className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+                No groups yet. Create one to invite people.
               </li>
-            ))}
+            )}
           </ul>
-          {invites.length ? (
-            <ul className="flex flex-col gap-2">
-              {invites.map((invite) => {
-                const row = inviteToRow(invite, groups);
-                return (
-                  <ProductRow
-                    key={row.id}
-                    row={row}
-                    selected={selected?.id === row.id}
-                    onOpen={() => openRow(row)}
-                    onAction={() => void rowAction(row)}
-                    onSecondary={() => void declineInvite(row)}
-                  />
-                );
-              })}
-            </ul>
-          ) : null}
         </div>
       );
     }
@@ -947,8 +1145,10 @@ export function Shell({
             {categories.map((category) => {
               const Icon = resolveLucideIcon(category.icon);
               return (
-                <li key={category.id} className="flex items-center gap-2 rounded-md border bg-card px-3 py-2">
-                  <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+                <li key={category.id} className="flex items-center gap-2 rounded-xl border bg-card px-3 py-2">
+                  <span className={`flex size-7 items-center justify-center rounded-md ${colorClass(category.color)}`}>
+                    <Icon className="size-4" aria-hidden="true" />
+                  </span>
                   <span className="font-medium">{category.name ?? category.title}</span>
                 </li>
               );
@@ -1015,7 +1215,7 @@ export function Shell({
     );
   }
 
-  const pane = form || menuPage || selected ? "detail" : "list";
+  const pane = form || menuPage || selected || selectedGroup ? "detail" : "list";
   const shellStyle = visibleViewportHeight
     ? ({ "--shell-height": `${visibleViewportHeight}px` } as CSSProperties)
     : undefined;
@@ -1064,7 +1264,6 @@ export function Shell({
             resources={resources}
             categories={categories}
             contacts={invites}
-            groups={groups}
             error={error}
             buildInfo={buildInfo}
             vapidPublicKey={vapidPublicKey}
@@ -1074,6 +1273,7 @@ export function Shell({
             onResetMinuteChange={(value) => void changeResetMinute(value)}
             onCreateRouting={(name, cadence, title) => submitRouting(name, cadence, title)}
             onCreate={(kind) => openForm(kind)}
+            onOpenGroups={() => chooseDestination("groups")}
             onBack={resetPanes}
           />
         ) : (
@@ -1098,15 +1298,15 @@ export function Shell({
                       className="max-w-[12rem]"
                     >
                       <span className="truncate">
-                        {selectedGroup ? selectedGroup.name : "Groups"}
+                        {filterGroup ? filterGroup.name : "Groups"}
                       </span>
                       <ChevronDown aria-hidden="true" className="shrink-0" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => setGroupId(undefined)}>All</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => changeFilterGroup(undefined)}>All</DropdownMenuItem>
                     {groups.map((group) => (
-                      <DropdownMenuItem key={group.id} onSelect={() => setGroupId(group.id)}>
+                      <DropdownMenuItem key={group.id} onSelect={() => changeFilterGroup(group.id)}>
                         {group.name}
                         {group.isDefault ? " (default)" : ""}
                       </DropdownMenuItem>
@@ -1169,13 +1369,20 @@ export function Shell({
                 </ScrollArea>
 
                 <section className="detail-pane min-h-0 bg-background" aria-label="Detail">
-                  {error ? (
+                  {error && !form ? (
                     <p role="alert" className="m-4 rounded-md bg-destructive/10 p-2 text-sm text-destructive">
                       {error}
                     </p>
                   ) : null}
                   {form ? (
                     renderForm(form)
+                  ) : selectedGroup ? (
+                    <GroupDetail
+                      group={selectedGroup}
+                      onBack={resetPanes}
+                      onInvite={() => openForm("invite")}
+                      onCreateGroup={() => openForm("group")}
+                    />
                   ) : selected ? (
                     <RowDetail
                       row={selected}

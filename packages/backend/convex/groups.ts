@@ -5,6 +5,7 @@ import { groupWire } from "./lib/clientWire";
 import {
   createGroup,
   defaultGroupForUser,
+  groupMemberStats,
   listGroups,
   listMembers,
   membershipFor,
@@ -21,7 +22,8 @@ export const list = query({
     const groups = [];
     for (const row of rows) {
       const member = await membershipFor(ctx.db, user._id, row._id);
-      groups.push(groupWire(row, member));
+      const stats = await groupMemberStats(ctx.db, user._id, row._id);
+      groups.push(groupWire(row, member, stats));
     }
     return { groups };
   },

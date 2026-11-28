@@ -13,6 +13,54 @@ export function errorMessage(caught: unknown, fallback: string): string {
   return fallback;
 }
 
+const RAW_ERROR_PATTERNS = [
+  /^\[CONVEX /i,
+  /server error called by client/i,
+  /called by client/i,
+  /request id/i,
+  /uncaught error/i,
+];
+
+const FRIENDLY_ERRORS: ReadonlyArray<[string, string]> = [
+  ["Default group cannot be shared", "Your Personal group is private. Create a group to invite people."],
+  ["Invalid email", "Enter a valid email address."],
+  ["Invite permission required", "You don’t have permission to invite people to this group."],
+  ["Invite already answered", "That invite was already answered."],
+  ["Group not found", "That group is no longer available. Refresh and try again."],
+  ["Group write denied", "You don’t have permission to change this group."],
+  ["Default group cannot be deleted", "Your Personal group can’t be deleted."],
+];
+
+function safeMessage(caught: unknown): string | null {
+  if (!caught || typeof caught !== "object") return null;
+  const data = (caught as { data?: unknown }).data;
+  if (typeof data === "string" && data.trim()) return data.trim();
+  if (data && typeof data === "object") {
+    const message = (data as { message?: unknown }).message;
+    if (typeof message === "string" && message.trim()) return message.trim();
+  }
+  return null;
+}
+
+/** User-facing copy. Raw transport errors stay in the console, not on screen. */
+export function friendlyError(caught: unknown, fallback: string): string {
+  const raw = errorMessage(caught, fallback).trim();
+  const messages = [safeMessage(caught), raw]
+    .filter((message): message is string => Boolean(message))
+    .map((message) => message.replace(/uncaught error:\s*/gi, "").trim());
+
+  for (const message of messages) {
+    for (const [needle, friendly] of FRIENDLY_ERRORS) {
+      if (message.includes(needle)) return friendly;
+    }
+  }
+
+  const clean = messages.at(-1) ?? fallback;
+  if (RAW_ERROR_PATTERNS.some((pattern) => pattern.test(clean))) return fallback;
+  if (clean.length > 160 || /[\r\n]/.test(clean)) return fallback;
+  return clean;
+}
+
 type ErrorSource = "app" | "promise" | "query" | "render" | "runtime";
 
 interface ReportedError {
@@ -30,7 +78,7 @@ function recordId(): number {
 
 /** Report an error handled in app code so the global banner can show it. */
 export function reportError(caught: unknown, source: ErrorSource = "app"): void {
-  const message = errorMessage(caught, "Something went wrong");
+  const message = friendlyError(caught, "Something went wrong");
   console.error(`Manager ${source} error`, caught);
   const reported = { id: recordId(), message, source };
   for (const listener of listeners) listener(reported);
@@ -58,7 +106,7 @@ export class AppErrorBoundary extends Component<
           <p className="mark">Manager</p>
           <h1 className="text-xl font-semibold">Manager hit an error</h1>
           <p role="alert" className="max-w-md text-sm text-muted-foreground">
-            {errorMessage(this.state.error, "An unexpected error stopped this screen")}
+            {friendlyError(this.state.error, "An unexpected error stopped this screen")}
           </p>
           <button
             type="button"
@@ -81,15 +129,16 @@ export function GlobalErrorReporter({ children }: { children: ReactNode }) {
   const [errors, setErrors] = useState<ReportedError[]>([]);
 
   useEffect(() => {
-    const addError = (message: string, source: ErrorSource) => {
-      console.error(`Manager ${source} error`, message);
+    const addError = (caught: unknown, source: ErrorSource, fallback: string) => {
+      const message = friendlyError(caught, fallback);
+      console.error(`Manager ${source} error`, caught);
       setErrors((previous) => [...previous.slice(-2), { id: recordId(), message, source }]);
     };
     const onError = (event: ErrorEvent) => {
-      addError(errorMessage(event.error ?? event.message, "Unexpected browser error"), "runtime");
+      addError(event.error ?? event.message, "runtime", "Unexpected browser error");
     };
     const onRejection = (event: PromiseRejectionEvent) => {
-      addError(errorMessage(event.reason, "Unhandled promise rejection"), "promise");
+      addError(event.reason, "promise", "Unhandled promise rejection");
     };
     const onReported = (error: ReportedError) => {
       setErrors((previous) => [...previous.slice(-2), error]);

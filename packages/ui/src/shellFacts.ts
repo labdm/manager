@@ -33,6 +33,11 @@ export const COLOR_CLASSES: Record<string, string> = {
   rose: "bg-rose-100 text-rose-700",
 };
 
+export const COLOR_OPTIONS = Object.keys(COLOR_CLASSES).map((id) => ({
+  id,
+  label: id.charAt(0).toUpperCase() + id.slice(1),
+}));
+
 export function colorClass(token: string | null | undefined): string {
   return COLOR_CLASSES[token ?? ""] ?? COLOR_CLASSES.gray;
 }

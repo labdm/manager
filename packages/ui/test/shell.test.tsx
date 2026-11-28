@@ -282,7 +282,7 @@ describe("signed-in shell", () => {
     const user = userEvent.setup();
     state.queries.set(listGroupsRef, { groups: [] });
     state.mutations.set(createGroupRef, vi.fn(async () => {
-      throw new Error("Group name already exists");
+      throw new Error("[Request ID: abc] Server Error Called by client");
     }));
     render(<Shell />);
 
@@ -293,7 +293,7 @@ describe("signed-in shell", () => {
     await user.click(within(form).getByRole("button", { name: "Create group" }));
 
     await waitFor(() =>
-      expect(within(form).getByText("Group name already exists")).toBeTruthy()
+      expect(within(form).getByText("Could not create the group")).toBeTruthy()
     );
   });
 

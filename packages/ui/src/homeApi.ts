@@ -110,7 +110,7 @@ export const listGroupsRef = makeFunctionReference<
 
 export const createGroupRef = makeFunctionReference<
   "mutation",
-  { name: string },
+  { name: string; icon?: string; color?: string },
   { id: string }
 >("groups:create");
 

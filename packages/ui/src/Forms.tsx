@@ -2,6 +2,8 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
+import { iconChoices } from "./iconCatalog";
+import { COLOR_OPTIONS, colorClass } from "./shellFacts";
 import type { ActivityValue, TaskFormDraft } from "./shellTypes";
 
 export function FormFrame({
@@ -249,11 +251,141 @@ export function NameForm({
   );
 }
 
-export function InviteForm({
+export interface AppearanceDraft {
+  icon?: string;
+  color?: string;
+}
+
+function AppearanceFields({
+  icon,
+  color,
+  onChange,
+}: {
+  icon?: string;
+  color?: string;
+  onChange: (next: AppearanceDraft) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const choices = iconChoices(query).slice(0, 48);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Field label="Icon">
+        <Input
+          aria-label="Search icons"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search icons"
+        />
+      </Field>
+      <div
+        role="group"
+        aria-label="Icon choices"
+        className="grid max-h-32 grid-cols-6 gap-1 overflow-y-auto rounded-lg border bg-card p-2"
+      >
+        {choices.length === 0 ? (
+          <p className="col-span-full p-2 text-xs text-muted-foreground">No icons match.</p>
+        ) : null}
+        {choices.map((choice) => {
+          const Icon = choice.icon;
+          const selected = icon === choice.name;
+          return (
+            <Button
+              key={choice.name}
+              type="button"
+              size="icon"
+              variant={selected ? "secondary" : "ghost"}
+              aria-label={`${choice.name} icon`}
+              aria-pressed={selected}
+              title={choice.name}
+              onClick={() => onChange({ icon: selected ? undefined : choice.name, color })}
+            >
+              <Icon aria-hidden="true" />
+            </Button>
+          );
+        })}
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-sm font-medium">Color</span>
+        <div role="group" aria-label="Color choices" className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            aria-label="Default color"
+            aria-pressed={!color}
+            className={`size-7 rounded-full border border-dashed text-[10px] font-semibold ${!color ? "ring-2 ring-ring ring-offset-2" : ""}`}
+            onClick={() => onChange({ icon, color: undefined })}
+          >
+            Default
+          </button>
+          {COLOR_OPTIONS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-label={option.label}
+              aria-pressed={color === option.id}
+              title={option.label}
+              className={`size-7 rounded-full border-2 ${colorClass(option.id)} ${color === option.id ? "ring-2 ring-ring ring-offset-2" : ""}`}
+              onClick={() => onChange({ icon, color: option.id })}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AppearanceForm({
+  title,
+  label,
+  buttonLabel,
   onSubmit,
   onCancel,
   error,
 }: {
+  title: string;
+  label: string;
+  buttonLabel: string;
+  onSubmit: (value: string, appearance: AppearanceDraft) => Promise<void> | void;
+  onCancel: () => void;
+  error?: string | null;
+}) {
+  const [value, setValue] = useState("");
+  const [icon, setIcon] = useState<string | undefined>();
+  const [color, setColor] = useState<string | undefined>();
+
+  return (
+    <FormFrame title={title} onCancel={onCancel} error={error}>
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!value.trim()) return;
+          const appearance: AppearanceDraft = {};
+          if (icon) appearance.icon = icon;
+          if (color) appearance.color = color;
+          void onSubmit(value.trim(), appearance);
+        }}
+      >
+        <Field label={label}>
+          <Input value={value} onChange={(event) => setValue(event.target.value)} />
+        </Field>
+        <AppearanceFields icon={icon} color={color} onChange={(next) => {
+          setIcon(next.icon);
+          setColor(next.color);
+        }} />
+        <Button type="submit">{buttonLabel}</Button>
+      </form>
+    </FormFrame>
+  );
+}
+
+export function InviteForm({
+  groupName,
+  onSubmit,
+  onCancel,
+  error,
+}: {
+  groupName?: string;
   onSubmit: (email: string) => Promise<void> | void;
   onCancel: () => void;
   error?: string | null;
@@ -268,13 +400,24 @@ export function InviteForm({
           if (email.trim()) void onSubmit(email.trim());
         }}
       >
+        <div className="rounded-xl border bg-card p-3">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Inviting to
+          </p>
+          <p className="font-medium">{groupName ?? "a group"}</p>
+        </div>
         <Field label="Email">
           <Input
             type="email"
+            required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
+            placeholder="friend@example.com"
           />
         </Field>
+        <p className="text-xs text-muted-foreground">
+          They’ll see the invitation when they sign in and can join from there.
+        </p>
         <Button type="submit">Send invite</Button>
       </form>
     </FormFrame>

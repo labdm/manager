@@ -6,12 +6,13 @@ import {
   readableGroupIds,
   resolveGroupId,
 } from "./groupService";
+import { userError } from "./userErrors";
 
 export type InviteOrigin = "self" | "agent" | "member";
 
 function normalizeEmail(value: string): string {
   const email = value.trim().toLowerCase();
-  if (!email || !email.includes("@")) throw new Error("Invalid email");
+  if (!email || !email.includes("@")) userError("Invalid email");
   return email;
 }
 
@@ -70,7 +71,7 @@ async function invitableInvite(
   if (!user?.email || invite.email !== user.email.toLowerCase()) {
     throw new Error("Invite not found");
   }
-  if (invite.status !== "pending") throw new Error("Invite already answered");
+  if (invite.status !== "pending") userError("Invite already answered");
   return { invite, user };
 }
 

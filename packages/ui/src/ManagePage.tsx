@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "./components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
 import { RoutingForm } from "./Forms";
-import type { CategoryRecord, GroupItem, InviteItem, ResourceRecord, RoutingItem } from "./shellTypes";
+import type { CategoryRecord, InviteItem, ResourceRecord, RoutingItem } from "./shellTypes";
 
 export type ManageTab = "events" | "resources" | "categories" | "contacts" | "groups" | "routines" | "tracks";
 
@@ -21,21 +21,21 @@ export function ManagePage({
   resources,
   categories,
   contacts,
-  groups,
   routings,
   error,
   onCreate,
   onCreateRouting,
+  onOpenGroups,
 }: {
   events: ReadonlyArray<{ id: string; title: string; kind?: string }>;
   resources: ResourceRecord[];
   categories: CategoryRecord[];
   contacts: InviteItem[];
-  groups: GroupItem[];
   routings: RoutingItem[];
   error?: string | null;
-  onCreate: (kind: "resource" | "category" | "group" | "invite" | "quest" | "progression") => void;
+  onCreate: (kind: "resource" | "category" | "group" | "quest" | "progression") => void;
   onCreateRouting: (name: string, cadence: "daily" | "weekly" | "monthly", title: string) => Promise<void> | void;
+  onOpenGroups: () => void;
 }) {
   const [tab, setTab] = useState<ManageTab>("events");
 
@@ -90,9 +90,11 @@ export function ManagePage({
         </ul>
       </TabsContent>
       <TabsContent value="contacts" className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">People you have invited into a group.</p>
-        <Button type="button" className="self-start" onClick={() => onCreate("invite")}>
-          Invite
+        <p className="text-sm text-muted-foreground">
+          Invitations are sent from the group you want to share. Choose a group first.
+        </p>
+        <Button type="button" className="self-start" onClick={onOpenGroups}>
+          Choose a group
         </Button>
         <ul className="flex flex-col gap-2 text-sm">
           {contacts.map((invite) => (
@@ -103,16 +105,12 @@ export function ManagePage({
         </ul>
       </TabsContent>
       <TabsContent value="groups" className="flex flex-col gap-3">
-        <Button type="button" className="self-start" onClick={() => onCreate("group")}>
-          Create group
+        <p className="text-sm text-muted-foreground">
+          Open a group to see its members and invite people.
+        </p>
+        <Button type="button" className="self-start" onClick={onOpenGroups}>
+          Open groups
         </Button>
-        <ul className="flex flex-col gap-2 text-sm">
-          {groups.map((group) => (
-            <li key={group.id} className="rounded-xl border bg-card px-3 py-2 font-medium">
-              {group.name}
-            </li>
-          ))}
-        </ul>
       </TabsContent>
       <TabsContent value="routines" className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">
