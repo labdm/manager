@@ -127,6 +127,10 @@ export function alertToRow(alert: AlertItem): FeedRow {
     action: "Mark as read",
     groupMark: Boolean(alert.groupId),
     alertId: alert.id,
+    url:
+      alert.source?.startsWith("invite:") || alert.source === "invite"
+        ? "/?view=groups"
+        : undefined,
     origin: alert.origin ?? alert.authorOrigin ?? null,
   };
 }

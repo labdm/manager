@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { createDefaultGroup, defaultGroupForUser } from "./lib/groupService";
+import { syncInviteAlerts } from "./lib/inviteService";
 
 /**
  * Clerk user ids (`user_…`) or full tokenIdentifiers from `ADMIN_CLERK_USER_IDS`.
@@ -66,6 +67,10 @@ export async function upsertUserByTokenIdentifier(
     }
     // The default group is created with the user. No lazy group-less path.
     await defaultGroupForUser(ctx.db, existing._id);
+    // Email can arrive after sign-up. Pick up invites sent to that address.
+    if (email && email !== existing.email) {
+      await syncInviteAlerts(ctx.db, existing._id, email);
+    }
     return {
       ...existing,
       ...patch,
@@ -82,6 +87,7 @@ export async function upsertUserByTokenIdentifier(
     resetMinute: 0,
   });
   await createDefaultGroup(ctx.db, id);
+  if (email) await syncInviteAlerts(ctx.db, id, email);
   const created = await ctx.db.get(id);
   if (!created) throw new Error("Could not create user");
   return created;

@@ -91,6 +91,7 @@ import {
   listResourcesRef,
   listRoutingsRef,
   logProgressionRef,
+  markInviteSeenRef,
   markSeenRef,
   meRef,
   readAlertRef,
@@ -559,6 +560,7 @@ export function Shell({
   const setWaiting = useMutation(setWaitingRef);
   const acceptInvite = useMutation(acceptInviteRef);
   const declineInviteMutation = useMutation(declineInviteRef);
+  const markInviteSeen = useMutation(markInviteSeenRef);
   const createTask = useMutation(createTaskRef);
   const createAlert = useMutation(createAlertRef);
   const createGroup = useMutation(createGroupRef);
@@ -802,6 +804,16 @@ export function Shell({
     return map;
   }, [invites]);
   const selectedInvites = selectedGroup ? pendingInvitesByGroup.get(selectedGroup.id) ?? [] : [];
+  // Invites to groups the viewer is not in yet are theirs to answer.
+  const incomingInvites = useMemo(
+    () =>
+      invites.filter(
+        (invite) =>
+          (!invite.status || invite.status === "pending") &&
+          !groups.some((group) => group.id === invite.groupId),
+      ),
+    [groups, invites],
+  );
 
   function resetPanes() {
     setSelected(null);
@@ -883,6 +895,12 @@ export function Shell({
     setMenuPage(null);
     setError(null);
 
+    // An invitation message points at Groups, where it can be answered.
+    if (row.url) {
+      setDestination("groups");
+      setSelected(null);
+    }
+
     // Selection marks a row read immediately. Optimistic local state keeps the
     // NEW badge from reappearing in the detail pane while the mutation runs.
     if (row.isNew && row.taskId && !locallySeen.has(row.id)) {
@@ -909,6 +927,18 @@ export function Shell({
         });
         setSelected((current) => (current?.id === row.id ? { ...current, isNew: true } : current));
         setError(friendlyError(caught, "Could not mark the message as read"));
+      });
+    }
+    if (row.isNew && row.inviteId && !locallySeen.has(row.id)) {
+      setLocallySeen((previous) => new Set(previous).add(row.id));
+      void markInviteSeen({ id: String(row.inviteId) }).catch((caught: unknown) => {
+        setLocallySeen((previous) => {
+          const next = new Set(previous);
+          next.delete(row.id);
+          return next;
+        });
+        setSelected((current) => (current?.id === row.id ? { ...current, isNew: true } : current));
+        setError(friendlyError(caught, "Could not mark the invite as seen"));
       });
     }
   }
@@ -990,8 +1020,7 @@ export function Shell({
         await readAlert({ id: row.alertId });
         setLocallySeen((previous) => new Set(previous).add(row.id));
       } else if (row.type === "invite" && row.inviteId) {
-        await acceptInvite({ inviteId: row.inviteId });
-        await loadQueries();
+        await respondToInvite(String(row.inviteId), true);
       } else if (row.type === "progression" && row.progressionId) {
         await submitLog(row.progressionId, 1);
       } else {
@@ -1002,14 +1031,25 @@ export function Shell({
     }
   }
 
-  async function declineInvite(row: FeedRow) {
-    if (!row.inviteId) return;
+  async function respondToInvite(inviteId: string, accepted: boolean) {
     try {
-      await declineInviteMutation({ inviteId: row.inviteId });
+      if (accepted) await acceptInvite({ inviteId });
+      else await declineInviteMutation({ inviteId });
+      setSelected(null);
       await loadQueries();
     } catch (caught) {
-      setError(friendlyError(caught, "Could not decline the invite"));
+      setError(
+        friendlyError(
+          caught,
+          accepted ? "Could not accept the invite" : "Could not decline the invite",
+        ),
+      );
     }
+  }
+
+  async function declineInvite(row: FeedRow) {
+    if (!row.inviteId) return;
+    await respondToInvite(String(row.inviteId), false);
   }
 
   async function submitTask(draft: TaskFormDraft) {
@@ -1273,6 +1313,41 @@ export function Shell({
               Groups hold the people and items you share.
             </p>
           </div>
+          {incomingInvites.length > 0 ? (
+            <section aria-label="Group invitations" role="region" className="flex flex-col gap-2">
+              <h3 className="text-sm font-semibold">Invitations for you</h3>
+              <ul className="flex flex-col gap-2 text-sm">
+                {incomingInvites.map((invite) => (
+                  <li
+                    key={invite.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border bg-card px-3 py-2"
+                  >
+                    <span className="min-w-0">
+                      <span className="font-medium">{invite.groupName ?? "A group"}</span>
+                      <span className="text-muted-foreground"> · Invitation pending</span>
+                    </span>
+                    <span className="flex shrink-0 gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => void respondToInvite(invite.id, true)}
+                      >
+                        Accept
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void respondToInvite(invite.id, false)}
+                      >
+                        Decline
+                      </Button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <ul className="flex flex-col gap-2 text-sm" aria-label="Groups">
             {groups.length ? (
               groups.map((group) => (

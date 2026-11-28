@@ -40,7 +40,11 @@ export const sendToUser = internalAction({
     title: v.string(),
     body: v.string(),
     url: v.string(),
-    kind: v.union(v.literal("test"), v.literal("reminder")),
+    kind: v.union(
+      v.literal("test"),
+      v.literal("reminder"),
+      v.literal("invite"),
+    ),
     requestId: v.string(),
     requestedAt: v.number(),
   },
