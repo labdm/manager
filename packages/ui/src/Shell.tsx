@@ -47,6 +47,7 @@ import { Tabs, TabsList, TabsTrigger } from "./components/ui/tabs";
 import {
   AppearanceForm,
   type AppearanceDraft,
+  DeleteGroupForm,
   InviteForm,
   MessageForm,
   NameForm,
@@ -62,6 +63,7 @@ import { chipAfterSwipe } from "./chipSwipe";
 import { friendlyError, reportError } from "./ErrorReporting";
 import { playCompleteSound, triggerFeedback } from "./feedback";
 import { meterSegments, sectionComplete } from "./meter";
+import { readShellLocation, writeShellLocation } from "./shellLocation";
 import { MenuPageView, type BuildInfo } from "./MenuPages";
 import { SectionMeter } from "./SectionMeter";
 import { ProductRow } from "./Row";
@@ -92,7 +94,9 @@ import {
   markSeenRef,
   meRef,
   readAlertRef,
+  removeGroupRef,
   removeTaskRef,
+  renameGroupRef,
   setActivityRef,
   setResetMinuteRef,
   setWaitingRef,
@@ -346,13 +350,19 @@ function memberLabel(count: number): string {
   return `${count} ${count === 1 ? "member" : "members"}`;
 }
 
+function inviteLabel(count: number): string {
+  return `${count} invited`;
+}
+
 function GroupRow({
   group,
   selected,
+  invitedCount,
   onOpen,
 }: {
   group: GroupItem;
   selected: boolean;
+  invitedCount: number;
   onOpen: () => void;
 }) {
   const Icon = resolveLucideIcon(group.icon);
@@ -384,7 +394,10 @@ function GroupRow({
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
           <AvatarStack members={members} />
-          <span className="text-xs text-muted-foreground">{memberLabel(count)}</span>
+          <span className="text-xs text-muted-foreground">
+            <span>{memberLabel(count)}</span>
+            {invitedCount ? <span> · {inviteLabel(invitedCount)}</span> : null}
+          </span>
         </span>
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </button>
@@ -394,19 +407,26 @@ function GroupRow({
 
 function GroupDetail({
   group,
+  invited,
   onBack,
   onInvite,
   onCreateGroup,
+  onEdit,
+  onDelete,
 }: {
   group: GroupItem;
+  invited: ReadonlyArray<InviteItem>;
   onBack: () => void;
   onInvite: () => void;
   onCreateGroup: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
 }) {
   const Icon = resolveLucideIcon(group.icon);
   const members = group.members ?? [];
   const count = group.memberCount ?? members.length;
   const canInvite = Boolean(group.canInvite && !group.isDefault);
+  const canManage = group.canManage ?? (group.role === "owner" || group.role === "admin");
 
   return (
     <section className="flex h-full flex-col gap-4 overflow-y-auto p-4" aria-label="Group detail">
@@ -434,22 +454,40 @@ function GroupDetail({
 
       <div className="rounded-xl border bg-card p-3">
         <div className="flex items-center justify-between gap-3">
-          <p className="font-medium">{memberLabel(count)}</p>
+          <div className="flex items-center gap-2">
+            <span className="font-medium">{memberLabel(count)}</span>
+            {invited.length ? (
+              <span className="text-xs text-muted-foreground">· {inviteLabel(invited.length)}</span>
+            ) : null}
+          </div>
           <AvatarStack members={members} />
         </div>
         <ul className="mt-3 flex flex-col gap-2" aria-label="Group members">
-          {members.length ? (
-            members.map((member) => (
-              <li key={member.id} className="flex items-center justify-between gap-3 text-sm">
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
-                    {memberInitials(member)}
+          {members.length || invited.length ? (
+            <>
+              {members.map((member) => (
+                <li key={member.id} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
+                      {memberInitials(member)}
+                    </span>
+                    <span className="truncate">{member.name ?? member.email ?? "Member"}</span>
                   </span>
-                  <span className="truncate">{member.name ?? member.email ?? "Member"}</span>
-                </span>
-                <span className="shrink-0 text-xs capitalize text-muted-foreground">{member.role ?? "member"}</span>
-              </li>
-            ))
+                  <span className="shrink-0 text-xs capitalize text-muted-foreground">{member.role ?? "member"}</span>
+                </li>
+              ))}
+              {invited.map((invite) => (
+                <li key={invite.id} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed bg-muted text-[10px] font-semibold text-muted-foreground">
+                      ···
+                    </span>
+                    <span className="truncate">{invite.email ?? "Invite"}</span>
+                  </span>
+                  <span className="shrink-0 text-xs capitalize text-muted-foreground">Invited</span>
+                </li>
+              ))}
+            </>
           ) : (
             <li className="text-sm text-muted-foreground">No members to show yet.</li>
           )}
@@ -474,6 +512,19 @@ function GroupDetail({
           ) : null}
         </div>
       )}
+
+      {canManage ? (
+        <div className="flex flex-wrap gap-2 border-t pt-4">
+          <Button type="button" variant="outline" onClick={onEdit}>
+            Edit group
+          </Button>
+          {!group.isDefault ? (
+            <Button type="button" variant="destructive" onClick={onDelete}>
+              Delete group
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -523,6 +574,13 @@ export function Shell({
   const createQuest = useMutation(createQuestRef);
   const addQuestStep = useMutation(addQuestStepRef);
   const answerQuestion = useMutation(answerQuestionRef);
+  const renameGroup = useMutation(renameGroupRef);
+  const removeGroup = useMutation(removeGroupRef);
+
+  const initialLocation = useMemo(
+    () => readShellLocation(typeof window === "undefined" ? "" : window.location.search),
+    [],
+  );
 
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -536,13 +594,15 @@ export function Shell({
   const [activity, setActivity] = useState<ActivityValue>("others");
   const [resetMinute, setResetMinute] = useState(0);
 
-  const [destination, setDestination] = useState<Destination>("tasks");
-  const [chip, setChip] = useState<Chip>("all");
-  const [groupId, setGroupId] = useState<string | undefined>();
-  const [selectedGroupId, setSelectedGroupId] = useState<string | undefined>();
+  const [destination, setDestination] = useState<Destination>(initialLocation.destination);
+  const [chip, setChip] = useState<Chip>(initialLocation.chip);
+  const [groupId, setGroupId] = useState<string | undefined>(initialLocation.groupId);
+  const [selectedGroupId, setSelectedGroupId] = useState<string | undefined>(
+    initialLocation.selectedGroupId,
+  );
   const [selected, setSelected] = useState<FeedRow | null>(null);
-  const [form, setForm] = useState<FormKind | null>(null);
-  const [menuPage, setMenuPage] = useState<MenuPage | null>(null);
+  const [form, setForm] = useState<FormKind | null>(initialLocation.form ?? null);
+  const [menuPage, setMenuPage] = useState<MenuPage | null>(initialLocation.menuPage ?? null);
   const [locallySeen, setLocallySeen] = useState<ReadonlySet<string>>(new Set());
   const [confirmDelete, setConfirmDelete] = useState<FeedRow | null>(null);
   const [events, setEvents] = useState<Array<{ id: string; title: string; kind?: string }>>([]);
@@ -668,16 +728,6 @@ export function Shell({
     void loadQueries();
   }, [ready, loadQueries]);
 
-  useEffect(() => {
-    if (openedFromUrl.current || !board) return;
-    const taskId = new URLSearchParams(window.location.search).get("task");
-    if (!taskId) return;
-    const task = board.tasks.find((item) => String(item.id) === taskId);
-    if (!task) return;
-    openedFromUrl.current = true;
-    openRow(taskToRow(task, locallySeen, Date.now(), board.defaultGroupId));
-  }, [board, locallySeen]);
-
   const messageAlerts = useMemo(() => {
     const byId = new Map<string, AlertRecord>();
     for (const alert of board?.alerts ?? []) byId.set(alert.id, alert);
@@ -710,8 +760,48 @@ export function Shell({
     });
   }, [activity, board, chip, destination, groups, invites, locallySeen, messageAlerts]);
 
+  useEffect(() => {
+    writeShellLocation({
+      destination,
+      chip,
+      groupId,
+      selectedGroupId,
+      menuPage: menuPage ?? undefined,
+      selectedId: selected?.id,
+      form: form ?? undefined,
+    });
+  }, [destination, chip, groupId, selectedGroupId, menuPage, selected?.id, form]);
+
+  useEffect(() => {
+    if (openedFromUrl.current || !board) return;
+    const taskId = new URLSearchParams(window.location.search).get("task");
+    if (taskId) {
+      const task = board.tasks.find((item) => String(item.id) === taskId);
+      if (!task) return;
+      openedFromUrl.current = true;
+      openRow(taskToRow(task, locallySeen, Date.now(), board.defaultGroupId));
+      return;
+    }
+    if (!initialLocation.selectedId || destination !== "tasks") return;
+    const row = rows.find((item) => item.id === initialLocation.selectedId);
+    if (!row) return;
+    openedFromUrl.current = true;
+    openRow(row);
+  }, [board, destination, initialLocation.selectedId, locallySeen, rows]);
+
   const selectedGroup = groups.find((group) => group.id === selectedGroupId);
   const filterGroup = groups.find((group) => group.id === groupId);
+  const pendingInvitesByGroup = useMemo(() => {
+    const map = new Map<string, InviteItem[]>();
+    for (const invite of invites) {
+      if (invite.status && invite.status !== "pending") continue;
+      const list = map.get(invite.groupId) ?? [];
+      list.push(invite);
+      map.set(invite.groupId, list);
+    }
+    return map;
+  }, [invites]);
+  const selectedInvites = selectedGroup ? pendingInvitesByGroup.get(selectedGroup.id) ?? [] : [];
 
   function resetPanes() {
     setSelected(null);
@@ -960,6 +1050,60 @@ export function Shell({
     }
   }
 
+  async function submitGroupEdit(name: string, appearance: AppearanceDraft) {
+    const group = groups.find((item) => item.id === selectedGroupId);
+    if (!group) {
+      setError("Open a group before editing it.");
+      return;
+    }
+    const canManage = group.canManage ?? (group.role === "owner" || group.role === "admin");
+    if (!canManage) {
+      setError("You don’t have permission to manage this group.");
+      return;
+    }
+    try {
+      await renameGroup({
+        id: group.id,
+        name,
+        ...(appearance.icon ? { icon: appearance.icon } : {}),
+        ...(appearance.color ? { color: appearance.color } : {}),
+      });
+      closeFormToGroup();
+      await loadQueries();
+    } catch (caught) {
+      setError(friendlyError(caught, "Could not update the group"));
+    }
+  }
+
+  async function submitGroupDelete(confirmation: string) {
+    const group = groups.find((item) => item.id === selectedGroupId);
+    if (!group) {
+      setError("Open a group before deleting it.");
+      return;
+    }
+    const canManage = group.canManage ?? (group.role === "owner" || group.role === "admin");
+    if (!canManage) {
+      setError("You don’t have permission to manage this group.");
+      return;
+    }
+    if (group.isDefault) {
+      setError("Your Personal group cannot be deleted.");
+      return;
+    }
+    if (confirmation !== "DELETE") {
+      setError("Type DELETE to confirm.");
+      return;
+    }
+    try {
+      await removeGroup({ id: group.id, confirmation });
+      setSelectedGroupId(undefined);
+      closeFormToGroup();
+      await loadQueries();
+    } catch (caught) {
+      setError(friendlyError(caught, "Could not delete the group"));
+    }
+  }
+
   async function submitInvite(email: string) {
     const group = groups.find((item) => item.id === selectedGroupId);
     if (!group) {
@@ -1090,6 +1234,20 @@ export function Shell({
         return <MessageForm onSubmit={(title, body) => void submitMessage(title, body)} onCancel={resetPanes} error={error} />;
       case "group":
         return <AppearanceForm title="New group" label="Name" buttonLabel="Create group" onSubmit={(value, appearance) => void submitGroup(value, appearance)} onCancel={closeFormToGroup} error={error} />;
+      case "editGroup":
+        return <AppearanceForm
+          title="Edit group"
+          label="Name"
+          buttonLabel="Save group"
+          initialValue={selectedGroup?.name ?? ""}
+          initialIcon={selectedGroup?.icon}
+          initialColor={selectedGroup?.color}
+          onSubmit={(value, appearance) => void submitGroupEdit(value, appearance)}
+          onCancel={closeFormToGroup}
+          error={error}
+        />;
+      case "deleteGroup":
+        return <DeleteGroupForm groupName={selectedGroup?.name} onSubmit={(confirmation) => void submitGroupDelete(confirmation)} onCancel={closeFormToGroup} error={error} />;
       case "invite":
         return <InviteForm groupName={selectedGroup?.name} onSubmit={(email) => void submitInvite(email)} onCancel={closeFormToGroup} error={error} />;
       case "category":
@@ -1122,6 +1280,7 @@ export function Shell({
                   key={group.id}
                   group={group}
                   selected={selectedGroupId === group.id}
+                  invitedCount={(pendingInvitesByGroup.get(group.id) ?? []).length}
                   onOpen={() => openGroup(group)}
                 />
               ))
@@ -1379,9 +1538,12 @@ export function Shell({
                   ) : selectedGroup ? (
                     <GroupDetail
                       group={selectedGroup}
+                      invited={selectedInvites}
                       onBack={resetPanes}
                       onInvite={() => openForm("invite")}
                       onCreateGroup={() => openForm("group")}
+                      onEdit={() => openForm("editGroup")}
+                      onDelete={() => openForm("deleteGroup")}
                     />
                   ) : selected ? (
                     <RowDetail

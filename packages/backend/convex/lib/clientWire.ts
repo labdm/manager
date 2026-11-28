@@ -1,6 +1,6 @@
 import type { Doc } from "../_generated/dataModel";
 import { civilDayStart } from "./civilDates";
-import { memberCanInvite, type MemberRole } from "./groupService";
+import { memberCanInvite, memberCanManageGroup, type MemberRole } from "./groupService";
 
 /**
  * Clients do not send a timezone. Cron routings created from the shell use
@@ -47,7 +47,7 @@ export type GroupMemberPreview = {
   role: MemberRole;
 };
 
-/** Screen row for `groups:list`. `canInvite` is the effective permission. */
+/** Screen row for `groups:list`. Permission flags are effective permissions. */
 export function groupWire(
   group: Doc<"spaces">,
   member: Doc<"spaceMembers"> | null,
@@ -58,6 +58,7 @@ export function groupWire(
   isDefault: boolean;
   role?: Doc<"spaceMembers">["role"];
   canInvite: boolean;
+  canManage: boolean;
   icon?: string;
   color?: string;
   memberCount?: number;
@@ -69,6 +70,7 @@ export function groupWire(
     isDefault: group.isDefault,
     role: member?.role,
     canInvite: memberCanInvite(member),
+    canManage: memberCanManageGroup(member),
     icon: group.icon,
     color: group.color,
     memberCount: stats?.memberCount,

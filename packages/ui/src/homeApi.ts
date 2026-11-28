@@ -114,6 +114,18 @@ export const createGroupRef = makeFunctionReference<
   { id: string }
 >("groups:create");
 
+export const renameGroupRef = makeFunctionReference<
+  "mutation",
+  { id: string; name?: string; icon?: string; color?: string },
+  GroupItem
+>("groups:rename");
+
+export const removeGroupRef = makeFunctionReference<
+  "mutation",
+  { id: string; confirmation: string },
+  { success: true; id: string }
+>("groups:remove");
+
 export const listInvitesRef = makeFunctionReference<
   "query",
   Record<string, never>,

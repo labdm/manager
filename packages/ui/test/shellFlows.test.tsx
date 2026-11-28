@@ -238,22 +238,18 @@ describe("shell navigation", () => {
     expect(screen.getByText("Select an item.")).toBeTruthy();
   });
 
-  it("sends Contacts and Manage groups to the Groups screen", async () => {
+  it("keeps Contacts scoped to Groups and removes the Manage Groups tab", async () => {
     const user = userEvent.setup();
     render(<Shell />);
     await screen.findByRole("region", { name: "Tasks" });
 
     await openMenu(user, "Manage");
-    let page = screen.getByRole("region", { name: "Manage" });
+    const page = screen.getByRole("region", { name: "Manage" });
+    expect(within(page).queryByRole("tab", { name: "Groups" })).toBeNull();
+    expect(within(page).queryByRole("button", { name: "Open groups" })).toBeNull();
     await user.click(within(page).getByRole("tab", { name: "Contacts" }));
     expect(within(page).queryByRole("button", { name: "Invite" })).toBeNull();
     await user.click(within(page).getByRole("button", { name: "Choose a group" }));
-    expect(screen.getByRole("region", { name: "Groups" })).toBeTruthy();
-
-    await openMenu(user, "Manage");
-    page = screen.getByRole("region", { name: "Manage" });
-    await user.click(within(page).getByRole("tab", { name: "Groups" }));
-    await user.click(within(page).getByRole("button", { name: "Open groups" }));
     expect(screen.getByRole("region", { name: "Groups" })).toBeTruthy();
   });
 

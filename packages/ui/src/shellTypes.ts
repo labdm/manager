@@ -104,6 +104,7 @@ export interface GroupItem {
   isDefault?: boolean;
   role?: string;
   canInvite?: boolean;
+  canManage?: boolean;
   icon?: string | null;
   color?: string | null;
   memberCount?: number;
@@ -156,16 +157,21 @@ export interface ResourceRecord {
   color?: string | null;
 }
 
-export type FormKind =
-  | "task"
-  | "message"
-  | "group"
-  | "invite"
-  | "category"
-  | "resource"
-  | "routing"
-  | "quest"
-  | "progression";
+export const FORM_KINDS = [
+  "task",
+  "message",
+  "group",
+  "editGroup",
+  "deleteGroup",
+  "invite",
+  "category",
+  "resource",
+  "routing",
+  "quest",
+  "progression",
+] as const;
+
+export type FormKind = (typeof FORM_KINDS)[number];
 
 export interface TaskFormDraft {
   title: string;
