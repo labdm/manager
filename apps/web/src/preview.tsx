@@ -116,10 +116,7 @@ export function PreviewPage() {
           })()}
         </div>
         <div className="flex flex-col gap-3 p-3">
-          <SectionMeter
-            rows={rows.filter((row) => matchesTab(row, tab))}
-            celebrate={rows.filter((row) => matchesTab(row, tab)).every((row) => row.done) && rows.some((row) => matchesTab(row, tab))}
-          />
+          <SectionMeter rows={rows.filter((row) => matchesTab(row, tab))} />
           <ul className="flex flex-col gap-2">
             {rows.filter((row) => matchesTab(row, tab)).map((row) => (
               <ProductRow

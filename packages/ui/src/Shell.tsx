@@ -62,7 +62,6 @@ import { MenuButton, type ShellProfile } from "./AppMenu";
 import { chipAfterSwipe } from "./chipSwipe";
 import { friendlyError, reportError } from "./ErrorReporting";
 import { playCompleteSound, triggerFeedback } from "./feedback";
-import { meterSegments, sectionComplete } from "./meter";
 import { readShellLocation, writeShellLocation } from "./shellLocation";
 import { MenuPageView, type BuildInfo } from "./MenuPages";
 import { SectionMeter } from "./SectionMeter";
@@ -610,7 +609,6 @@ export function Shell({
   const [confirmDelete, setConfirmDelete] = useState<FeedRow | null>(null);
   const [events, setEvents] = useState<Array<{ id: string; title: string; kind?: string }>>([]);
   const [justDone, setJustDone] = useState<ReadonlySet<string>>(new Set());
-  const [sectionClear, setSectionClear] = useState(false);
   const [burst, setBurst] = useState<{ id: string; xp: number } | null>(null);
   const [undo, setUndo] = useState<{ id: string; title: string } | null>(null);
   const [slide, setSlide] = useState<"left" | "right" | "none">("none");
@@ -842,7 +840,6 @@ export function Shell({
     setSlide(direction ?? "none");
     setChip(next);
     setJustDone(new Set());
-    setSectionClear(false);
     setBurst(null);
     resetPanes();
   }
@@ -993,7 +990,6 @@ export function Shell({
             return next;
           });
           setUndo(null);
-          setSectionClear(false);
         }
         const tasksOnly = rows.filter((item) => item.type === "task");
         const remaining = tasksOnly.filter((item) => item.id !== row.id && !item.done && !item.waiting);
@@ -1002,7 +998,6 @@ export function Shell({
         await toggleTask({ id: String(row.taskId) });
         if (completing) {
           setJustDone((previous) => new Set(previous).add(row.id));
-          setSectionClear(clears);
           setBurst({ id: row.id, xp: clears ? 25 : 10 });
           setUndo({ id: String(row.taskId), title: row.title });
           playCompleteSound();
@@ -1418,7 +1413,6 @@ export function Shell({
         {destination === "tasks" ? (
           <SectionMeter
             rows={rows.map((row) => (justDone.has(row.id) ? { ...row, done: true, waiting: false } : row))}
-            celebrate={sectionClear || sectionComplete(meterSegments(rows.map((row) => (justDone.has(row.id) ? { ...row, done: true } : row))))}
           />
         ) : null}
         {rows.length ? (
@@ -1696,7 +1690,6 @@ export function Shell({
                 next.delete(`task:${pending.id}`);
                 return next;
               });
-              setSectionClear(false);
               void toggleTask({ id: pending.id }).then(() => loadBoard());
             }}
           >
