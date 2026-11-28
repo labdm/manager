@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTrigger } from "../src/components/ui/tabs";
 const read = (path: string): string => readFileSync(resolve(process.cwd(), path), "utf8");
 const shellCss = read("src/shell.css");
 const shellSource = read("src/Shell.tsx");
+const shellTypesSource = read("src/shellTypes.ts");
 const appMenuSource = read("src/AppMenu.tsx");
 
 const rule = (css: string, selector: string): string =>
@@ -40,7 +41,8 @@ describe("shell chrome", () => {
   });
 
   it("moves the reset countdown out of the chip row and into the section meter", () => {
-    expect(shellSource).not.toContain("{CHIP_HINTS[chip]}");
+    expect(shellSource).not.toContain("CHIP_HINTS");
+    expect(shellTypesSource).not.toContain("Repeats every week");
     expect(shellSource).toContain("resetText={resetCountdown(chip, clock, resetMinute)}");
   });
 

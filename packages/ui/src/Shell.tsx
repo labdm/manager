@@ -121,7 +121,6 @@ import {
   inviteToRow,
 } from "./shellFacts";
 import {
-  CHIP_HINTS,
   CHIPS,
   DESTINATIONS,
   type ActivityValue,
@@ -1563,7 +1562,7 @@ export function Shell({
                     {CHIPS.map((item) => {
                       const count = chipBadge(board, item.id, rows);
                       return (
-                        <TabsTrigger key={item.id} value={item.id} title={CHIP_HINTS[item.id]}>
+                        <TabsTrigger key={item.id} value={item.id}>
                           {item.label}
                           {count > 0 ? <Badge variant="secondary">{count}</Badge> : null}
                         </TabsTrigger>
