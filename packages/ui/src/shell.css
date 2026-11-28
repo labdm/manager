@@ -10,7 +10,8 @@
   flex-direction: row;
   height: var(--shell-height, 100dvh);
   overflow: hidden;
-  padding-top: env(safe-area-inset-top);
+  /* The web app measures the real top inset so iOS can avoid a double or missing inset. */
+  padding-top: var(--shell-safe-top, env(safe-area-inset-top, 0px));
   padding-bottom: var(--shell-keyboard, 0px);
   transform: translateY(var(--shell-offset, 0px));
 }
@@ -67,17 +68,90 @@
 .shell-main > .destination-bar {
   display: flex;
   flex-shrink: 0;
-  background: var(--card);
-  padding-bottom: env(safe-area-inset-bottom);
+  justify-content: center;
+  padding: 0 0.75rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  background: transparent;
   touch-action: manipulation;
+}
+
+.destination-panel {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.125rem;
+  width: min(28rem, 100%);
+  padding: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--card);
+  box-shadow: 0 10px 30px rgb(20 24 40 / 18%);
+}
+
+@supports (backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px)) {
+  .destination-panel {
+    border-color: rgb(255 255 255 / 35%);
+    background: color-mix(in srgb, var(--card) 86%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+  }
+}
+
+.dark .destination-panel {
+  border-color: rgb(255 255 255 / 12%);
 }
 
 .destination-button {
   flex-direction: column;
   gap: 0.125rem;
+  width: 100%;
+  min-width: 0;
   height: auto;
-  padding: 0.375rem 0.125rem;
+  min-height: 3.25rem;
+  padding: 0.3rem 0.1rem;
+  border-radius: 1.1rem;
+  color: var(--muted-foreground);
   font-size: 0.625rem;
+  line-height: 1.1;
+}
+
+.destination-button:hover {
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+  color: var(--foreground);
+}
+
+.destination-button[aria-current="page"] {
+  color: var(--primary);
+  font-weight: 650;
+}
+
+.destination-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: currentColor;
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.destination-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.destination-button[aria-current="page"] .destination-icon {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.destination-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .task-complete {

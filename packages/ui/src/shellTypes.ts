@@ -20,6 +20,15 @@ export const MENU_ITEMS: ReadonlyArray<{ id: MenuPage; label: string }> = [
   { id: "changelog", label: "Changelog" },
 ];
 
+export type UpdateStatus = "idle" | "checking" | "available" | "up-to-date" | "unavailable";
+
+export type UpdateControl = {
+  status: UpdateStatus;
+  available: boolean;
+  onCheck: () => void | Promise<void>;
+  onApply: () => void;
+};
+
 export type Chip = "all" | "daily" | "weekly" | "monthly" | "events";
 
 export const CHIPS: ReadonlyArray<{ id: Chip; label: string }> = [

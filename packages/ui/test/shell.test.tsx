@@ -130,6 +130,50 @@ describe("signed-in shell", () => {
     expect(screen.getByRole("button", { name: "Others" })).toBeTruthy();
   });
 
+  it("clears the undo toast when the destination changes", async () => {
+    const user = userEvent.setup();
+    render(<Shell />);
+
+    await user.click(await screen.findByRole("button", { name: "Done" }));
+    expect(await screen.findByText("Completed")).toBeTruthy();
+
+    await user.click(destinationButton("Messages"));
+    expect(screen.queryByText("Completed")).toBeNull();
+  });
+
+  it("checks for an update when About opens", async () => {
+    const user = userEvent.setup();
+    const onCheck = vi.fn();
+    render(
+      <Shell
+        update={{
+          status: "idle",
+          available: false,
+          onCheck,
+          onApply: vi.fn(),
+        }}
+      />,
+    );
+
+    await user.click(screen.getAllByRole("button", { name: "Menu" })[0]);
+    const drawer = await screen.findByRole("dialog", { name: "Menu" });
+    await user.click(within(drawer).getByRole("button", { name: "About" }));
+
+    expect(screen.getByRole("region", { name: "About" })).toBeTruthy();
+    expect(onCheck).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows an injected account control instead of the old account page", async () => {
+    const user = userEvent.setup();
+    render(<Shell accountControl={<button type="button">Injected account</button>} />);
+
+    await user.click(screen.getAllByRole("button", { name: "Menu" })[0]);
+    const drawer = await screen.findByRole("dialog", { name: "Menu" });
+
+    expect(within(drawer).getByRole("button", { name: "Injected account" })).toBeTruthy();
+    expect(within(drawer).queryByRole("button", { name: "Manage account" })).toBeNull();
+  });
+
   it("shows the profile inline in the menu drawer and moves sign out to Settings", async () => {
     const user = userEvent.setup();
     const signOut = vi.fn();

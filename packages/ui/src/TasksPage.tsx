@@ -1,17 +1,23 @@
 import { Show, SignInButton, useAuth, useClerk, useUser } from "@clerk/react";
+import type { ReactNode } from "react";
 import { Shell } from "./Shell";
 import type { BuildInfo } from "./MenuPages";
+import type { UpdateControl } from "./shellTypes";
 
 export function TasksPage({
   showDownloadsLink = true,
   buildInfo,
   vapidPublicKey,
   onManageAccount,
+  accountControl,
+  update,
 }: {
   showDownloadsLink?: boolean;
   buildInfo?: BuildInfo;
   vapidPublicKey?: string;
   onManageAccount?: () => void;
+  accountControl?: ReactNode;
+  update?: UpdateControl;
 }) {
   const { isLoaded, isSignedIn } = useAuth();
   const { user } = useUser();
@@ -29,8 +35,10 @@ export function TasksPage({
           void signOut();
         }}
         onManageAccount={onManageAccount}
+        accountControl={accountControl}
         buildInfo={buildInfo}
         vapidPublicKey={vapidPublicKey}
+        update={update}
       />
     );
   }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation } from "convex/react";
 import { ArrowLeft } from "lucide-react";
 import { Badge } from "./components/ui/badge";
@@ -7,7 +7,7 @@ import { ActivityControl } from "./Forms";
 import { HapticsSettings } from "./HapticsSettings";
 import { ManagePage } from "./ManagePage";
 import { achievementCounts } from "./shellFacts";
-import { playCompleteSound, readSoundMuted, writeSoundMuted } from "./feedback";
+import { hapticsSupported, playCompleteSound, readSoundMuted, writeSoundMuted } from "./feedback";
 import { pushCapability, subscribeToPush } from "./pushClient";
 import { savePushSubscriptionRef, sendTestPushRef } from "./homeApi";
 import { CHANGELOG, DONATE_URL } from "./support";
@@ -20,6 +20,7 @@ import type {
   MenuPage,
   ResourceRecord,
   RoutingItem,
+  UpdateControl,
 } from "./shellTypes";
 
 export interface BuildInfo {
@@ -41,6 +42,7 @@ export interface MenuPageViewProps {
   error?: string | null;
   buildInfo?: BuildInfo;
   vapidPublicKey?: string;
+  update?: UpdateControl;
   onSignOut?: () => void;
   onActivityChange: (value: ActivityValue) => void;
   onCreateRouting: (name: string, cadence: "daily" | "weekly" | "monthly", title: string) => Promise<void> | void;
@@ -155,6 +157,7 @@ export function MenuPageView({
   error,
   buildInfo,
   vapidPublicKey,
+  update,
   onSignOut,
   onActivityChange,
   onCreateRouting,
@@ -166,6 +169,11 @@ export function MenuPageView({
   const version = buildInfo?.version ?? "0.1.0";
   const sha = buildInfo?.sha ?? "dev";
   const builtAt = buildInfo?.builtAt ?? "";
+  const checkForUpdate = update?.onCheck;
+
+  useEffect(() => {
+    if (page === "about" && checkForUpdate) void checkForUpdate();
+  }, [page, checkForUpdate]);
 
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4" aria-label={title}>
@@ -204,7 +212,7 @@ export function MenuPageView({
         <div className="flex flex-col gap-3">
           <ActivityControl value={activity} onChange={onActivityChange} />
           <SoundToggle />
-          <HapticsSettings />
+          {hapticsSupported() ? <HapticsSettings /> : null}
           <Notifications vapidPublicKey={vapidPublicKey} />
           {onSignOut ? (
             <section className="rounded-xl border bg-card p-3">
@@ -235,6 +243,32 @@ export function MenuPageView({
       {page === "about" ? (
         <div className="flex flex-col gap-3 text-sm">
           <p className="text-lg font-semibold">Manager</p>
+          {update ? (
+            <section className="flex flex-col gap-2 rounded-xl border bg-card p-3">
+              <h3 className="text-sm font-medium">Updates</h3>
+              <p className="text-xs text-muted-foreground">
+                {update.available
+                  ? "A new version is ready."
+                  : update.status === "checking"
+                    ? "Checking for a new version…"
+                    : update.status === "up-to-date"
+                      ? "You are on the latest version."
+                      : update.status === "unavailable"
+                        ? "Updates are unavailable in this browser."
+                        : "Checking when you open About."}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {update.available ? (
+                  <Button type="button" size="sm" onClick={update.onApply}>
+                    Update now
+                  </Button>
+                ) : null}
+                <Button type="button" size="sm" variant="ghost" onClick={() => void update.onCheck()}>
+                  Check again
+                </Button>
+              </div>
+            </section>
+          ) : null}
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
             <dt className="text-muted-foreground">Version</dt>
             <dd>{version}</dd>

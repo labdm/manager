@@ -1,6 +1,7 @@
 /* Game-feel row treatments. Imported by Row.tsx. */
 
-.task-claimed {
+/* Open work gets the game-card treatment. Completed work settles flat. */
+.task-active {
   background:
     radial-gradient(120% 100% at 100% 0%, rgba(251, 191, 36, 0.18), transparent 55%),
     linear-gradient(180deg, rgba(254, 243, 199, 0.55), var(--card) 62%);
@@ -11,11 +12,22 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
-.dark .task-claimed {
+.dark .task-active {
   background:
     radial-gradient(120% 100% at 100% 0%, rgba(251, 191, 36, 0.14), transparent 55%),
     linear-gradient(180deg, rgba(69, 45, 8, 0.55), var(--card) 62%);
   border-color: rgba(217, 119, 6, 0.45);
+}
+
+.task-settled {
+  background: var(--muted);
+  border-color: var(--border);
+  box-shadow: none;
+  color: var(--muted-foreground);
+}
+
+.task-settled:hover {
+  background: var(--muted);
 }
 
 /* Claim button (task action) */
@@ -24,14 +36,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
-  padding-inline: 1rem;
+  min-height: 2.5rem;
+  padding-inline: 1.2rem;
   font-size: 0.875rem;
   font-weight: 700;
   line-height: 1;
   color: #78350f;
-  border: none;
-  border-radius: 0.5rem;
+  border: 2px solid rgb(180 83 9 / 70%);
+  border-radius: 0.6rem;
   cursor: pointer;
   user-select: none;
   background:
@@ -47,8 +59,8 @@
 
 @media (min-width: 640px) {
   .task-claim {
-    min-height: 2.25rem;
-    padding-inline: 0.75rem;
+    min-height: 2.1rem;
+    padding-inline: 1rem;
   }
 }
 

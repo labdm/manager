@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ChevronRight,
   Heart,
@@ -41,12 +41,14 @@ export function MenuButton({
   onDestination,
   profile,
   onManageAccount,
+  accountControl,
   className,
 }: {
   onSelect: (page: MenuPage) => void;
   onDestination: (destination: Destination) => void;
   profile?: ShellProfile;
   onManageAccount?: () => void;
+  accountControl?: ReactNode;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -125,25 +127,31 @@ export function MenuButton({
             </a>
           </Button>
           <div className="mt-2 border-t pt-2">
-            <button
-              type="button"
-              className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-accent/60 active:bg-accent"
-              aria-label="Manage account"
-              onClick={() => close(() => (onManageAccount ?? (() => window.location.assign("/profile")))())}
-            >
-              {profile?.imageUrl ? (
-                <img src={profile.imageUrl} alt="" className="size-10 rounded-full object-cover" />
-              ) : (
-                <span className="flex size-10 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-                  {initials(profile?.name)}
+            {accountControl ? (
+              <div className="flex w-full items-center rounded-xl px-2 py-2 text-left">
+                {accountControl}
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-accent/60 active:bg-accent"
+                aria-label="Manage account"
+                onClick={() => close(() => (onManageAccount ?? (() => window.location.assign("/profile")))())}
+              >
+                {profile?.imageUrl ? (
+                  <img src={profile.imageUrl} alt="" className="size-10 rounded-full object-cover" />
+                ) : (
+                  <span className="flex size-10 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                    {initials(profile?.name)}
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{name}</span>
+                  {email ? <span className="block truncate text-xs text-muted-foreground">{email}</span> : null}
                 </span>
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{name}</span>
-                {email ? <span className="block truncate text-xs text-muted-foreground">{email}</span> : null}
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </button>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
       </SheetContent>

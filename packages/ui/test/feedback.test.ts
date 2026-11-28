@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   HAPTIC_INTERACTIONS,
   HAPTIC_PATTERNS,
+  hapticsSupported,
   readHapticPattern,
   triggerFeedback,
   writeHapticPattern,
@@ -78,45 +79,19 @@ describe("triggerFeedback", () => {
     expect(navigator.vibrate).not.toHaveBeenCalled();
   });
 
-  it("respects sound-muted setting", () => {
+  it("is independent of the sound mute setting", () => {
     localStorage.setItem("manager.sound.muted", "1");
     triggerFeedback("complete-task");
-    expect(navigator.vibrate).not.toHaveBeenCalled();
+    expect(navigator.vibrate).toHaveBeenCalledWith([10]);
   });
 
-  it("falls back to a short WebAudio tick when vibrate is unavailable", () => {
+  it("stays silent when the browser has no vibration API", () => {
     Object.defineProperty(navigator, "vibrate", { configurable: true, value: undefined });
-    const stop = vi.fn();
-    const start = vi.fn();
-    const connect = vi.fn();
-    const osc = {
-      type: "sine",
-      frequency: { setValueAtTime: vi.fn() },
-      connect,
-      start,
-      stop,
-      onended: undefined as undefined | (() => void),
-    };
-    const gain = {
-      gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
-      connect,
-    };
-    const ctx = {
-      currentTime: 0,
-      destination: {},
-      createOscillator: vi.fn(() => osc),
-      createGain: vi.fn(() => gain),
-      close: vi.fn(() => Promise.resolve()),
-    };
-    const AudioCtx = vi.fn(function AudioCtxMock() {
-      return ctx as unknown as AudioContext;
-    });
+    const AudioCtx = vi.fn();
     Object.defineProperty(window, "AudioContext", { configurable: true, value: AudioCtx });
 
-    triggerFeedback("complete-task");
-
-    expect(AudioCtx).toHaveBeenCalled();
-    expect(start).toHaveBeenCalled();
-    expect(stop).toHaveBeenCalled();
+    expect(hapticsSupported()).toBe(false);
+    expect(() => triggerFeedback("complete-task")).not.toThrow();
+    expect(AudioCtx).not.toHaveBeenCalled();
   });
 });
