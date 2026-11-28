@@ -46,7 +46,7 @@ describe("shell chrome", () => {
     expect(shellSource).toContain("resetText={resetCountdown(chip, clock, resetMinute)}");
   });
 
-  it("floats a raised, transparent nav over the list instead of reserving a layout block", () => {
+  it("floats a raised, frosted nav over the list instead of reserving a layout block", () => {
     const shellMainRule = rule(shellCss, ".shell-main");
     const navRule = rule(shellCss, ".shell-main > .destination-bar");
     const panelRule = rule(shellCss, ".destination-panel");
@@ -64,10 +64,11 @@ describe("shell chrome", () => {
     expect(panelRule).toContain("padding: 0.35rem");
     expect(panelRule).toContain("border: 1px solid var(--border)");
     expect(panelRule).toContain("border-radius: 1.5rem");
-    expect(panelRule).toContain("background: transparent");
+    expect(panelRule).toContain("background: color-mix(in srgb, var(--card) 88%, transparent)");
+    expect(panelRule).toContain("-webkit-backdrop-filter: blur(18px) saturate(160%)");
+    expect(panelRule).toContain("backdrop-filter: blur(18px) saturate(160%)");
     expect(panelRule).toContain("pointer-events: auto");
-    expect(panelRule).toContain("box-shadow: none");
-    expect(panelRule).not.toContain("box-shadow: 0");
+    expect(panelRule).toContain("box-shadow: 0 8px 24px rgb(20 24 40 / 10%)");
 
     expect(clearanceRule).toContain("padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px))");
     expect(shellSource).toContain('className={cn(\n                      "nav-clearance"');
