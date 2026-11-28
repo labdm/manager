@@ -86,9 +86,11 @@ import {
   listRoutingsRef,
   logProgressionRef,
   markSeenRef,
+  meRef,
   readAlertRef,
   removeTaskRef,
   setActivityRef,
+  setResetMinuteRef,
   setWaitingRef,
   toggleTaskRef,
 } from "./homeApi";
@@ -346,6 +348,7 @@ export function Shell({
   const createResource = useMutation(createResourceRef);
   const createRouting = useMutation(createRoutingRef);
   const saveActivity = useMutation(setActivityRef);
+  const saveResetMinute = useMutation(setResetMinuteRef);
   const removeTask = useMutation(removeTaskRef);
   const createProgression = useMutation(createProgressionRef);
   const logProgression = useMutation(logProgressionRef);
@@ -363,6 +366,7 @@ export function Shell({
   const [resources, setResources] = useState<ResourceRecord[]>([]);
   const [routings, setRoutings] = useState<RoutingItem[]>([]);
   const [activity, setActivity] = useState<ActivityValue>("others");
+  const [resetMinute, setResetMinute] = useState(0);
 
   const [destination, setDestination] = useState<Destination>("tasks");
   const [chip, setChip] = useState<Chip>("all");
@@ -431,6 +435,12 @@ export function Shell({
     } catch {
       // A function from a later milestone may not be deployed. The screens
       // stay usable and the failure surfaces when the user writes to one.
+    }
+    try {
+      const meResult = await convex.query(meRef, {});
+      if (typeof meResult?.resetMinute === "number") setResetMinute(meResult.resetMinute);
+    } catch {
+      // Older deployments do not have a reset setting yet.
     }
     try {
       const eventsResult = await convex.query(listEventsRef, {});
@@ -820,6 +830,16 @@ export function Shell({
     }
   }
 
+  async function changeResetMinute(value: number) {
+    try {
+      await saveResetMinute({ value });
+      setResetMinute(value);
+      await loadBoard();
+    } catch (caught) {
+      setError(errorMessage(caught, "Could not save the reset time"));
+    }
+  }
+
   async function deleteSelectedTask() {
     const row = confirmDelete;
     if (!row?.taskId) return;
@@ -1027,6 +1047,7 @@ export function Shell({
             page={menuPage}
             board={board}
             activity={activity}
+            resetMinute={resetMinute}
             routings={routings}
             events={events}
             resources={resources}
@@ -1039,6 +1060,7 @@ export function Shell({
             update={update}
             onSignOut={onSignOut}
             onActivityChange={(value) => void changeActivity(value)}
+            onResetMinuteChange={(value) => void changeResetMinute(value)}
             onCreateRouting={(name, cadence, title) => submitRouting(name, cadence, title)}
             onCreate={(kind) => openForm(kind)}
             onBack={resetPanes}

@@ -20,6 +20,7 @@ import { ensureHome, ownerViews, viewSummary } from "./viewService";
 import { listAlertHistory } from "./phase2Service";
 import { reconcileOwner } from "./recurrenceService";
 import { taskSection } from "./routinePeriod";
+import { resetMinuteFor } from "./userSettings";
 
 export type SliceTab = "tasks" | "daily" | "weekly" | "monthly" | "events";
 
@@ -28,12 +29,6 @@ const RHYTHMS = [
   { kind: "week", cadence: "weekly", labels: ["Last week", "This week", "Next week"] },
   { kind: "month", cadence: "monthly", labels: ["Last month", "This month", "Next month"] },
 ] as const;
-
-const TAB_KINDS: Record<Exclude<SliceTab, "tasks" | "events">, string> = {
-  daily: "day",
-  weekly: "week",
-  monthly: "month",
-};
 
 export async function ensureRhythmEvents(
   db: DatabaseWriter,
@@ -268,48 +263,38 @@ export async function boardSlice(
         ) ?? null;
 
   const baseTasks = tasks;
-  const inPeriod = (task: TaskView, kind: string): boolean => {
-    const period = events.find(
-      (event) => event.kind === kind && event.startsAt <= now && now < event.endsAt,
-    );
-    if (!period) return false;
-    return (
-      (task.plannedOn !== undefined &&
-        task.plannedOn >= period.startsAt &&
-        task.plannedOn < period.endsAt) ||
-      attached(
-        attachments,
-        "task",
-        String(task.id),
-        "event",
-        String(period._id),
-      )
-    );
+  /** Each task lives in exactly one section. A planned day never crosses sections. */
+  const inTab = (task: TaskView, tab: SliceTab): boolean => {
+    if (tab === "tasks") return sectionOf(task) === "quests";
+    if (tab === "events") {
+      return (
+        sectionOf(task) === "quests" &&
+        activeEvent != null &&
+        attached(
+          attachments,
+          "task",
+          String(task.id),
+          "event",
+          String(activeEvent._id),
+        )
+      );
+    }
+    return sectionOf(task) === tab;
   };
-  const onRhythm = (task: TaskView, tab: "daily" | "weekly" | "monthly") =>
-    inPeriod(task, TAB_KINDS[tab]) || sectionOf(task) === tab;
   const unseen: Record<SliceTab, number> = {
-    tasks: 0,
-    daily: unseenCount(baseTasks.filter((task) => onRhythm(task, "daily"))),
-    weekly: unseenCount(baseTasks.filter((task) => onRhythm(task, "weekly"))),
-    monthly: unseenCount(baseTasks.filter((task) => onRhythm(task, "monthly"))),
+    tasks: unseenCount(baseTasks.filter((task) => inTab(task, "tasks"))),
+    daily: unseenCount(baseTasks.filter((task) => inTab(task, "daily"))),
+    weekly: unseenCount(baseTasks.filter((task) => inTab(task, "weekly"))),
+    monthly: unseenCount(baseTasks.filter((task) => inTab(task, "monthly"))),
     events: 0,
   };
 
   if (input.tab === "events") {
-    tasks = activeEvent
-      ? tasks.filter((task) =>
-          attached(
-            attachments,
-            "task",
-            String(task.id),
-            "event",
-            String(activeEvent._id),
-          ),
-        )
-      : [];
+    tasks = tasks.filter((task) => inTab(task, "events"));
     unseen.events = unseenCount(tasks);
   } else if (input.tab === "tasks") {
+    // Repeating tasks never leak into Quests, whatever view is selected.
+    tasks = tasks.filter((task) => inTab(task, "tasks"));
     if (activeView.kind === "template" && activeView.categoryId) {
       tasks = tasks.filter((task) =>
         attached(
@@ -359,14 +344,11 @@ export async function boardSlice(
               row.subjectId === String(task.id),
           ),
       );
-    } else {
-      // Home is the Quests board: non-repeating tasks. Routines live on their own tabs.
-      tasks = tasks.filter((task) => sectionOf(task) === "quests");
     }
     unseen.tasks = unseenCount(tasks);
   } else if (input.tab === "daily" || input.tab === "weekly" || input.tab === "monthly") {
     const tab = input.tab;
-    tasks = tasks.filter((task) => onRhythm(task, tab));
+    tasks = tasks.filter((task) => inTab(task, tab));
     unseen[tab] = unseenCount(tasks);
   }
 
@@ -380,7 +362,10 @@ export async function boardSlice(
   const included = overrides.filter(
     (row) => row.mode === "include" && row.subjectType === "task",
   );
-  const readable = await readableGroupIds(db, ownerId);
+  const [readable, resetMinute] = await Promise.all([
+    readableGroupIds(db, ownerId),
+    resetMinuteFor(db, ownerId),
+  ]);
   const present = new Set(tasks.map((task) => String(task.id)));
   for (const row of included) {
     if (present.has(row.subjectId)) continue;
@@ -395,7 +380,9 @@ export async function boardSlice(
     ) {
       continue;
     }
-    tasks.push(taskView(task, now));
+    const view = taskView(task, now, resetMinute);
+    if (!inTab(view, input.tab)) continue;
+    tasks.push(view);
     present.add(row.subjectId);
   }
 

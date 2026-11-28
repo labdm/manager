@@ -9,6 +9,7 @@ import {
 } from "./_generated/server";
 import { nextReminderAt, periodId, readRoutine, DEFAULT_TIMEZONE } from "./lib/routinePeriod";
 import { requireUser } from "./users";
+import { resetMinuteFor } from "./lib/userSettings";
 
 function newRequestId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -135,7 +136,10 @@ async function claimReminder(
   if (task.remindedAt === expectedRemindAt) return false;
   const routine = readRoutine(task);
   const zone = task.routineTimezone || DEFAULT_TIMEZONE;
-  const current = routine.kind === "none" ? null : periodId(routine, Date.now(), zone);
+  const current =
+    routine.kind === "none"
+      ? null
+      : periodId(routine, Date.now(), zone, await resetMinuteFor(ctx.db, task.ownerId));
   let alreadyDone = routine.kind === "none" && task.done === true;
   if (current) {
     const rows = await ctx.db

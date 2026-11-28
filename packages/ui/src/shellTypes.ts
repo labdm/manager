@@ -41,9 +41,9 @@ export const CHIPS: ReadonlyArray<{ id: Chip; label: string }> = [
 
 /** Shown on the tab, never on the task. */
 export const CHIP_HINTS: Partial<Record<Chip, string>> = {
-  daily: "Resets at midnight",
-  weekly: "Resets Monday",
-  monthly: "Resets on the 1st",
+  daily: "Repeats every day",
+  weekly: "Repeats every week",
+  monthly: "Repeats every month",
 };
 
 export type ActivityValue = "others" | "all" | "none";

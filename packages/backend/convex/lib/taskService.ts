@@ -36,6 +36,7 @@ import {
   resolvePlannedDates,
   resolvePriorityAndRank,
 } from "./taskFields";
+import { resetMinuteFor } from "./userSettings";
 
 export type TaskView = {
   id: Id<"tasks">;
@@ -80,7 +81,11 @@ export type TaskView = {
   resetHint: string | null;
 };
 
-export function taskView(task: Doc<"tasks">, now = Date.now()): TaskView {
+export function taskView(
+  task: Doc<"tasks">,
+  now = Date.now(),
+  resetMinute = 0,
+): TaskView {
   const isOverdue =
     task.deadlineAt !== undefined &&
     task.deadlineAt < now &&
@@ -141,7 +146,7 @@ export function taskView(task: Doc<"tasks">, now = Date.now()): TaskView {
     remindMinutes: task.remindMinutes,
     section: sectionForRoutine(routine),
     streak: 0,
-    resetHint: resetHint(routine.kind),
+    resetHint: resetHint(routine.kind, resetMinute),
   };
 }
 
@@ -167,12 +172,13 @@ function presentTask(
   task: Doc<"tasks">,
   periods: ReadonlySet<string>,
   now: number,
+  resetMinute = 0,
 ): TaskView {
-  const view = taskView(task, now);
+  const view = taskView(task, now, resetMinute);
   const routine = readRoutine(task);
   if (routine.kind === "none") return view;
   const zone = task.routineTimezone || DEFAULT_TIMEZONE;
-  const current = periodId(routine, now, zone) ?? undefined;
+  const current = periodId(routine, now, zone, resetMinute) ?? undefined;
   const done = current !== undefined && periods.has(current);
   return {
     ...view,
@@ -183,7 +189,7 @@ function presentTask(
       !done &&
       task.deletedAt === undefined,
     periodId: current,
-    streak: streakFor(routine, periods, now, zone),
+    streak: streakFor(routine, periods, now, zone, resetMinute),
   };
 }
 
@@ -204,13 +210,21 @@ export async function syncRoutineDoneFlags(
   ownerId: Id<"users">,
   now = Date.now(),
 ): Promise<void> {
-  const tasks = await readableDocs(db, ownerId, "tasks");
-  const periods = await completionMap(db, ownerId);
+  const [tasks, periods, resetMinute] = await Promise.all([
+    readableDocs(db, ownerId, "tasks"),
+    completionMap(db, ownerId),
+    resetMinuteFor(db, ownerId),
+  ]);
   for (const task of tasks) {
     if (task.deletedAt !== undefined) continue;
     const routine = readRoutine(task);
     if (routine.kind === "none") continue;
-    const current = periodId(routine, now, task.routineTimezone || DEFAULT_TIMEZONE);
+    const current = periodId(
+      routine,
+      now,
+      task.routineTimezone || DEFAULT_TIMEZONE,
+      resetMinute,
+    );
     const done = current !== null && (periods.get(String(task._id))?.has(current) ?? false);
     if (task.done === done) continue;
     await db.patch(task._id, {
@@ -234,9 +248,17 @@ export async function listTasks(
   );
 
   active.sort((a, b) => b._creationTime - a._creationTime);
-  const periods = await completionMap(db, ownerId);
+  const [periods, resetMinute] = await Promise.all([
+    completionMap(db, ownerId),
+    resetMinuteFor(db, ownerId),
+  ]);
   const views = active.map((task) =>
-    presentTask(task, periods.get(String(task._id)) ?? new Set(), now),
+    presentTask(
+      task,
+      periods.get(String(task._id)) ?? new Set(),
+      now,
+      resetMinute,
+    ),
   );
   views.sort((a, b) => Number(a.done) - Number(b.done));
   return views;
@@ -404,7 +426,7 @@ export async function createTask(
 
   const task = await db.get(id);
   if (!task) throw new Error("Task not found");
-  return presentTask(task, new Set(), Date.now());
+  return presentTask(task, new Set(), Date.now(), await resetMinuteFor(db, ownerId));
 }
 
 export type UpdateTaskInput = {
@@ -601,7 +623,12 @@ export async function updateTask(
   }
   const updated = await db.get(taskId);
   if (!updated) throw new Error("Task not found");
-  return presentTask(updated, await periodsForTask(db, updated), Date.now());
+  return presentTask(
+    updated,
+    await periodsForTask(db, updated),
+    Date.now(),
+    await resetMinuteFor(db, ownerId),
+  );
 }
 
 async function finishDone(
@@ -611,6 +638,7 @@ async function finishDone(
   wasDone: boolean,
   done: boolean,
   now: number,
+  resetMinute: number,
   periodKey?: string,
 ): Promise<TaskView> {
   await applyTaskResourceEffects(db, ownerId, task._id, done, now, periodKey);
@@ -626,7 +654,7 @@ async function finishDone(
   }
   const updated = await db.get(task._id);
   if (!updated) throw new Error("Task not found");
-  return presentTask(updated, await periodsForTask(db, updated), now);
+  return presentTask(updated, await periodsForTask(db, updated), now, resetMinute);
 }
 
 /** Sets the completion status of a task owned by the specified user. */
@@ -639,6 +667,7 @@ export async function setTaskDone(
 ): Promise<TaskView> {
   const task = await liveTaskForWrite(db, ownerId, taskId);
   if (task.waiting === true && done) throw new Error("Task is waiting");
+  const resetMinute = await resetMinuteFor(db, ownerId);
 
   const routine = readRoutine(task);
   if (routine.kind === "none") {
@@ -648,11 +677,11 @@ export async function setTaskDone(
     } else if (!wasDone) {
       await db.patch(task._id, { done: true, completedAt: now });
     }
-    return await finishDone(db, ownerId, task, wasDone, done, now);
+    return await finishDone(db, ownerId, task, wasDone, done, now, resetMinute);
   }
 
   const zone = task.routineTimezone || DEFAULT_TIMEZONE;
-  const current = periodId(routine, now, zone);
+  const current = periodId(routine, now, zone, resetMinute);
   if (!current) throw new Error("Invalid routine");
   const existingRows = await db
     .query("taskCompletions")
@@ -672,7 +701,7 @@ export async function setTaskDone(
     await db.delete(existing._id);
     await db.patch(task._id, { done: false, completedAt: undefined });
   }
-  return await finishDone(db, ownerId, task, wasDone, done, now, current);
+  return await finishDone(db, ownerId, task, wasDone, done, now, resetMinute, current);
 }
 
 /** Toggles the completion status of a task. */
@@ -686,8 +715,16 @@ export async function toggleTask(
   const routine = readRoutine(task);
   let currentDone = task.done;
   if (routine.kind !== "none") {
-    const periods = await periodsForTask(db, task);
-    const current = periodId(routine, now, task.routineTimezone || DEFAULT_TIMEZONE);
+    const [periods, resetMinute] = await Promise.all([
+      periodsForTask(db, task),
+      resetMinuteFor(db, ownerId),
+    ]);
+    const current = periodId(
+      routine,
+      now,
+      task.routineTimezone || DEFAULT_TIMEZONE,
+      resetMinute,
+    );
     currentDone = current !== null && periods.has(current);
   }
   if (task.waiting === true && !currentDone) throw new Error("Task is waiting");
@@ -718,7 +755,12 @@ export async function setTaskWaiting(
   }
   const updated = await db.get(task._id);
   if (!updated) throw new Error("Task not found");
-  return presentTask(updated, await periodsForTask(db, updated), now);
+  return presentTask(
+    updated,
+    await periodsForTask(db, updated),
+    now,
+    await resetMinuteFor(db, ownerId),
+  );
 }
 
 /** Marks a task as seen by the viewer. Sets seenAt if empty; idempotent. */
@@ -729,13 +771,14 @@ export async function markTaskSeen(
 ): Promise<TaskView> {
   const task = await liveTaskForRead(db, ownerId, taskId);
 
+  const resetMinute = await resetMinuteFor(db, ownerId);
   if (task.seenAt === undefined) {
     const seenAt = Date.now();
     await db.patch(task._id, { seenAt });
-    return taskView({ ...task, seenAt });
+    return taskView({ ...task, seenAt }, Date.now(), resetMinute);
   }
 
-  return taskView(task);
+  return taskView(task, Date.now(), resetMinute);
 }
 
 /** Soft-deletes a task owned by the specified user. */

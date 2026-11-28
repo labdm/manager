@@ -59,9 +59,9 @@ export function taskToRow(task: BoardTask, locallySeen: ReadonlySet<string>, now
   const isNew = !locallySeen.has(String(task.id)) && isTaskNew(task);
   const waiting = Boolean(task.waiting);
   const streak = task.streak && task.streak > 1 ? `${task.streak} in a row` : null;
-  const plannedLabel =
-    task.plannedOn != null ? formatShortDay(task.plannedOn) : task.dueAt != null ? formatShortDay(task.dueAt) : null;
-  const countdown = formatCountdown(task.deadlineAt ?? task.dueAt ?? task.plannedOn ?? null, now, task.done);
+  // A planned day is an organizational label, not a deadline. Rows never show it.
+  const plannedLabel = null;
+  const countdown = formatCountdown(task.deadlineAt, now, task.done);
   const countdownPayload = countdown
     ? { text: countdown.text, tone: countdown.tone, fullDate: countdown.fullDate ?? undefined }
     : null;

@@ -45,6 +45,18 @@ describe("routine periods", () => {
     expect(earlier?.startsWith("daily:")).toBe(true);
   });
 
+  it("rolls a daily period at the configured reset time", () => {
+    // Warsaw is UTC+1 in January: 00:30Z is 01:30 local, 01:30Z is 02:30 local.
+    const before = Date.UTC(2026, 0, 15, 0, 30);
+    const after = Date.UTC(2026, 0, 15, 1, 30);
+    expect(periodId({ kind: "daily" }, before, ZONE, 120)).toBe(
+      `daily:${civilDayStart(Date.UTC(2026, 0, 14), ZONE)}`,
+    );
+    expect(periodId({ kind: "daily" }, after, ZONE, 120)).toBe(
+      `daily:${civilDayStart(Date.UTC(2026, 0, 15), ZONE)}`,
+    );
+  });
+
   it("keeps every 2 weeks inside one period for 13 days and opens the next on day 14", () => {
     const anchor = Date.UTC(2026, 0, 5, 12, 0);
     const routine = readRoutine({
@@ -124,6 +136,23 @@ describe("completion records reset a routine without a cron", () => {
     expect(db.all("taskCompletions")).toHaveLength(2);
     const again = await listTasks(db.asReader(), OWNER, tomorrow);
     expect(again.find((task) => task.title === "Dishes")?.done).toBe(true);
+  });
+
+  it("keeps a finished routine done until the configured reset time", async () => {
+    const db = await board();
+    await db.asWriter().patch(OWNER, { resetMinute: 120 });
+    const created = await createTask(db.asWriter(), OWNER, {
+      title: "Dishes",
+      routineKind: "daily",
+      timezone: ZONE,
+    });
+    const before = Date.UTC(2026, 0, 15, 0, 30);
+    const after = Date.UTC(2026, 0, 15, 1, 30);
+    await setTaskDone(db.asWriter(), OWNER, created.id, true, before);
+    const beforeTasks = await listTasks(db.asReader(), OWNER, before);
+    const afterTasks = await listTasks(db.asReader(), OWNER, after);
+    expect(beforeTasks.find((task) => task.title === "Dishes")?.done).toBe(true);
+    expect(afterTasks.find((task) => task.title === "Dishes")?.done).toBe(false);
   });
 
   it("refuses to complete a waiting task until it is unblocked", async () => {

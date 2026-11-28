@@ -156,7 +156,7 @@ describe("Home shell", () => {
     ]);
   });
 
-  it("sorts pinned tasks first and includes period tasks on rhythm tabs", async () => {
+  it("keeps each task in exactly one section and sorts pinned quests first", async () => {
     const db = fakeDb();
     await seedUser(db, OWNER);
     const writer = db.asWriter();
@@ -168,32 +168,38 @@ describe("Home shell", () => {
       subjectType: "task",
       subjectId: String(second.id),
     });
+    await createTask(writer, OWNER, {
+      title: "Water plants",
+      routineKind: "daily",
+      timezone: TZ,
+      plannedOn: NOW,
+    });
+    await createTask(writer, OWNER, {
+      title: "Review inbox",
+      routineKind: "weekly",
+      timezone: TZ,
+      plannedOn: TODAY,
+    });
+    await createTask(writer, OWNER, {
+      title: "Invoices",
+      routineKind: "monthly",
+      timezone: TZ,
+      plannedOn: NOW,
+    });
 
     expect((await slice(db)).tasks.map((task) => task.title)).toEqual([
       "Second",
       "First",
     ]);
-
-    const dayEvent = db
-      .all("events")
-      .find((row) => row.kind === "day" && row.startsAt === TODAY);
-    expect(dayEvent).toBeDefined();
-    const byAttachment = await createTask(writer, OWNER, { title: "Attached to day" });
-    await attach(writer, OWNER, {
-      subjectType: "task",
-      subjectId: String(byAttachment.id),
-      targetType: "event",
-      targetId: String(dayEvent!._id),
-    });
-
     const daily = await slice(db, "daily");
     expect(daily.tab).toBe("daily");
-    expect(daily.tasks.map((task) => task.title)).toContain("Attached to day");
-    expect(daily.tasks.map((task) => task.title)).not.toContain("First");
-    await createTask(writer, OWNER, { title: "This week", plannedOn: NOW });
-    const weekly = await slice(db, "weekly");
-    expect(weekly.tasks.map((task) => task.title)).toContain("This week");
-    expect(weekly.tasks.map((task) => task.title)).not.toContain("First");
+    expect(daily.tasks.map((task) => task.title)).toEqual(["Water plants"]);
+    expect((await slice(db, "weekly")).tasks.map((task) => task.title)).toEqual([
+      "Review inbox",
+    ]);
+    expect((await slice(db, "monthly")).tasks.map((task) => task.title)).toEqual([
+      "Invoices",
+    ]);
   });
 
   it("renders progressions, unlocks quest steps, and drains alerts/questions", async () => {

@@ -71,6 +71,8 @@ export default defineSchema({
       v.literal("all"),
       v.literal("none"),
     ),
+    /** Local minutes after midnight when repeating tasks reset. */
+    resetMinute: v.optional(v.number()),
   }).index("by_token", ["tokenIdentifier"]),
 
   spaces: defineTable({
