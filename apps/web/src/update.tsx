@@ -8,8 +8,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { buildInfo } from "./buildInfo";
+import { isNewerBuild } from "./versionCheck";
 
 type UpdateStatus = "idle" | "checking" | "available" | "up-to-date" | "unavailable";
+
+type RemoteBuild = { version?: string; sha?: string };
 
 type UpdateValue = {
   status: UpdateStatus;
@@ -38,7 +42,9 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       (registration) => {
         if (cancelled) return;
         registrationRef.current = registration;
-        setAvailable(Boolean(registration.waiting));
+        const waiting = Boolean(registration.waiting);
+        setAvailable(waiting);
+        if (waiting) setStatus("available");
         registration.addEventListener("updatefound", () => {
           const installing = registration.installing;
           if (!installing) return;
@@ -66,29 +72,49 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const check = useCallback(async () => {
-    if (!("serviceWorker" in navigator)) {
-      setStatus("unavailable");
-      return;
-    }
     setStatus("checking");
+
+    let remote: RemoteBuild | null = null;
     try {
-      const registration =
-        registrationRef.current ??
-        (await navigator.serviceWorker.getRegistration()) ??
-        (await navigator.serviceWorker.register("/sw.js"));
-      registrationRef.current = registration;
-      await registration.update();
-      const ready = Boolean(registration.waiting);
-      setAvailable(ready);
-      setStatus(ready ? "available" : "up-to-date");
+      const response = await fetch(`/version.json?check=${Date.now()}`, {
+        cache: "no-store",
+      });
+      if (response.ok) remote = (await response.json()) as RemoteBuild;
     } catch {
-      setStatus("unavailable");
+      remote = null;
     }
+
+    let serviceWorkerAvailable = "serviceWorker" in navigator;
+    let waiting = false;
+    if (serviceWorkerAvailable) {
+      try {
+        const registration =
+          registrationRef.current ??
+          (await navigator.serviceWorker.getRegistration()) ??
+          (await navigator.serviceWorker.register("/sw.js"));
+        registrationRef.current = registration;
+        await registration.update();
+        waiting = Boolean(registration.waiting);
+      } catch {
+        serviceWorkerAvailable = false;
+      }
+    }
+
+    const newer = isNewerBuild(buildInfo, remote) || waiting;
+    setAvailable(newer);
+    setStatus(
+      newer ? "available" : remote || serviceWorkerAvailable ? "up-to-date" : "unavailable",
+    );
   }, []);
 
   const apply = useCallback(() => {
     const worker = registrationRef.current?.waiting;
-    if (!worker) return;
+    if (!worker) {
+      // A version.json mismatch without a waiting worker still means new assets
+      // are on the server. A network-first navigation picks them up.
+      window.location.reload();
+      return;
+    }
     reloadOnControl.current = true;
     worker.postMessage("SKIP_WAITING");
   }, []);

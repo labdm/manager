@@ -150,6 +150,18 @@ export function questionToRow(question: QuestionItem): FeedRow {
   };
 }
 
+/** Invites the viewer can answer: pending and not for a group they are already in. */
+export function answerableInvites(
+  invites: ReadonlyArray<InviteItem>,
+  groups: ReadonlyArray<GroupItem>,
+): InviteItem[] {
+  const joined = new Set(groups.map((group) => group.id));
+  return invites.filter(
+    (invite) =>
+      (!invite.status || invite.status === "pending") && !joined.has(invite.groupId),
+  );
+}
+
 export function inviteToRow(invite: InviteItem, groups: GroupItem[]): FeedRow {
   const groupName = invite.groupName ?? groups.find((group) => group.id === invite.groupId)?.name;
   return {

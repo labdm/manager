@@ -188,7 +188,7 @@ export function MenuPageView({
 }: MenuPageViewProps) {
   const title = TITLES[page];
   const counts = achievementCounts(board);
-  const version = buildInfo?.version ?? "0.1.0";
+  const version = buildInfo?.version ?? "unknown";
   const sha = buildInfo?.sha ?? "dev";
   const builtAt = buildInfo?.builtAt ?? "";
   const checkForUpdate = update?.onCheck;
