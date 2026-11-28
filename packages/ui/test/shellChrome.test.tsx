@@ -13,7 +13,7 @@ const rule = (css: string, selector: string): string =>
   css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{[^}]*\\}`))?.[0] ?? "";
 
 describe("shell chrome", () => {
-  it("draws top tab buttons directly on the paper canvas", () => {
+  it("restores the original pill panel for the date chips", () => {
     const { container } = render(
       <Tabs defaultValue="daily">
         <TabsList>
@@ -24,18 +24,24 @@ describe("shell chrome", () => {
     const list = container.querySelector('[role="tablist"]');
     const trigger = container.querySelector('[role="tab"]');
 
-    expect(list?.className).not.toContain("bg-muted");
-    expect(list?.className).toContain("text-muted-foreground");
-    expect(list?.className.split(/\s+/)).not.toContain("p-1");
-    expect(trigger?.className).toContain("data-[state=active]:bg-transparent");
-    expect(trigger?.className).not.toContain("data-[state=active]:bg-background");
-    expect(trigger?.className).not.toContain("data-[state=active]:shadow-sm");
+    expect(list?.className).toContain("rounded-lg");
+    expect(list?.className).toContain("bg-muted");
+    expect(list?.className.split(/\s+/)).toContain("p-1");
+    expect(trigger?.className).toContain("rounded-md");
+    expect(trigger?.className).toContain("data-[state=active]:bg-background");
+    expect(trigger?.className).toContain("data-[state=active]:shadow-sm");
+    expect(trigger?.className).not.toContain("data-[state=active]:underline");
   });
 
   it("restores the original top navigation chrome", () => {
     expect(shellSource).toContain('variant="outline"\n                      size="sm"\n                      aria-label="Group switcher"');
     expect(appMenuSource).toContain('variant="outline"');
     expect(shellSource).toContain('<Badge variant="secondary">{count}</Badge>');
+  });
+
+  it("moves the reset countdown out of the chip row and into the section meter", () => {
+    expect(shellSource).not.toContain("{CHIP_HINTS[chip]}");
+    expect(shellSource).toContain("resetText={resetCountdown(chip, clock, resetMinute)}");
   });
 
   it("floats a raised, transparent nav over the list instead of reserving a layout block", () => {

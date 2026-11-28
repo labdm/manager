@@ -140,6 +140,7 @@ import {
   type TaskFormDraft,
   type UpdateControl,
 } from "./shellTypes";
+import { resetCountdown } from "./resetCountdown";
 import "./styles.css";
 import "./shell.css";
 
@@ -615,6 +616,12 @@ export function Shell({
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const openedFromUrl = useRef(false);
   const visibleViewportHeight = useVisibleViewportHeight();
+  const [clock, setClock] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!undo) return;
@@ -1413,6 +1420,7 @@ export function Shell({
         {destination === "tasks" ? (
           <SectionMeter
             rows={rows.map((row) => (justDone.has(row.id) ? { ...row, done: true, waiting: false } : row))}
+            resetText={resetCountdown(chip, clock, resetMinute)}
           />
         ) : null}
         {rows.length ? (
@@ -1563,9 +1571,6 @@ export function Shell({
                     })}
                   </TabsList>
                 </Tabs>
-                {CHIP_HINTS[chip] ? (
-                  <p className="px-1 pt-1 text-xs text-muted-foreground">{CHIP_HINTS[chip]}</p>
-                ) : null}
               </div>
             ) : null}
 

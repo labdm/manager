@@ -6,6 +6,24 @@
   gap: 0.45rem;
 }
 
+.section-meter-footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.section-meter-footer p {
+  margin: 0;
+}
+
+.section-meter-reset {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  white-space: nowrap;
+}
+
 .section-meter-track-row {
   position: relative;
   padding: 0.4rem 0;

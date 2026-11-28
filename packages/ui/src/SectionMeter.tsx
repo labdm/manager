@@ -8,8 +8,10 @@ const MILESTONE_STEPS = [25, 50, 75] as const;
 /** Mobile-game-inspired progression bar: full-width rail, milestone knobs, a prize. */
 export function SectionMeter({
   rows,
+  resetText,
 }: {
   rows: ReadonlyArray<{ id: string; type: string; done?: boolean; waiting?: boolean }>;
+  resetText?: string | null;
 }) {
   const summary = meterSummary(rows);
   const prizeUnlocked = summary.percent >= 100;
@@ -47,10 +49,13 @@ export function SectionMeter({
           <Trophy className="section-meter-prize-icon" strokeWidth={2} />
         </span>
       </div>
-      <p className="text-xs text-muted-foreground">
-        {summary.total ? `${summary.done} of ${summary.total}` : "No tasks in this section yet."}
-        {summary.waiting > 0 ? ` · ${summary.waiting} waiting` : ""}
-      </p>
+      <div className="section-meter-footer">
+        <p className="text-xs text-muted-foreground">
+          {summary.total ? `${summary.done} of ${summary.total}` : "No tasks in this section yet."}
+          {summary.waiting > 0 ? ` · ${summary.waiting} waiting` : ""}
+        </p>
+        {resetText ? <p className="section-meter-reset">{resetText}</p> : null}
+      </div>
     </div>
   );
 }
