@@ -1,12 +1,10 @@
 /**
- * Keeps the shell clear of the iOS status bar without stacking insets.
+ * Fallback top inset for clients that paint under the status bar.
  *
- * `env(safe-area-inset-top)` is the only measurement that describes space the
- * page cannot paint. `screen.height - innerHeight` also counts browser chrome
- * and the on-screen keyboard, so using it as a substitute inset produced a
- * second, much larger empty band on some Home Screen apps. We take the CSS
- * value directly and cap it so a notch-heavy device cannot push the whole
- * header far down the screen.
+ * The web app does not request `viewport-fit=cover`, so Safari reserves the
+ * status bar area natively and this resolves to 0. We keep the measurement for
+ * embedded/desktop shells that may still expose an inset, and cap it so a
+ * notch-heavy client cannot push the header far down the screen.
  */
 const MAX_TOP_INSET = 48;
 

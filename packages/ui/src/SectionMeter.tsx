@@ -5,7 +5,7 @@ import "./sectionMeter.css";
 
 const MILESTONE_STEPS = [25, 50, 75] as const;
 
-/** Mobile-game-inspired progression bar: milestone tokens, a prize, clear copy. */
+/** Mobile-game-inspired progression bar: full-width rail, milestone knobs, a prize. */
 export function SectionMeter({
   rows,
   celebrate,
@@ -38,11 +38,11 @@ export function SectionMeter({
                   <span
                     key={`milestone-${milestone}`}
                     aria-hidden="true"
-                    className={cn("section-meter-stepple", reached && "is-reached")}
+                    className={cn("section-meter-knob", reached && "is-reached")}
                     style={{ left: `${milestone}%` }}
                   >
-                    <span className="section-meter-stepple-head" />
-                    <span className="section-meter-stepple-body" />
+                    <span className="section-meter-knob-outer" />
+                    <span className="section-meter-knob-inner" />
                   </span>
                 );
               })

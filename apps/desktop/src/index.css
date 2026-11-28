@@ -1,14 +1,14 @@
 :root {
   color-scheme: light;
   /* Keep the canvas in sync with --background in packages/ui/src/styles.css. */
-  background: var(--background, #fbfaf7);
+  background: var(--background, #fcfbf8);
 }
 
 html,
 body,
 #root {
   height: 100%;
-  background: var(--background, #fbfaf7);
+  background: var(--background, #fcfbf8);
 }
 
 html:has(.shell-frame),
