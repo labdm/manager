@@ -2,6 +2,7 @@ import {
   AlertCircle,
   CalendarDays,
   CalendarRange,
+  Check,
   CircleHelp,
   Flag,
   ListChecks,
@@ -136,7 +137,7 @@ export function ProductRow({ row, selected, onOpen, onAction, onSecondary, celeb
           {row.dueText ? <span className="mt-1 block text-xs text-muted-foreground">{row.dueText}</span> : null}
         </span>
 
-        <span className="flex shrink-0 flex-col items-end gap-1">
+        <span className={cn("flex shrink-0 flex-col items-end gap-1", settled && "self-stretch")}>
           {row.action ? (
             row.type === "task" ? (
               <button
@@ -189,40 +190,13 @@ export function ProductRow({ row, selected, onOpen, onAction, onSecondary, celeb
               {row.resourceDelta}
             </Badge>
           ) : null}
+          {settled ? (
+            <span className={cn("task-stamp", celebrating && "task-stamp-in")} role="img" aria-label="Completed">
+              <Check className="size-6 sm:size-7" strokeWidth={3} aria-hidden="true" />
+              <span className="sr-only">Completed</span>
+            </span>
+          ) : null}
         </span>
-        {row.type === "task" && row.done ? (
-          <span
-            className={cn("task-medal", celebrating && "task-medal-stamp")}
-            role="img"
-            aria-label="Completed"
-          >
-            <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-              <defs>
-                <radialGradient id="medalSheen" cx="30%" cy="25%" r="70%">
-                  <stop offset="0%" stopColor="rgba(255,255,255,0.9)" />
-                  <stop offset="60%" stopColor="rgba(251,191,36,0.4)" />
-                  <stop offset="100%" stopColor="rgba(217,119,6,0.9)" />
-                </radialGradient>
-              </defs>
-              {/* sparkle rays */}
-              <g stroke="rgba(251,191,36,0.9)" strokeWidth="1.5" strokeLinecap="round">
-                <line x1="20" y1="2" x2="20" y2="7" />
-                <line x1="20" y1="33" x2="20" y2="38" />
-                <line x1="2" y1="20" x2="7" y2="20" />
-                <line x1="33" y1="20" x2="38" y2="20" />
-                <line x1="6" y1="6" x2="9.5" y2="9.5" />
-                <line x1="30.5" y1="30.5" x2="34" y2="34" />
-                <line x1="6" y1="34" x2="9.5" y2="30.5" />
-                <line x1="30.5" y1="9.5" x2="34" y2="6" />
-              </g>
-              {/* medal disc */}
-              <circle cx="20" cy="20" r="12" fill="url(#medalSheen)" stroke="#b45309" strokeWidth="2" />
-              <circle cx="20" cy="20" r="9" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="1" />
-              <text x="20" y="24" textAnchor="middle" fontSize="12" fontWeight="700" fill="#78350f">✓</text>
-            </svg>
-            <span className="sr-only">Completed</span>
-          </span>
-        ) : null}
       </div>
     </li>
   );

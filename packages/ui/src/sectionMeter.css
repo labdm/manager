@@ -1,0 +1,215 @@
+/* Progression track: shaded milestones (two-circle tokens) and a prize. */
+
+.section-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.section-meter-track-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.4rem 0;
+}
+
+.section-meter-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 1rem;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, #000 20%);
+  border-radius: 999px;
+  background: var(--muted);
+  box-shadow:
+    inset 0 2px 3px rgb(20 24 40 / 14%),
+    inset 0 -1px 0 rgb(255 255 255 / 45%);
+}
+
+.section-meter-fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--primary) 78%, white),
+    var(--primary) 55%,
+    color-mix(in srgb, var(--primary) 80%, #0b1c5c)
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 45%),
+    0 1px 2px rgb(20 24 40 / 18%);
+  transition: width 520ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.section-meter-gloss {
+  position: absolute;
+  inset: 0 0 50%;
+  border-radius: 999px 999px 0 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 32%), transparent);
+}
+
+/* A "stepple": two shaded circles on a short stem, like a tiny game pawn. */
+.section-meter-stepple {
+  position: absolute;
+  top: 50%;
+  width: 1.35rem;
+  height: 1.9rem;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.section-meter-stepple::before {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  left: 50%;
+  width: 0.3rem;
+  height: 0.6rem;
+  transform: translateX(-50%);
+  border-radius: 0.15rem;
+  background: linear-gradient(90deg, #78350f, #f59e0b 45%, #92400e);
+}
+
+.section-meter-stepple-head,
+.section-meter-stepple-body {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid rgb(120 53 15 / 65%);
+  border-radius: 999px;
+  background: radial-gradient(circle at 32% 25%, #fff7d6, #fbbf24 52%, #b45309 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 70%),
+    inset 0 -2px 2px rgb(120 53 15 / 35%),
+    0 2px 3px rgb(20 24 40 / 22%);
+  transition: background 220ms ease, border-color 220ms ease, box-shadow 220ms ease, opacity 220ms ease;
+}
+
+.section-meter-stepple-head {
+  top: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  z-index: 1;
+}
+
+.section-meter-stepple-body {
+  bottom: 0;
+  width: 1.15rem;
+  height: 0.8rem;
+}
+
+.section-meter-stepple:not(.is-reached)::before {
+  background: linear-gradient(90deg, var(--muted-foreground), var(--border));
+}
+
+.section-meter-stepple:not(.is-reached) .section-meter-stepple-head,
+.section-meter-stepple:not(.is-reached) .section-meter-stepple-body {
+  border-color: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+  background: radial-gradient(circle at 32% 25%, white, var(--muted) 55%, var(--border));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 60%),
+    inset 0 -1px 2px rgb(20 24 40 / 10%),
+    0 1px 2px rgb(20 24 40 / 12%);
+  opacity: 0.8;
+}
+
+.section-meter-stepple.is-reached {
+  animation: stepple-pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+.section-meter-stepple.is-reached .section-meter-stepple-head::after {
+  content: "";
+  position: absolute;
+  inset: -0.3rem;
+  border: 2px solid rgb(251 191 36 / 75%);
+  border-radius: 999px;
+  opacity: 0;
+  animation: stepple-halo 520ms ease-out 80ms both;
+}
+
+@keyframes stepple-pop {
+  0% { transform: translate(-50%, -50%) scale(0.65) rotate(-10deg); }
+  65% { transform: translate(-50%, -50%) scale(1.16) rotate(3deg); }
+  100% { transform: translate(-50%, -50%) scale(1) rotate(0); }
+}
+
+@keyframes stepple-halo {
+  from { opacity: 0.9; transform: scale(0.55); }
+  to { opacity: 0; transform: scale(1.5); }
+}
+
+/* The prize fills and pops only once the meter actually reaches 100%. */
+.section-meter-prize {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px solid color-mix(in srgb, var(--muted-foreground) 35%, transparent);
+  border-radius: 999px;
+  background: var(--muted);
+  box-shadow: inset 0 1px 2px rgb(255 255 255 / 50%);
+  color: var(--muted-foreground);
+  transition: background 260ms ease, border-color 260ms ease, color 260ms ease, box-shadow 260ms ease;
+}
+
+.section-meter-prize-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: transparent;
+}
+
+.section-meter-prize[data-unlocked="true"] {
+  border-color: #b45309;
+  background: radial-gradient(circle at 32% 25%, #fff7d6, #fbbf24 55%, #d97706 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 70%),
+    inset 0 -3px 4px rgb(120 53 15 / 30%),
+    0 3px 10px rgb(217 119 6 / 35%);
+  color: #fffbeb;
+  animation: prize-unlock 720ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+.section-meter-prize[data-unlocked="true"] .section-meter-prize-icon {
+  fill: rgb(255 251 235 / 88%);
+  stroke: #92400e;
+}
+
+.section-meter-prize[data-unlocked="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -0.4rem;
+  border: 2px solid rgb(251 191 36 / 80%);
+  border-radius: 999px;
+  opacity: 0;
+  animation: prize-halo 900ms ease-out 250ms both;
+}
+
+@keyframes prize-unlock {
+  0% { transform: scale(0.55) rotate(-18deg); }
+  50% { transform: scale(1.22) rotate(6deg); }
+  75% { transform: scale(0.94) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes prize-halo {
+  from { opacity: 0.9; transform: scale(0.5); }
+  to { opacity: 0; transform: scale(1.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-meter-fill {
+    transition: none;
+  }
+
+  .section-meter-stepple.is-reached,
+  .section-meter-stepple.is-reached .section-meter-stepple-head::after,
+  .section-meter-prize[data-unlocked="true"],
+  .section-meter-prize[data-unlocked="true"]::after {
+    animation: none;
+  }
+}
