@@ -1521,10 +1521,10 @@ export function Shell({
                   <DropdownMenuTrigger asChild>
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       aria-label="Group switcher"
-                      className="max-w-[12rem] px-2"
+                      className="max-w-[12rem]"
                     >
                       <span className="truncate">
                         {filterGroup ? filterGroup.name : "Groups"}
@@ -1563,11 +1563,7 @@ export function Shell({
                       return (
                         <TabsTrigger key={item.id} value={item.id} title={CHIP_HINTS[item.id]}>
                           {item.label}
-                          {count > 0 ? (
-                            <span className="text-xs font-semibold tabular-nums text-foreground">
-                              {count}
-                            </span>
-                          ) : null}
+                          {count > 0 ? <Badge variant="secondary">{count}</Badge> : null}
                         </TabsTrigger>
                       );
                     })}
