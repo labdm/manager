@@ -1,18 +1,19 @@
-import { Show, SignInButton, UserProfile, useAuth } from "@clerk/react";
+import { Show, SignInButton, SignOutButton, UserProfile, useAuth } from "@clerk/react";
 import "../../../packages/ui/src/styles.css";
 
 const appearance = {
   variables: {
     colorPrimary: "#3d4fbf",
     colorBackground: "#fbfaf7",
-    colorText: "#1c2130",
+    colorForeground: "#1c2130",
+    colorBorder: "transparent",
     borderRadius: "0.75rem",
     fontFamily: "inherit",
   },
   elements: {
     rootBox: "w-full max-w-3xl",
     cardBox: "w-full shadow-none",
-    card: "w-full border border-neutral-200 bg-white shadow-none",
+    card: "w-full border-0 bg-transparent shadow-none",
     navbar: "bg-transparent",
     pageScrollBox: "bg-transparent",
   },
@@ -27,7 +28,6 @@ export function ProfilePage() {
       <a href="/" className="text-sm text-primary">
         Back
       </a>
-      <h1 className="mb-4 mt-3 text-2xl font-semibold">Account</h1>
       {!isLoaded ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
       <Show when="signed-out">
         <SignInButton mode="modal">
@@ -37,6 +37,13 @@ export function ProfilePage() {
         </SignInButton>
       </Show>
       {isSignedIn ? <UserProfile routing="hash" appearance={appearance} /> : null}
+      {isSignedIn ? (
+        <SignOutButton redirectUrl="/">
+          <button type="button" className="rounded-md border border-neutral-200 px-3 py-2 text-sm text-foreground">
+            Sign out
+          </button>
+        </SignOutButton>
+      ) : null}
     </main>
   );
 }

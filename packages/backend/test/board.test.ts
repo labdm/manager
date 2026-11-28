@@ -56,6 +56,8 @@ describe("Home shell", () => {
     expect(result.quests).toEqual([]);
     expect(result.alerts).toEqual([]);
     expect(result.questions).toEqual([]);
+    const defaultGroup = db.all("spaces").find((row) => row.isDefault);
+    expect(result.defaultGroupId).toBe(String(defaultGroup?._id));
 
     await expect(
       removeView(db.asWriter(), OWNER, db.all("views")[0]._id as Id<"views">),

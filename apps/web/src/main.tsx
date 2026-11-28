@@ -7,6 +7,9 @@ import { createRoot } from "react-dom/client";
 import { webConfigError } from "./config";
 import { PreviewPage } from "./preview";
 import { router } from "./router";
+import { installZoomLock } from "./zoomLock";
+
+installZoomLock();
 
 const convexUrl = import.meta.env.VITE_CONVEX_URL;
 const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
@@ -27,7 +30,7 @@ if (import.meta.env.DEV && window.location.pathname === "/preview") {
   const convex = new ConvexReactClient(convexUrl);
   createRoot(root).render(
     <StrictMode>
-      <ClerkProvider publishableKey={clerkPublishableKey}>
+      <ClerkProvider publishableKey={clerkPublishableKey} appearance={{ cssLayerName: "clerk" }}>
         <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
           <RouterProvider router={router} />
         </ConvexProviderWithClerk>

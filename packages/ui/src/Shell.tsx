@@ -56,7 +56,7 @@ import {
 } from "./Forms";
 import { MenuButton, type ShellProfile } from "./AppMenu";
 import { chipAfterSwipe } from "./chipSwipe";
-import { playCompleteSound, prefersReducedMotion, vibrateComplete } from "./feedback";
+import { playCompleteSound, triggerFeedback } from "./feedback";
 import { meterSegments, sectionComplete } from "./meter";
 import { MenuPageView, type BuildInfo } from "./MenuPages";
 import { SectionMeter } from "./SectionMeter";
@@ -467,7 +467,7 @@ export function Shell({
     const task = board.tasks.find((item) => String(item.id) === taskId);
     if (!task) return;
     openedFromUrl.current = true;
-    openRow(taskToRow(task, locallySeen));
+    openRow(taskToRow(task, locallySeen, Date.now(), board.defaultGroupId));
   }, [board, locallySeen]);
 
   const messageAlerts = useMemo(() => {
@@ -481,7 +481,9 @@ export function Shell({
     if (destination === "messages") return messageAlerts.map(alertToRow);
     if (destination !== "tasks") return [];
     const mixed: FeedRow[] = [
-      ...(board?.tasks ?? []).map((task) => taskToRow(task, locallySeen)),
+      ...(board?.tasks ?? []).map((task) =>
+        taskToRow(task, locallySeen, Date.now(), board?.defaultGroupId),
+      ),
       ...(board?.alerts ?? []).map(alertToRow),
       ...(board?.questions ?? []).map(questionToRow),
       ...invites
@@ -510,11 +512,13 @@ export function Shell({
   }
 
   function chooseDestination(next: Destination) {
+    triggerFeedback("navigation");
     setDestination(next);
     resetPanes();
   }
 
   function chooseChip(next: Chip, direction?: "left" | "right") {
+    triggerFeedback("navigation");
     setSlide(direction ?? "none");
     setChip(next);
     setJustDone(new Set());
@@ -553,35 +557,45 @@ export function Shell({
   }
 
   function openRow(row: FeedRow) {
-    setSelected(row);
+    const seenRow = row.isNew ? { ...row, isNew: false } : row;
+    setSelected(seenRow);
     setForm(null);
     setMenuPage(null);
     setError(null);
 
-    // Selection is the act that marks a row seen. Only a task id can call
-    // tasks:markSeen, and NEW stays until the mutation succeeds.
+    // Selection marks a row read immediately. Optimistic local state keeps the
+    // NEW badge from reappearing in the detail pane while the mutation runs.
     if (row.isNew && row.taskId && !locallySeen.has(row.id)) {
-      void markSeen({ id: String(row.taskId) })
-        .then(() => {
-          setLocallySeen((previous) => new Set(previous).add(row.id));
-        })
-        .catch((caught: unknown) => {
-          setError(errorMessage(caught, "Could not mark the task as read"));
+      setLocallySeen((previous) => new Set(previous).add(row.id));
+      triggerFeedback("mark-message-read");
+      void markSeen({ id: String(row.taskId) }).catch((caught: unknown) => {
+        setLocallySeen((previous) => {
+          const next = new Set(previous);
+          next.delete(row.id);
+          return next;
         });
+        setSelected((current) => (current?.id === row.id ? { ...current, isNew: true } : current));
+        setError(errorMessage(caught, "Could not mark the task as read"));
+      });
     }
     if (row.isNew && row.alertId && !locallySeen.has(row.id)) {
-      void readAlert({ id: row.alertId })
-        .then(() => {
-          setLocallySeen((previous) => new Set(previous).add(row.id));
-        })
-        .catch((caught: unknown) => {
-          setError(errorMessage(caught, "Could not mark the message as read"));
+      setLocallySeen((previous) => new Set(previous).add(row.id));
+      triggerFeedback("mark-message-read");
+      void readAlert({ id: row.alertId }).catch((caught: unknown) => {
+        setLocallySeen((previous) => {
+          const next = new Set(previous);
+          next.delete(row.id);
+          return next;
         });
+        setSelected((current) => (current?.id === row.id ? { ...current, isNew: true } : current));
+        setError(errorMessage(caught, "Could not mark the message as read"));
+      });
     }
   }
 
   async function submitLog(progressionId: string, amount: number) {
     try {
+      triggerFeedback("log-progression");
       await logProgression({ progressionId, amount });
       await loadBoard();
     } catch (caught) {
@@ -592,6 +606,7 @@ export function Shell({
   async function submitAnswer(row: FeedRow, optionId: string) {
     if (!row.questionId) return;
     try {
+      triggerFeedback("answer-question");
       await answerQuestion({ questionId: row.questionId, optionId });
       setSelected(null);
       await loadBoard();
@@ -602,6 +617,7 @@ export function Shell({
 
   async function submitQuestStep(questId: string, taskId: string) {
     try {
+      triggerFeedback("add-quest-step");
       await addQuestStep({ questId, taskId });
       await loadBoard();
     } catch (caught) {
@@ -618,12 +634,14 @@ export function Shell({
       if (row.type === "task" && row.taskId) {
         const shownDone = Boolean(row.done) || justDone.has(row.id);
         if (row.waiting && !shownDone) {
+          triggerFeedback("unblock");
           await setWaiting({ id: String(row.taskId), waiting: false });
           await loadBoard();
           return;
         }
         const completing = !shownDone;
         if (!completing) {
+          triggerFeedback("reopen-task");
           setJustDone((previous) => {
             const next = new Set(previous);
             next.delete(row.id);
@@ -642,14 +660,13 @@ export function Shell({
           setSectionClear(clears);
           setBurst({ id: row.id, xp: clears ? 25 : 10 });
           setUndo({ id: String(row.taskId), title: row.title });
-          if (!prefersReducedMotion()) {
-            playCompleteSound();
-            vibrateComplete(clears);
-          }
+          playCompleteSound();
+          triggerFeedback(clears ? "section-clear" : "complete-task");
           window.setTimeout(() => setBurst(null), 900);
         }
         await loadBoard();
       } else if (row.type === "message" && row.alertId) {
+        triggerFeedback("mark-message-read");
         await readAlert({ id: row.alertId });
         setLocallySeen((previous) => new Set(previous).add(row.id));
       } else if (row.type === "invite" && row.inviteId) {
@@ -677,6 +694,7 @@ export function Shell({
 
   async function submitTask(draft: TaskFormDraft) {
     try {
+      triggerFeedback("create-task");
       await createTask(taskPayloadFromForm(draft, TIMEZONE));
       setForm(null);
       await loadBoard();
@@ -982,175 +1000,178 @@ export function Shell({
             onSelect={openMenuPage}
             onDestination={chooseDestination}
             profile={profile}
-            onSignOut={onSignOut}
             onManageAccount={onManageAccount}
           />
         </div>
       </aside>
 
       <div className="shell-main flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
-          <MenuButton
-            onSelect={openMenuPage}
-            onDestination={chooseDestination}
-            profile={profile}
+        {menuPage ? (
+          <MenuPageView
+            page={menuPage}
+            board={board}
+            activity={activity}
+            routings={routings}
+            events={events}
+            resources={resources}
+            categories={categories}
+            contacts={invites}
+            groups={groups}
+            error={error}
+            buildInfo={buildInfo}
+            vapidPublicKey={vapidPublicKey}
             onSignOut={onSignOut}
-            onManageAccount={onManageAccount}
-            className="lg:hidden"
+            onActivityChange={(value) => void changeActivity(value)}
+            onCreateRouting={(name, cadence, title) => submitRouting(name, cadence, title)}
+            onCreate={(kind) => openForm(kind)}
+            onBack={resetPanes}
           />
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  aria-label="Group switcher"
-                  className="max-w-[12rem]"
-                >
-                  <span className="truncate">
-                    {selectedGroup ? selectedGroup.name : "Groups"}
-                  </span>
-                  <ChevronDown aria-hidden="true" className="shrink-0" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setGroupId(undefined)}>All</DropdownMenuItem>
-                {groups.map((group) => (
-                  <DropdownMenuItem key={group.id} onSelect={() => setGroupId(group.id)}>
-                    {group.name}
-                    {group.isDefault ? " (default)" : ""}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-          <Button
-            type="button"
-            size="icon"
-            className="shrink-0"
-            aria-label={createByDestination[destination].label}
-            onClick={() => openForm(createByDestination[destination].form)}
-          >
-            <Plus aria-hidden="true" />
-          </Button>
-        </header>
-
-        {destination === "tasks" ? (
-          <div className="chip-row shrink-0 border-b px-3 py-2">
-            <Tabs value={chip} onValueChange={(value) => chooseChip(value as Chip)}>
-              <TabsList className="w-full justify-start overflow-x-auto">
-                {CHIPS.map((item) => {
-                  const count = chipBadge(board, item.id, rows);
-                  return (
-                    <TabsTrigger key={item.id} value={item.id} title={CHIP_HINTS[item.id]}>
-                      {item.label}
-                      {count > 0 ? <Badge variant="secondary">{count}</Badge> : null}
-                    </TabsTrigger>
-                  );
-                })}
-              </TabsList>
-            </Tabs>
-            {CHIP_HINTS[chip] ? (
-              <p className="px-1 pt-1 text-xs text-muted-foreground">{CHIP_HINTS[chip]}</p>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div className="shell-body flex min-h-0 flex-1 overflow-hidden">
-          <div className="shell-panes flex min-h-0 w-full" data-pane={pane}>
-            <ScrollArea
-              className="list-pane min-h-0 border-r bg-background"
-              role="region"
-              aria-label={DESTINATIONS.find((item) => item.id === destination)?.label}
-              onPointerDown={onListPointerDown}
-              onPointerUp={onListPointerUp}
-              onPointerCancel={() => {
-                swipe.current = null;
-              }}
-            >
-              <div
-                key={destination === "tasks" ? `${chip}-${slide}` : destination}
-                className={cn("pb-4", slide === "left" && "board-slide-left", slide === "right" && "board-slide-right")}
-                style={{ touchAction: "pan-y" }}
-              >
-                {!ready ? <p className="px-4 text-sm text-muted-foreground">Loading…</p> : null}
-                {renderList()}
+        ) : (
+          <>
+            <header className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
+              <MenuButton
+                onSelect={openMenuPage}
+                onDestination={chooseDestination}
+                profile={profile}
+                onManageAccount={onManageAccount}
+                className="lg:hidden"
+              />
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      aria-label="Group switcher"
+                      className="max-w-[12rem]"
+                    >
+                      <span className="truncate">
+                        {selectedGroup ? selectedGroup.name : "Groups"}
+                      </span>
+                      <ChevronDown aria-hidden="true" className="shrink-0" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => setGroupId(undefined)}>All</DropdownMenuItem>
+                    {groups.map((group) => (
+                      <DropdownMenuItem key={group.id} onSelect={() => setGroupId(group.id)}>
+                        {group.name}
+                        {group.isDefault ? " (default)" : ""}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
-            </ScrollArea>
-
-            <section className="detail-pane min-h-0 bg-background" aria-label="Detail">
-              {error ? (
-                <p role="alert" className="m-4 rounded-md bg-destructive/10 p-2 text-sm text-destructive">
-                  {error}
-                </p>
-              ) : null}
-              {menuPage ? (
-                <MenuPageView
-                  page={menuPage}
-                  board={board}
-                  activity={activity}
-                  routings={routings}
-                  events={events}
-                  resources={resources}
-                  categories={categories}
-                  contacts={invites}
-                  groups={groups}
-                  error={error}
-                  buildInfo={buildInfo}
-                  vapidPublicKey={vapidPublicKey}
-                  onActivityChange={(value) => void changeActivity(value)}
-                  onCreateRouting={(name, cadence, title) => submitRouting(name, cadence, title)}
-                  onCreate={(kind) => openForm(kind)}
-                  onBack={resetPanes}
-                />
-              ) : form ? (
-                renderForm(form)
-              ) : selected ? (
-                <RowDetail
-                  row={selected}
-                  tasks={(board?.tasks ?? []).map((task) => ({ id: String(task.id), title: task.title }))}
-                  onBack={resetPanes}
-                  onAction={() => void rowAction(selected)}
-                  onSecondary={
-                    selected.type === "invite" ? () => void declineInvite(selected) : undefined
-                  }
-                  onDelete={selected.type === "task" ? () => setConfirmDelete(selected) : undefined}
-                  onAnswer={(optionId) => void submitAnswer(selected, optionId)}
-                  onLog={(amount) => {
-                    if (selected.progressionId) void submitLog(selected.progressionId, amount);
-                  }}
-                  onAddStep={(taskId) => {
-                    if (selected.questId) void submitQuestStep(selected.questId, taskId);
-                  }}
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  Select an item.
-                </div>
-              )}
-            </section>
-          </div>
-        </div>
-
-        <nav className="destination-bar flex shrink-0 border-t lg:hidden" aria-label="Primary">
-          {DESTINATIONS.map((item) => {
-            const Icon = DESTINATION_ICONS[item.id];
-            return (
               <Button
-                key={item.id}
                 type="button"
-                variant={destination === item.id ? "secondary" : "ghost"}
-                className="destination-button flex-1 rounded-none"
-                aria-current={destination === item.id ? "page" : undefined}
-                onClick={() => chooseDestination(item.id)}
+                size="icon"
+                className="shrink-0"
+                aria-label={createByDestination[destination].label}
+                onClick={() => openForm(createByDestination[destination].form)}
               >
-                <Icon aria-hidden="true" />
-                <span>{item.label}</span>
+                <Plus aria-hidden="true" />
               </Button>
-            );
-          })}
-        </nav>
+            </header>
+
+            {destination === "tasks" ? (
+              <div className="chip-row shrink-0 border-b px-3 py-2">
+                <Tabs value={chip} onValueChange={(value) => chooseChip(value as Chip)}>
+                  <TabsList className="w-full justify-start overflow-x-auto">
+                    {CHIPS.map((item) => {
+                      const count = chipBadge(board, item.id, rows);
+                      return (
+                        <TabsTrigger key={item.id} value={item.id} title={CHIP_HINTS[item.id]}>
+                          {item.label}
+                          {count > 0 ? <Badge variant="secondary">{count}</Badge> : null}
+                        </TabsTrigger>
+                      );
+                    })}
+                  </TabsList>
+                </Tabs>
+                {CHIP_HINTS[chip] ? (
+                  <p className="px-1 pt-1 text-xs text-muted-foreground">{CHIP_HINTS[chip]}</p>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="shell-body flex min-h-0 flex-1 overflow-hidden">
+              <div className="shell-panes flex min-h-0 w-full" data-pane={pane}>
+                <ScrollArea
+                  className="list-pane min-h-0 border-r bg-background"
+                  role="region"
+                  aria-label={DESTINATIONS.find((item) => item.id === destination)?.label}
+                  onPointerDown={onListPointerDown}
+                  onPointerUp={onListPointerUp}
+                  onPointerCancel={() => {
+                    swipe.current = null;
+                  }}
+                >
+                  <div
+                    key={destination === "tasks" ? `${chip}-${slide}` : destination}
+                    className={cn("pb-4", slide === "left" && "board-slide-left", slide === "right" && "board-slide-right")}
+                    style={{ touchAction: "pan-y" }}
+                  >
+                    {!ready ? <p className="px-4 text-sm text-muted-foreground">Loading…</p> : null}
+                    {renderList()}
+                  </div>
+                </ScrollArea>
+
+                <section className="detail-pane min-h-0 bg-background" aria-label="Detail">
+                  {error ? (
+                    <p role="alert" className="m-4 rounded-md bg-destructive/10 p-2 text-sm text-destructive">
+                      {error}
+                    </p>
+                  ) : null}
+                  {form ? (
+                    renderForm(form)
+                  ) : selected ? (
+                    <RowDetail
+                      row={selected}
+                      tasks={(board?.tasks ?? []).map((task) => ({ id: String(task.id), title: task.title }))}
+                      onBack={resetPanes}
+                      onAction={() => void rowAction(selected)}
+                      onSecondary={
+                        selected.type === "invite" ? () => void declineInvite(selected) : undefined
+                      }
+                      onDelete={selected.type === "task" ? () => setConfirmDelete(selected) : undefined}
+                      onAnswer={(optionId) => void submitAnswer(selected, optionId)}
+                      onLog={(amount) => {
+                        if (selected.progressionId) void submitLog(selected.progressionId, amount);
+                      }}
+                      onAddStep={(taskId) => {
+                        if (selected.questId) void submitQuestStep(selected.questId, taskId);
+                      }}
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                      Select an item.
+                    </div>
+                  )}
+                </section>
+              </div>
+            </div>
+
+            <nav className="destination-bar flex shrink-0 border-t lg:hidden" aria-label="Primary">
+              {DESTINATIONS.map((item) => {
+                const Icon = DESTINATION_ICONS[item.id];
+                return (
+                  <Button
+                    key={item.id}
+                    type="button"
+                    variant={destination === item.id ? "secondary" : "ghost"}
+                    className="destination-button flex-1 rounded-none"
+                    aria-current={destination === item.id ? "page" : undefined}
+                    onClick={() => chooseDestination(item.id)}
+                  >
+                    <Icon aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </Button>
+                );
+              })}
+            </nav>
+          </>
+        )}
       </div>
 
       {burst ? (

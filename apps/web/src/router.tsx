@@ -4,6 +4,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  useRouter,
 } from "@tanstack/react-router";
 import { buildInfo } from "./buildInfo";
 import { ProfilePage } from "./profile";
@@ -22,12 +23,16 @@ const rootRoute = createRootRoute({
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: () => (
-    <TasksPage
-      buildInfo={buildInfo}
-      vapidPublicKey={import.meta.env.VITE_VAPID_PUBLIC_KEY}
-    />
-  ),
+  component: () => {
+    const router = useRouter();
+    return (
+      <TasksPage
+        buildInfo={buildInfo}
+        vapidPublicKey={import.meta.env.VITE_VAPID_PUBLIC_KEY}
+        onManageAccount={() => void router.navigate({ to: "/profile" })}
+      />
+    );
+  },
 });
 
 const downloadRoute = createRoute({

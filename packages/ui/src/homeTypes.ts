@@ -21,6 +21,7 @@ export interface BoardTask extends TaskItem {
   routineKind?: string | null;
   waiting?: boolean;
   waitingReason?: string | null;
+  groupId?: string | null;
   streak?: number | null;
   resetHint?: string | null;
   remindAt?: number | null;
@@ -100,6 +101,7 @@ export interface BoardSlice {
   questions: QuestionItem[];
   achievements?: Partial<AchievementCounts> | null;
   unseen?: Partial<Record<BoardTab | "all", number>> | null;
+  defaultGroupId?: string | null;
 }
 
 export interface BoardSliceArgs {

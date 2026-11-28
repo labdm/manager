@@ -1,18 +1,20 @@
 import { useState } from "react";
 import {
+  ChevronRight,
   Heart,
   Info,
+  LayoutGrid,
   ListChecks,
   Menu as MenuIcon,
   MessageCircle,
   ScrollText,
   Settings,
   Trophy,
-  LayoutGrid,
 } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./components/ui/sheet";
 import { cn } from "./lib/utils";
+import { ManagerMark } from "./ManagerMark";
 import { DONATE_URL } from "./support";
 import type { Destination, MenuPage } from "./shellTypes";
 
@@ -38,14 +40,12 @@ export function MenuButton({
   onSelect,
   onDestination,
   profile,
-  onSignOut,
   onManageAccount,
   className,
 }: {
   onSelect: (page: MenuPage) => void;
   onDestination: (destination: Destination) => void;
   profile?: ShellProfile;
-  onSignOut?: () => void;
   onManageAccount?: () => void;
   className?: string;
 }) {
@@ -72,11 +72,12 @@ export function MenuButton({
         </Button>
       </SheetTrigger>
       <SheetContent side="left" aria-label="Menu" className="flex h-full w-[min(22rem,88vw)] flex-col gap-0 p-0">
-        <SheetHeader className="border-b px-4 py-4 pr-12">
-          <SheetTitle>Menu</SheetTitle>
+        <SheetHeader className="border-b px-3 py-3 pr-12">
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+          <ManagerMark />
         </SheetHeader>
-        <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 py-3" aria-label="Menu pages">
-          <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Go</p>
+        <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 py-3" aria-label="Menu pages">
+          <p className="px-1 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Go</p>
           {GO.map((item) => {
             const Icon = item.icon;
             return (
@@ -84,7 +85,7 @@ export function MenuButton({
                 key={item.id}
                 type="button"
                 variant="ghost"
-                className="justify-start"
+                className="justify-start px-3"
                 onClick={() =>
                   close(() => {
                     if (item.id === "achievements") onSelect("achievements");
@@ -98,57 +99,52 @@ export function MenuButton({
             );
           })}
           <div className="my-3 h-px bg-border" role="separator" />
-          <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Library</p>
-          <Button type="button" variant="ghost" className="justify-start" onClick={() => close(() => onSelect("manage"))}>
+          <p className="px-1 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Library</p>
+          <Button type="button" variant="ghost" className="justify-start px-3" onClick={() => close(() => onSelect("manage"))}>
             <LayoutGrid aria-hidden="true" />
             Manage
           </Button>
         </nav>
-        <div className="shrink-0 border-t px-3 py-3">
-          <div className="mb-3 flex items-center gap-3 rounded-xl border bg-card p-3">
-            {profile?.imageUrl ? (
-              <img src={profile.imageUrl} alt="" className="size-10 rounded-full object-cover" />
-            ) : (
-              <span className="flex size-10 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-                {initials(profile?.name)}
-              </span>
-            )}
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-medium">{name}</span>
-              {email ? <span className="block truncate text-xs text-muted-foreground">{email}</span> : null}
-            </span>
-          </div>
-          <div className="mb-2 flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="flex-1"
-              onClick={() => close(() => (onManageAccount ?? (() => window.location.assign("/profile")))())}
-            >
-              Manage account
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => onSignOut?.()}>
-              Sign out
-            </Button>
-          </div>
-          <Button type="button" variant="ghost" className="w-full justify-start" onClick={() => close(() => onSelect("settings"))}>
+        <div className="shrink-0 border-t px-2 py-2">
+          <Button type="button" variant="ghost" className="w-full justify-start px-3" onClick={() => close(() => onSelect("settings"))}>
             <Settings aria-hidden="true" />
             Settings
           </Button>
-          <Button type="button" variant="ghost" className="w-full justify-start" onClick={() => close(() => onSelect("about"))}>
+          <Button type="button" variant="ghost" className="w-full justify-start px-3" onClick={() => close(() => onSelect("about"))}>
             <Info aria-hidden="true" />
             About
           </Button>
-          <Button type="button" variant="ghost" className="w-full justify-start" onClick={() => close(() => onSelect("changelog"))}>
+          <Button type="button" variant="ghost" className="w-full justify-start px-3" onClick={() => close(() => onSelect("changelog"))}>
             <ScrollText aria-hidden="true" />
             Changelog
           </Button>
-          <Button type="button" variant="ghost" className="w-full justify-start" asChild>
+          <Button type="button" variant="ghost" className="w-full justify-start px-3" asChild>
             <a href={DONATE_URL} target="_blank" rel="noreferrer">
               <Heart aria-hidden="true" />
               Support
             </a>
           </Button>
+          <div className="mt-2 border-t pt-2">
+            <button
+              type="button"
+              className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-accent/60 active:bg-accent"
+              aria-label="Manage account"
+              onClick={() => close(() => (onManageAccount ?? (() => window.location.assign("/profile")))())}
+            >
+              {profile?.imageUrl ? (
+                <img src={profile.imageUrl} alt="" className="size-10 rounded-full object-cover" />
+              ) : (
+                <span className="flex size-10 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                  {initials(profile?.name)}
+                </span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{name}</span>
+                {email ? <span className="block truncate text-xs text-muted-foreground">{email}</span> : null}
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </SheetContent>
     </Sheet>

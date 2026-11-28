@@ -1,13 +1,17 @@
 {
+  "id": "/",
+  "lang": "en",
   "name": "Manager",
   "short_name": "Manager",
   "description": "Gamified tasks for everyday life.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#fbfaf7",
   "theme_color": "#3d4fbf",
+  "categories": ["productivity"],
   "icons": [
     {
       "src": "/icons/icon-192.png",

@@ -60,6 +60,10 @@ export interface FeedRow {
   action?: string | null;
   groupMark?: boolean;
   dueText?: string | null;
+  /** Single-unit live deadline countdown, or null when there is nothing to count down to. */
+  countdown?: { text: string; tone: "normal" | "soon" | "overdue"; fullDate?: string } | null;
+  /** Short planned-day label such as "Today", "Tomorrow", or "Dec 1". */
+  plannedLabel?: string | null;
   resourceDelta?: string | null;
   questMark?: boolean;
   taskId?: Id<"tasks"> | string;

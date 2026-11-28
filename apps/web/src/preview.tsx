@@ -92,7 +92,6 @@ export function PreviewPage() {
             profile={{ name: "Ada Lovelace", email: "ada@lab.dev" }}
             onSelect={() => undefined}
             onDestination={() => undefined}
-            onSignOut={() => undefined}
           />
           <p className="text-sm font-medium">Groups</p>
         </header>
