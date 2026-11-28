@@ -39,7 +39,7 @@ describe("shell chrome", () => {
     expect(shellSource).not.toContain('<Badge variant="secondary">{count}</Badge>');
   });
 
-  it("floats a transparent nav over the list instead of reserving a layout block", () => {
+  it("floats a raised, transparent nav over the list instead of reserving a layout block", () => {
     const shellMainRule = rule(shellCss, ".shell-main");
     const navRule = rule(shellCss, ".shell-main > .destination-bar");
     const panelRule = rule(shellCss, ".destination-panel");
@@ -47,22 +47,22 @@ describe("shell chrome", () => {
 
     expect(shellMainRule).toContain("position: relative");
     expect(navRule).toContain("position: absolute");
-    expect(navRule).toContain("bottom: 0");
+    expect(navRule).toContain("bottom: calc(1rem + env(safe-area-inset-bottom, 0px))");
     expect(navRule).toContain("z-index: 30");
     expect(navRule).toContain("background: transparent");
     expect(navRule).not.toContain("border-top");
     expect(navRule).toContain("box-shadow: none");
     expect(navRule).toContain("pointer-events: none");
-    expect(navRule).not.toContain("env(safe-area-inset-bottom");
 
+    expect(panelRule).toContain("padding: 0.35rem");
+    expect(panelRule).toContain("border: 1px solid var(--border)");
+    expect(panelRule).toContain("border-radius: 1.5rem");
     expect(panelRule).toContain("background: transparent");
     expect(panelRule).toContain("pointer-events: auto");
-    expect(panelRule).not.toContain("border: 1px");
-    expect(panelRule).not.toContain("border-radius: 1.5rem");
     expect(panelRule).toContain("box-shadow: none");
     expect(panelRule).not.toContain("box-shadow: 0");
 
-    expect(clearanceRule).toContain("padding-bottom: 5rem");
+    expect(clearanceRule).toContain("padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px))");
     expect(shellSource).toContain('className={cn(\n                      "nav-clearance"');
     expect(shellSource).not.toContain('shrink-0 lg:hidden');
   });
