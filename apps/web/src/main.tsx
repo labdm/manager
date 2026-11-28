@@ -1,4 +1,5 @@
 import { ClerkProvider, useAuth } from "@clerk/react";
+import { AppErrorBoundary, GlobalErrorReporter } from "@manager/ui";
 import { RouterProvider } from "@tanstack/react-router";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
@@ -32,11 +33,15 @@ if (import.meta.env.DEV && window.location.pathname === "/preview") {
   const convex = new ConvexReactClient(convexUrl);
   createRoot(root).render(
     <StrictMode>
-      <ClerkProvider publishableKey={clerkPublishableKey} appearance={{ cssLayerName: "clerk" }}>
-        <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
-          <RouterProvider router={router} />
-        </ConvexProviderWithClerk>
-      </ClerkProvider>
+      <AppErrorBoundary>
+        <GlobalErrorReporter>
+          <ClerkProvider publishableKey={clerkPublishableKey} appearance={{ cssLayerName: "clerk" }}>
+            <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
+              <RouterProvider router={router} />
+            </ConvexProviderWithClerk>
+          </ClerkProvider>
+        </GlobalErrorReporter>
+      </AppErrorBoundary>
     </StrictMode>,
   );
 }

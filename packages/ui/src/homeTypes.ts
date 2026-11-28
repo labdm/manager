@@ -61,6 +61,7 @@ export interface AlertItem {
   body?: string | null;
   seenAt?: number | null;
   origin?: string | null;
+  authorOrigin?: string | null;
   source?: string | null;
   groupId?: string | null;
 }

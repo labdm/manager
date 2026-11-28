@@ -6,6 +6,7 @@ import { civilDayStart } from "../convex/lib/civilDates";
 import { flatCronRouting, groupWire, routingWire } from "../convex/lib/clientWire";
 import {
   addMembership,
+  createGroup,
   defaultGroupForUser,
   membershipFor,
   removeGroup,
@@ -252,5 +253,18 @@ describe("layout happy path", () => {
     await expect(removeGroup(writer, owner._id, group._id)).rejects.toThrow(
       "Default group cannot be deleted",
     );
+  });
+
+  it("creates a named group without optional appearance fields", async () => {
+    const db = fakeDb();
+    const writer = db.asWriter();
+    const reader = db.asReader();
+    const owner = await provision(db, "clerk|group", "group@example.com");
+
+    const created = await createGroup(writer, owner._id, { name: "  Household  " });
+
+    expect(created.isDefault).toBe(false);
+    expect(db.all("spaces").find((row) => row._id === created._id)?.name).toBe("Household");
+    expect((await membershipFor(reader, owner._id, created._id))?.role).toBe("owner");
   });
 });

@@ -88,7 +88,7 @@ export const listAlertsRef = makeFunctionReference<
   "query",
   Record<string, never>,
   AlertItem[]
->("alerts:list");
+>("alerts:history");
 
 export const createAlertRef = makeFunctionReference<
   "mutation",

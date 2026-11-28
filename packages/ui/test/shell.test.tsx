@@ -12,6 +12,7 @@ vi.mock("convex/react", () => ({
   useConvex: () => ({
     query: (ref: unknown) => {
       const result = state.queries.get(ref);
+      if (result instanceof Error) return Promise.reject(result);
       return result === undefined ? Promise.reject(new Error("function not deployed")) : Promise.resolve(result);
     },
   }),
@@ -28,6 +29,8 @@ import {
   createAlertRef,
   createGroupRef,
   createTaskRef,
+  listAlertsRef,
+  listGroupsRef,
 } from "../src/homeApi";
 import type { BoardSlice } from "../src/homeTypes";
 import { activityVisible } from "../src/shellFacts";
@@ -244,6 +247,53 @@ describe("signed-in shell", () => {
 
     await waitFor(() =>
       expect(mutation(createGroupRef)).toHaveBeenCalledWith({ name: "Household" })
+    );
+  });
+
+  it("shows a new group when message history is unavailable", async () => {
+    const user = userEvent.setup();
+    const groups = [
+      { id: "g1", name: "Personal", isDefault: true, role: "owner", canInvite: true },
+    ];
+    state.queries.set(listGroupsRef, { groups });
+    state.queries.set(listAlertsRef, new Error("function not deployed"));
+    state.mutations.set(createGroupRef, vi.fn(async () => {
+      state.queries.set(listGroupsRef, {
+        groups: [
+          ...groups,
+          { id: "g2", name: "Household", isDefault: false, role: "owner", canInvite: true },
+        ],
+      });
+      return { id: "g2" };
+    }));
+    render(<Shell />);
+
+    await user.click(destinationButton("Groups"));
+    await screen.findByText("Personal");
+    await user.click(screen.getAllByRole("button", { name: "Create group" })[0]);
+    const form = screen.getByLabelText("New group");
+    await user.type(within(form).getByLabelText("Name"), "Household");
+    await user.click(within(form).getByRole("button", { name: "Create group" }));
+
+    await waitFor(() => expect(screen.getByText("Household")).toBeTruthy());
+  });
+
+  it("shows the error when group creation fails", async () => {
+    const user = userEvent.setup();
+    state.queries.set(listGroupsRef, { groups: [] });
+    state.mutations.set(createGroupRef, vi.fn(async () => {
+      throw new Error("Group name already exists");
+    }));
+    render(<Shell />);
+
+    await user.click(destinationButton("Groups"));
+    await user.click(screen.getAllByRole("button", { name: "Create group" })[0]);
+    const form = screen.getByLabelText("New group");
+    await user.type(within(form).getByLabelText("Name"), "Household");
+    await user.click(within(form).getByRole("button", { name: "Create group" }));
+
+    await waitFor(() =>
+      expect(within(form).getByText("Group name already exists")).toBeTruthy()
     );
   });
 

@@ -2,7 +2,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ClerkProvider, useAuth } from "@clerk/react";
-import { TasksPage } from "@manager/ui";
+import { GlobalErrorReporter, TasksPage } from "@manager/ui";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { StrictMode, Suspense, use, type ReactNode } from "react";
@@ -111,19 +111,21 @@ if (configError || !convexUrl || !clerkPublishableKey) {
   createRoot(root).render(
     <StrictMode>
       <StartupErrorBoundary>
-        <Suspense
-          fallback={
-            <Splash>
-              <p className="status">Loading…</p>
-            </Splash>
-          }
-        >
-          <DesktopApp
-            clerkPromise={clerkPromise}
-            convex={convex}
-            publishableKey={clerkPublishableKey}
-          />
-        </Suspense>
+        <GlobalErrorReporter>
+          <Suspense
+            fallback={
+              <Splash>
+                <p className="status">Loading…</p>
+              </Splash>
+            }
+          >
+            <DesktopApp
+              clerkPromise={clerkPromise}
+              convex={convex}
+              publishableKey={clerkPublishableKey}
+            />
+          </Suspense>
+        </GlobalErrorReporter>
       </StartupErrorBoundary>
     </StrictMode>,
   );
