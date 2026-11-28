@@ -52,13 +52,38 @@ self.addEventListener("push", (event) => {
   } catch {
     payload.body = event.data ? event.data.text() : "";
   }
+  const receivedAt = Date.now();
+  // WebKit can display declarative messages without running this handler.
+  // When it does run, read the declarative notification first and fall back
+  // to the legacy top-level fields used by older deployments.
+  const description = payload.notification ?? payload;
+  const timing = description.data?.timing ?? payload.timing ?? {};
+  const url = description.navigate ?? payload.url ?? "/";
   event.waitUntil(
-    self.registration.showNotification(payload.title || "Manager", {
-      body: payload.body || "",
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
-      data: { url: payload.url || "/" },
-    }),
+    self.registration
+      .showNotification(description.title || "Manager", {
+        body: description.body || "",
+        icon: description.icon || "/icons/icon-192.png",
+        badge: description.badge || "/icons/icon-192.png",
+        data: { url, timing },
+      })
+      .then(async () => {
+        const shownAt = Date.now();
+        const report = {
+          type: "manager:push-timing",
+          requestId: timing.requestId,
+          requestedAt: timing.requestedAt,
+          sentAt: timing.sentAt,
+          receivedAt,
+          shownAt,
+          networkMs: timing.sentAt ? receivedAt - timing.sentAt : undefined,
+          queueMs: timing.requestedAt ? receivedAt - timing.requestedAt : undefined,
+          displayMs: shownAt - receivedAt,
+        };
+        console.info("push_sw_timing", JSON.stringify(report));
+        const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+        await Promise.all(clients.map((client) => client.postMessage(report)));
+      }),
   );
 });
 

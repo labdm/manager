@@ -8,7 +8,12 @@ import { HapticsSettings } from "./HapticsSettings";
 import { ManagePage } from "./ManagePage";
 import { achievementCounts } from "./shellFacts";
 import { hapticsSupported, playCompleteSound, readSoundMuted, writeSoundMuted } from "./feedback";
-import { pushCapability, subscribeToPush } from "./pushClient";
+import {
+  pushCapability,
+  subscribeToPush,
+  watchPushTimings,
+  type PushTimingReport,
+} from "./pushClient";
 import { savePushSubscriptionRef, sendTestPushRef } from "./homeApi";
 import { CHANGELOG, DONATE_URL } from "./support";
 import type { BoardSlice } from "./homeTypes";
@@ -62,7 +67,9 @@ function Notifications({ vapidPublicKey }: { vapidPublicKey?: string }) {
   const save = useMutation(savePushSubscriptionRef);
   const sendTest = useMutation(sendTestPushRef);
   const [message, setMessage] = useState<string | null>(null);
+  const [timing, setTiming] = useState<PushTimingReport | null>(null);
   const capability = pushCapability();
+  useEffect(() => watchPushTimings(setTiming), []);
   const canEnable = Boolean(vapidPublicKey) && capability.supported && !capability.permissionDenied;
 
   return (
@@ -104,7 +111,7 @@ function Notifications({ vapidPublicKey }: { vapidPublicKey?: string }) {
           variant="outline"
           onClick={() => {
             void sendTest({})
-              .then(() => setMessage("Test notification sent."))
+              .then(() => setMessage("Test notification queued. Keep this screen open to see timing."))
               .catch((caught: unknown) => {
                 setMessage(caught instanceof Error ? caught.message : "Could not send a test");
               });
@@ -114,8 +121,18 @@ function Notifications({ vapidPublicKey }: { vapidPublicKey?: string }) {
         </Button>
       </div>
       {message ? <p role="status" className="text-sm">{message}</p> : null}
+      {timing ? (
+        <p className="text-xs text-muted-foreground">
+          Last push: {formatTiming(timing.queueMs)} queued, {formatTiming(timing.networkMs)} to device,{" "}
+          {formatTiming(timing.displayMs)} to show.
+        </p>
+      ) : null}
     </section>
   );
+}
+
+function formatTiming(ms: number | undefined): string {
+  return ms == null ? "?" : `${Math.max(0, Math.round(ms))} ms`;
 }
 
 function SoundToggle() {

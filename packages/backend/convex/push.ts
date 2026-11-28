@@ -10,6 +10,10 @@ import {
 import { nextReminderAt, periodId, readRoutine, DEFAULT_TIMEZONE } from "./lib/routinePeriod";
 import { requireUser } from "./users";
 
+function newRequestId(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 export const subscribe = mutation({
   args: {
     endpoint: v.string(),
@@ -70,13 +74,18 @@ export const sendTest = mutation({
       .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
       .collect();
     if (subs.length === 0) throw new Error("No push subscription");
+    const requestId = newRequestId("test");
+    const requestedAt = Date.now();
     await ctx.scheduler.runAfter(0, internal.pushNode.sendToUser, {
       userId: user._id,
       title: "Manager",
       body: "Test notification",
       url: "/",
+      kind: "test",
+      requestId,
+      requestedAt,
     });
-    return { scheduled: subs.length };
+    return { scheduled: subs.length, requestId, requestedAt };
   },
 });
 
@@ -162,6 +171,9 @@ async function claimReminder(
     title: task.title,
     body: "Reminder",
     url: `/?task=${task._id}`,
+    kind: "reminder",
+    requestId: `reminder-${task._id}-${expectedRemindAt}`,
+    requestedAt: expectedRemindAt,
   });
   return true;
 }

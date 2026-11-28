@@ -46,6 +46,29 @@ export type PushRegistration = {
   expirationTime?: number;
 };
 
+export type PushTimingReport = {
+  type: "manager:push-timing";
+  requestId?: string;
+  requestedAt?: number;
+  sentAt?: number;
+  receivedAt: number;
+  shownAt: number;
+  networkMs?: number;
+  queueMs?: number;
+  displayMs: number;
+};
+
+/** Reports the last push receipt/display timing from the service worker. */
+export function watchPushTimings(onReport: (report: PushTimingReport) => void): () => void {
+  if (typeof navigator === "undefined" || !navigator.serviceWorker) return () => undefined;
+  const listener = (event: MessageEvent) => {
+    const report = event.data as PushTimingReport | undefined;
+    if (report?.type === "manager:push-timing") onReport(report);
+  };
+  navigator.serviceWorker.addEventListener("message", listener);
+  return () => navigator.serviceWorker.removeEventListener("message", listener);
+}
+
 function urlBase64ToUint8Array(value: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (value.length % 4)) % 4);
   const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
