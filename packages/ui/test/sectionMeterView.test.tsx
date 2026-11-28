@@ -65,4 +65,22 @@ describe("section meter visuals", () => {
     expect(container.querySelectorAll(".section-meter-knob.is-reached")).toHaveLength(3);
     expect(container.querySelector('[role="status"]')).toBeNull();
   });
+
+  it("puts the reset countdown beside the counter under the progress track", () => {
+    const { container } = render(
+      <SectionMeter
+        rows={[
+          { id: "a", type: "task", done: true },
+          { id: "b", type: "task" },
+          { id: "c", type: "task" },
+        ]}
+        resetText="reset in 4d"
+      />,
+    );
+
+    const footer = container.querySelector(".section-meter-footer");
+    expect(footer?.textContent).toContain("1 of 3");
+    expect(footer?.querySelector(".section-meter-reset")?.textContent).toBe("reset in 4d");
+    expect(meterCss).toMatch(/\.section-meter-footer\s*\{[^}]*justify-content:\s*space-between/);
+  });
 });
