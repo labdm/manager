@@ -91,6 +91,8 @@ export type AlertView = {
   body: string;
   kind: Doc<"alerts">["kind"];
   authorOrigin: Doc<"alerts">["authorOrigin"];
+  source: string;
+  groupId: Id<"spaces">;
   seenAt?: number;
 };
 
@@ -460,6 +462,8 @@ export async function boardSlice(
     body: row.body ?? "",
     kind: row.kind,
     authorOrigin: row.authorOrigin,
+    source: row.source,
+    groupId: row.groupId,
     seenAt: row.seenAt,
   }));
 

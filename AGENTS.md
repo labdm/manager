@@ -12,6 +12,11 @@ This tree is the Convex backend, the shared React UI, the static web app, the Ta
 
 Only the foundation is built today (tasks, auth, clients, MCP, email reminders). The mechanics above are the next design/grooming target — describe them as planned, not shipped.
 
+## UX rules
+
+- **Say it once, semantically.** Do not repeat a row's meaning in redundant text such as a `task` subtitle. Icon, color, typography, spacing, and badges carry the kind and state; text is reserved for content that cannot be inferred.
+- **One anatomy for detail screens.** Every detail screen puts Back on the left and Edit on the right at the same height. Destructive actions live on the edit screen, not on detail. Opening a message marks it read; a separate "mark as read" action is redundant.
+
 ## Domain language
 
 Use these terms consistently in code, schema, docs and UI. The Convex schema currently implements `tasks` with `title`, `done` and optional `dueAt`; the rest is target vocabulary from [docs/plan.md](docs/plan.md), not shipped behavior.
@@ -32,7 +37,7 @@ Use these terms consistently in code, schema, docs and UI. The Convex schema cur
 | category | A slice of life. Household, health, work, and whatever the user adds. |
 | space | An organization. The screen says **group**. Every person has a default group, created with them, with the same rules as any other group. Every item has exactly one `groupId`. Schema name stays `spaces`. Members have a role; `admin` includes `canInvite`. |
 | view | A saved slice. Tasks filters (New, high priority, today) or a category in the Categories tab. Not a side rail and not a shared space. |
-| alert | A message or an activity record. The screen says **message**. The table stays `alerts`. No checkbox and no done state. History shows every record. The Tasks page shows the subset chosen in Settings. The default is other people and agents, not your own actions. |
+| alert | A message or an activity record. The screen says **message**. The table stays `alerts`. No checkbox and no done state. Messages live on their own page; they never mix into Tasks. History shows every record. Opening a message marks it read. |
 | routing | A trigger plus an execution. Cron, or an entity state change, then a create, a progression log, a resource change, or a message. Idempotent per period or per write. |
 | question | A prompt with options. Answering can create the next task. Not a task itself. |
 | pin | A sort override on a view. Does not change priority or date. Include and exclude are membership overrides on a computed view. |

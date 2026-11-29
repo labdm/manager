@@ -42,6 +42,31 @@ export const history = query({
   },
 });
 
+/** Edits belong on the edit screen, never on the detail screen. */
+export const update = mutation({
+  args: {
+    id: v.id("alerts"),
+    title: v.optional(v.string()),
+    body: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const alert = await ctx.db.get(args.id);
+    if (!alert || alert.deletedAt !== undefined || alert.ownerId !== user._id) {
+      throw new Error("Message not found");
+    }
+    const patch: { title?: string; body?: string } = {};
+    if (args.title !== undefined) {
+      const title = args.title.trim();
+      if (!title) throw new Error("Title is required");
+      patch.title = title;
+    }
+    if (args.body !== undefined) patch.body = args.body.trim();
+    await ctx.db.patch(args.id, patch);
+    return { success: true };
+  },
+});
+
 /** Mark seen only after the caller's mutation has succeeded. */
 export const read = mutation({
   args: { id: v.id("alerts") },

@@ -11,6 +11,7 @@ import {
 import { useConvex, useMutation } from "convex/react";
 import {
   ArrowLeft,
+  Pencil,
   Plus,
   ListChecks,
   MessageCircle,
@@ -51,6 +52,7 @@ import {
   InviteForm,
   MessageForm,
   NameForm,
+  emptyTaskDraft,
   ProgressionForm,
   ProgressionLogForm,
   QuestStepForm,
@@ -101,6 +103,8 @@ import {
   setResetMinuteRef,
   setWaitingRef,
   toggleTaskRef,
+  updateAlertRef,
+  updateTaskRef,
 } from "./homeApi";
 import type { BoardSlice } from "./homeTypes";
 import { resolveLucideIcon } from "./iconCatalog";
@@ -116,6 +120,7 @@ import {
   resolvedTimezone,
   taskPayloadFromForm,
   taskToRow,
+  taskUpdatePayloadFromForm,
   activityVisible,
   answerableInvites,
   inviteToRow,
@@ -140,6 +145,7 @@ import {
   type UpdateControl,
 } from "./shellTypes";
 import { resetCountdown } from "./resetCountdown";
+import { minutesToTimeStr, timestampToCivilDay, timestampToDateTimeLocal } from "./taskFacts";
 import "./styles.css";
 import "./shell.css";
 
@@ -233,13 +239,29 @@ function Confirmation({
   );
 }
 
+/** Every detail screen shares the same top line: Back on the left, Edit on the right. */
+function DetailHeader({ onBack, onEdit }: { onBack: () => void; onEdit?: () => void }) {
+  return (
+    <header className="flex items-center justify-between gap-2">
+      <Button type="button" variant="ghost" size="icon" aria-label="Back" onClick={onBack}>
+        <ArrowLeft aria-hidden="true" />
+      </Button>
+      {onEdit ? (
+        <Button type="button" variant="ghost" size="icon" aria-label="Edit" onClick={onEdit}>
+          <Pencil aria-hidden="true" />
+        </Button>
+      ) : null}
+    </header>
+  );
+}
+
 function RowDetail({
   row,
   tasks,
   onBack,
+  onEdit,
   onAction,
   onSecondary,
-  onDelete,
   onAnswer,
   onLog,
   onAddStep,
@@ -247,9 +269,9 @@ function RowDetail({
   row: FeedRow;
   tasks: ReadonlyArray<{ id: string; title: string }>;
   onBack: () => void;
+  onEdit?: () => void;
   onAction: () => void;
   onSecondary?: () => void;
-  onDelete?: () => void;
   onAnswer?: (optionId: string) => void;
   onLog?: (amount: number) => void;
   onAddStep?: (taskId: string) => void;
@@ -257,17 +279,12 @@ function RowDetail({
   const specialized = row.type === "question" || row.type === "progression" || row.type === "quest";
   return (
     <section className="nav-clearance flex h-full flex-col gap-4 overflow-y-auto p-4" aria-label="Row detail">
-      <div className="flex items-center gap-2 md:hidden">
-        <Button type="button" variant="ghost" size="icon" aria-label="Back" onClick={onBack}>
-          <ArrowLeft aria-hidden="true" />
-        </Button>
-      </div>
+      <DetailHeader onBack={onBack} onEdit={onEdit} />
       <div className="flex items-start gap-2">
         {row.isNew ? <Badge>NEW</Badge> : null}
         <h2 className="text-xl font-semibold">{row.title}</h2>
       </div>
-      <p className="text-sm capitalize text-muted-foreground">{row.type}</p>
-      {row.body ? <p className="text-sm">{row.body}</p> : null}
+      {row.body ? <p className="text-sm text-muted-foreground">{row.body}</p> : null}
       {row.type === "quest" && row.steps?.length ? (
         <ul className="flex flex-col gap-1 text-sm" aria-label="Quest steps">
           {row.steps.map((step) => (
@@ -285,7 +302,12 @@ function RowDetail({
         {row.resourceDelta ? (
           <div><dt className="inline font-medium">Resource: </dt><dd className="inline">{row.resourceDelta}</dd></div>
         ) : null}
-        {row.groupMark ? <div className="text-muted-foreground">Group item</div> : null}
+        {row.groupMark ? (
+          <div className="text-muted-foreground">
+            <Users className="size-4" aria-hidden="true" />
+            <span className="sr-only">Shared group</span>
+          </div>
+        ) : null}
       </dl>
       <div className="flex flex-col gap-3">
         {row.type === "question" && row.options?.length ? (
@@ -299,19 +321,14 @@ function RowDetail({
         ) : null}
         {row.type === "progression" && onLog ? <ProgressionLogForm onLog={onLog} /> : null}
         {row.type === "quest" && onAddStep ? <QuestStepForm tasks={tasks} onAdd={onAddStep} /> : null}
-        <div className="flex flex-wrap gap-2">
-          {!specialized && row.action ? <Button type="button" onClick={onAction}>{row.action}</Button> : null}
-          {onSecondary ? (
-            <Button type="button" variant="outline" onClick={onSecondary}>
-              Decline
-            </Button>
-          ) : null}
-          {onDelete ? (
-            <Button type="button" variant="destructive" onClick={onDelete}>
-              Delete task
-            </Button>
-          ) : null}
-        </div>
+        {!specialized && row.action ? (
+          <Button type="button" onClick={onAction}>{row.action}</Button>
+        ) : null}
+        {onSecondary ? (
+          <Button type="button" variant="outline" onClick={onSecondary}>
+            Decline
+          </Button>
+        ) : null}
       </div>
     </section>
   );
@@ -409,33 +426,40 @@ function GroupRow({
 function GroupDetail({
   group,
   invited,
+  me,
   onBack,
   onInvite,
   onCreateGroup,
   onEdit,
-  onDelete,
 }: {
   group: GroupItem;
   invited: ReadonlyArray<InviteItem>;
+  me?: { id?: string | null; name?: string | null; email?: string | null } | null;
   onBack: () => void;
   onInvite: () => void;
   onCreateGroup: () => void;
   onEdit: () => void;
-  onDelete: () => void;
 }) {
   const Icon = resolveLucideIcon(group.icon);
-  const members = group.members ?? [];
+  const viewerEmail = me?.email?.trim().toLowerCase();
+  const members = (group.members ?? []).map((member) => {
+    const isSelf =
+      (Boolean(me?.id) && String(member.id) === String(me?.id)) ||
+      (Boolean(viewerEmail) && member.email?.toLowerCase() === viewerEmail);
+    if (!isSelf) return member;
+    return {
+      ...member,
+      isSelf: true,
+      name: member.name || me?.name || undefined,
+      email: member.email || me?.email || undefined,
+    };
+  });
   const count = group.memberCount ?? members.length;
   const canInvite = Boolean(group.canInvite && !group.isDefault);
-  const canManage = group.canManage ?? (group.role === "owner" || group.role === "admin");
 
   return (
     <section className="nav-clearance flex h-full flex-col gap-4 overflow-y-auto p-4" aria-label="Group detail">
-      <div className="flex items-center gap-2 md:hidden">
-        <Button type="button" variant="ghost" size="icon" aria-label="Back" onClick={onBack}>
-          <ArrowLeft aria-hidden="true" />
-        </Button>
-      </div>
+      <DetailHeader onBack={onBack} onEdit={onEdit} />
       <div className="flex items-start gap-3">
         <span className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${colorClass(group.color)}`}>
           <Icon className="size-6" aria-hidden="true" />
@@ -472,7 +496,15 @@ function GroupDetail({
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
                       {memberInitials(member)}
                     </span>
-                    <span className="truncate">{member.name ?? member.email ?? "Member"}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">
+                        {member.name ?? member.email ?? "Member"}
+                        {member.isSelf ? <span className="ml-2 text-xs font-normal text-muted-foreground">You</span> : null}
+                      </span>
+                      {member.name && member.email ? (
+                        <span className="block truncate text-xs text-muted-foreground">{member.email}</span>
+                      ) : null}
+                    </span>
                   </span>
                   <span className="shrink-0 text-xs capitalize text-muted-foreground">{member.role ?? "member"}</span>
                 </li>
@@ -514,18 +546,6 @@ function GroupDetail({
         </div>
       )}
 
-      {canManage ? (
-        <div className="flex flex-wrap gap-2 border-t pt-4">
-          <Button type="button" variant="outline" onClick={onEdit}>
-            Edit group
-          </Button>
-          {!group.isDefault ? (
-            <Button type="button" variant="destructive" onClick={onDelete}>
-              Delete group
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
     </section>
   );
 }
@@ -562,7 +582,9 @@ export function Shell({
   const declineInviteMutation = useMutation(declineInviteRef);
   const markInviteSeen = useMutation(markInviteSeenRef);
   const createTask = useMutation(createTaskRef);
+  const updateTask = useMutation(updateTaskRef);
   const createAlert = useMutation(createAlertRef);
+  const updateAlert = useMutation(updateAlertRef);
   const createGroup = useMutation(createGroupRef);
   const createInvite = useMutation(createInviteRef);
   const createCategory = useMutation(createCategoryRef);
@@ -587,6 +609,7 @@ export function Shell({
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [board, setBoard] = useState<BoardSlice | null>(null);
+  const [me, setMe] = useState<{ id?: string; name?: string; email?: string } | null>(null);
   const [alerts, setAlerts] = useState<AlertRecord[]>([]);
   const [groups, setGroups] = useState<GroupItem[]>([]);
   const [invites, setInvites] = useState<InviteItem[]>([]);
@@ -603,6 +626,7 @@ export function Shell({
     initialLocation.selectedGroupId,
   );
   const [selected, setSelected] = useState<FeedRow | null>(null);
+  const [editingRow, setEditingRow] = useState<FeedRow | null>(null);
   const [form, setForm] = useState<FormKind | null>(initialLocation.form ?? null);
   const [menuPage, setMenuPage] = useState<MenuPage | null>(initialLocation.menuPage ?? null);
   const [locallySeen, setLocallySeen] = useState<ReadonlySet<string>>(new Set());
@@ -675,8 +699,16 @@ export function Shell({
     } else {
       reportError(alerts.reason, "query");
     }
-    if (groups.status === "fulfilled") setGroups(groups.value?.groups ?? []);
-    else reportError(groups.reason, "query");
+    if (groups.status === "fulfilled") {
+      setGroups(groups.value?.groups ?? []);
+      if (groups.value?.me) {
+        setMe({
+          id: String(groups.value.me.id ?? ""),
+          name: groups.value.me.name ?? undefined,
+          email: groups.value.me.email ?? undefined,
+        });
+      }
+    } else reportError(groups.reason, "query");
     if (invites.status === "fulfilled") setInvites(invites.value?.invites ?? []);
     else reportError(invites.reason, "query");
     if (categories.status === "fulfilled") setCategories(Array.isArray(categories.value) ? categories.value : []);
@@ -688,6 +720,13 @@ export function Shell({
 
     try {
       const meResult = await convex.query(meRef, {});
+      if (meResult) {
+        setMe({
+          id: String(meResult._id),
+          name: meResult.name ?? undefined,
+          email: meResult.email ?? undefined,
+        });
+      }
       if (typeof meResult?.resetMinute === "number") setResetMinute(meResult.resetMinute);
     } catch {
       // Older deployments do not have a reset setting yet.
@@ -742,6 +781,31 @@ export function Shell({
     return [...byId.values()];
   }, [alerts, board?.alerts]);
 
+  const messageCount = useMemo(
+    () =>
+      messageAlerts.filter((alert) => {
+        const row = alertToRow(alert, board?.defaultGroupId);
+        return row.isNew && !locallySeen.has(row.id);
+      }).length,
+    [board?.defaultGroupId, locallySeen, messageAlerts],
+  );
+
+  const taskCount = useMemo(() => {
+    const unseen = board?.unseen;
+    if (!unseen) return 0;
+    const total = (["tasks", "daily", "weekly", "monthly", "events"] as const).reduce(
+      (sum, tab) => sum + (unseen[tab] ?? 0),
+      0,
+    );
+    const opened = [...locallySeen].filter((id) => id.startsWith("task:")).length;
+    return Math.max(0, total - opened);
+  }, [board?.unseen, locallySeen]);
+
+  const destinationCounts: Partial<Record<Destination, number>> = {
+    messages: messageCount,
+    tasks: taskCount,
+  };
+
   // Invites to groups the viewer is not in yet are theirs to answer.
   const incomingInvites = useMemo(
     () => answerableInvites(invites, groups),
@@ -749,13 +813,14 @@ export function Shell({
   );
 
   const rows = useMemo(() => {
-    if (destination === "messages") return messageAlerts.map(alertToRow);
+    if (destination === "messages") {
+      return messageAlerts.map((alert) => alertToRow(alert, board?.defaultGroupId));
+    }
     if (destination !== "tasks") return [];
     const mixed: FeedRow[] = [
       ...(board?.tasks ?? []).map((task) =>
         taskToRow(task, locallySeen, Date.now(), board?.defaultGroupId),
       ),
-      ...(board?.alerts ?? []).map(alertToRow),
       ...(board?.questions ?? []).map(questionToRow),
       ...incomingInvites.map((invite) => inviteToRow(invite, groups)),
       ...(board?.progressions ?? []).map(progressionToRow),
@@ -816,6 +881,7 @@ export function Shell({
 
   function resetPanes() {
     setSelected(null);
+    setEditingRow(null);
     setSelectedGroupId(undefined);
     setForm(null);
     setMenuPage(null);
@@ -825,6 +891,7 @@ export function Shell({
   function openGroup(group: GroupItem) {
     setSelectedGroupId(group.id);
     setSelected(null);
+    setEditingRow(null);
     setForm(null);
     setMenuPage(null);
     setError(null);
@@ -869,6 +936,7 @@ export function Shell({
     setMenuPage(page);
     setForm(null);
     setSelected(null);
+    setEditingRow(null);
     setSelectedGroupId(undefined);
     setError(null);
   }
@@ -876,12 +944,25 @@ export function Shell({
   function openForm(next: FormKind) {
     setForm(next);
     setSelected(null);
+    setEditingRow(null);
     setMenuPage(null);
     setError(null);
   }
 
+  /** Detail -> Edit keeps the row only long enough to seed the edit form. */
+  function openEditor(row: FeedRow) {
+    setEditingRow(row);
+    setSelected(null);
+    setSelectedGroupId(undefined);
+    setMenuPage(null);
+    setError(null);
+    if (row.type === "message") setForm("editMessage");
+    else if (row.type === "task") setForm("editTask");
+  }
+
   function closeFormToGroup() {
     setForm(null);
+    setEditingRow(null);
     setError(null);
   }
 
@@ -914,7 +995,8 @@ export function Shell({
         setError(friendlyError(caught, "Could not mark the task as read"));
       });
     }
-    if (row.isNew && row.alertId && !locallySeen.has(row.id)) {
+    // Every open marks the message read, not only rows that still wear NEW.
+    if (row.alertId && !locallySeen.has(row.id)) {
       setLocallySeen((previous) => new Set(previous).add(row.id));
       triggerFeedback("mark-message-read");
       void readAlert({ id: row.alertId }).catch((caught: unknown) => {
@@ -1011,10 +1093,6 @@ export function Shell({
           window.setTimeout(() => setBurst(null), 900);
         }
         await loadBoard();
-      } else if (row.type === "message" && row.alertId) {
-        triggerFeedback("mark-message-read");
-        await readAlert({ id: row.alertId });
-        setLocallySeen((previous) => new Set(previous).add(row.id));
       } else if (row.type === "invite" && row.inviteId) {
         await respondToInvite(String(row.inviteId), true);
       } else if (row.type === "progression" && row.progressionId) {
@@ -1059,6 +1137,46 @@ export function Shell({
     }
   }
 
+  function taskDraftFromRow(row: FeedRow): TaskFormDraft {
+    const task = board?.tasks.find((item) => String(item.id) === String(row.taskId));
+    const kind = task?.routineKind;
+    const routine: TaskFormDraft["routine"] =
+      kind === "daily" || kind === "weekly" || kind === "monthly" || kind === "interval"
+        ? kind
+        : "none";
+    return {
+      title: row.title,
+      notes: row.body ?? task?.notes ?? "",
+      location: task?.location ?? "",
+      deadline: timestampToDateTimeLocal(task?.deadlineAt ?? null),
+      priority: task?.priority ?? "normal",
+      plannedDay: timestampToCivilDay(task?.plannedOn ?? task?.dueAt ?? null),
+      series: "none",
+      cadence: "daily",
+      routine,
+      every: task?.intervalEvery ?? 2,
+      everyUnit: task?.intervalUnit === "days" ? "days" : "weeks",
+      waiting: Boolean(task?.waiting ?? row.waiting),
+      waitingReason: task?.waitingReason ?? row.waitingReason ?? "",
+      remindAt: routine === "none" ? timestampToDateTimeLocal(task?.remindAt ?? null) : "",
+      remindTime: routine === "none" ? "" : minutesToTimeStr(task?.remindMinutes ?? null),
+    };
+  }
+
+  async function submitTaskEdit(draft: TaskFormDraft) {
+    const row = editingRow;
+    if (!row?.taskId) return;
+    try {
+      triggerFeedback("navigation");
+      await updateTask(taskUpdatePayloadFromForm(String(row.taskId), draft));
+      setForm(null);
+      setEditingRow(null);
+      await loadBoard();
+    } catch (caught) {
+      setError(friendlyError(caught, "Could not update the task"));
+    }
+  }
+
   async function submitMessage(title: string, body: string) {
     try {
       await createAlert(body ? { title, body } : { title });
@@ -1069,6 +1187,22 @@ export function Shell({
       setForm(null);
     } catch (caught) {
       setError(friendlyError(caught, "Could not send the message"));
+    }
+  }
+
+  async function submitMessageEdit(title: string, body: string) {
+    const row = editingRow;
+    if (!row?.alertId) return;
+    try {
+      await updateAlert({ id: row.alertId, title, body });
+      setAlerts((previous) =>
+        previous.map((alert) => (alert.id === row.alertId ? { ...alert, title, body } : alert)),
+      );
+      setForm(null);
+      setEditingRow(null);
+      await loadBoard();
+    } catch (caught) {
+      setError(friendlyError(caught, "Could not update the message"));
     }
   }
 
@@ -1266,8 +1400,30 @@ export function Shell({
     switch (kind) {
       case "task":
         return <TaskForm onSubmit={(draft) => void submitTask(draft)} onCancel={resetPanes} error={error} />;
+      case "editTask":
+        return (
+          <TaskForm
+            editing
+            initialDraft={editingRow ? taskDraftFromRow(editingRow) : emptyTaskDraft()}
+            onSubmit={(draft) => void submitTaskEdit(draft)}
+            onCancel={resetPanes}
+            onDelete={editingRow ? () => setConfirmDelete(editingRow) : undefined}
+            error={error}
+          />
+        );
       case "message":
         return <MessageForm onSubmit={(title, body) => void submitMessage(title, body)} onCancel={resetPanes} error={error} />;
+      case "editMessage":
+        return (
+          <MessageForm
+            editing
+            initialTitle={editingRow?.title ?? ""}
+            initialBody={editingRow?.body ?? ""}
+            onSubmit={(title, body) => void submitMessageEdit(title, body)}
+            onCancel={resetPanes}
+            error={error}
+          />
+        );
       case "group":
         return <AppearanceForm title="New group" label="Name" buttonLabel="Create group" onSubmit={(value, appearance) => void submitGroup(value, appearance)} onCancel={closeFormToGroup} error={error} />;
       case "editGroup":
@@ -1280,6 +1436,9 @@ export function Shell({
           initialColor={selectedGroup?.color}
           onSubmit={(value, appearance) => void submitGroupEdit(value, appearance)}
           onCancel={closeFormToGroup}
+          onDelete={
+            selectedGroup && !selectedGroup.isDefault ? () => openForm("deleteGroup") : undefined
+          }
           error={error}
         />;
       case "deleteGroup":
@@ -1456,17 +1615,20 @@ export function Shell({
         <nav className="flex flex-col gap-1 px-2 pt-3" aria-label="Destinations">
           {DESTINATIONS.map((item) => {
             const Icon = DESTINATION_ICONS[item.id];
+            const count = destinationCounts[item.id] ?? 0;
             return (
               <Button
                 key={item.id}
                 type="button"
                 variant={destination === item.id ? "secondary" : "ghost"}
                 className="justify-start"
+                aria-label={count > 0 ? `${item.label}, ${count} new` : item.label}
                 aria-current={destination === item.id ? "page" : undefined}
                 onClick={() => chooseDestination(item.id)}
               >
                 <Icon aria-hidden="true" />
                 {item.label}
+                {count > 0 ? <Badge variant="secondary" className="ml-auto">{count}</Badge> : null}
               </Button>
             );
           })}
@@ -1478,6 +1640,7 @@ export function Shell({
             profile={profile}
             onManageAccount={onManageAccount}
             accountControl={accountControl}
+            counts={{ tasks: taskCount, messages: messageCount }}
           />
         </div>
       </aside>
@@ -1515,6 +1678,7 @@ export function Shell({
                 profile={profile}
                 onManageAccount={onManageAccount}
                 accountControl={accountControl}
+                counts={{ tasks: taskCount, messages: messageCount }}
                 className="lg:hidden"
               />
               <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -1611,22 +1775,26 @@ export function Shell({
                     <GroupDetail
                       group={selectedGroup}
                       invited={selectedInvites}
+                      me={me}
                       onBack={resetPanes}
                       onInvite={() => openForm("invite")}
                       onCreateGroup={() => openForm("group")}
                       onEdit={() => openForm("editGroup")}
-                      onDelete={() => openForm("deleteGroup")}
                     />
                   ) : selected ? (
                     <RowDetail
                       row={selected}
                       tasks={(board?.tasks ?? []).map((task) => ({ id: String(task.id), title: task.title }))}
                       onBack={resetPanes}
+                      onEdit={
+                        selected.type === "task" || selected.type === "message"
+                          ? () => openEditor(selected)
+                          : undefined
+                      }
                       onAction={() => void rowAction(selected)}
                       onSecondary={
                         selected.type === "invite" ? () => void declineInvite(selected) : undefined
                       }
-                      onDelete={selected.type === "task" ? () => setConfirmDelete(selected) : undefined}
                       onAnswer={(optionId) => void submitAnswer(selected, optionId)}
                       onLog={(amount) => {
                         if (selected.progressionId) void submitLog(selected.progressionId, amount);
@@ -1648,17 +1816,20 @@ export function Shell({
               <div className="destination-panel">
                 {DESTINATIONS.map((item) => {
                   const Icon = DESTINATION_ICONS[item.id];
+                  const count = destinationCounts[item.id] ?? 0;
                   return (
                     <Button
                       key={item.id}
                       type="button"
                       variant="ghost"
                       className="destination-button"
+                      aria-label={count > 0 ? `${item.label}, ${count} new` : item.label}
                       aria-current={destination === item.id ? "page" : undefined}
                       onClick={() => chooseDestination(item.id)}
                     >
                       <span className="destination-icon">
                         <Icon aria-hidden="true" strokeWidth={destination === item.id ? 2.4 : 1.8} />
+                        {count > 0 ? <span className="destination-count">{count}</span> : null}
                       </span>
                       <span className="destination-label">{item.label}</span>
                     </Button>

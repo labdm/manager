@@ -2,9 +2,12 @@ import type { Id } from "@manager/backend/convex/_generated/dataModel";
 
 export type Destination = "tasks" | "messages" | "groups" | "categories" | "resources";
 
+/** Messages land first: the shell opens on the conversation, not the checklist. */
+export const DEFAULT_DESTINATION: Destination = "messages";
+
 export const DESTINATIONS: ReadonlyArray<{ id: Destination; label: string; icon: string }> = [
-  { id: "tasks", label: "Tasks", icon: "list-checks" },
   { id: "messages", label: "Messages", icon: "message-circle" },
+  { id: "tasks", label: "Tasks", icon: "list-checks" },
   { id: "groups", label: "Groups", icon: "users" },
   { id: "categories", label: "Categories", icon: "shapes" },
   { id: "resources", label: "Resources", icon: "package" },
@@ -91,6 +94,7 @@ export interface GroupMemberPreview {
   name?: string;
   email?: string;
   role?: string;
+  isSelf?: boolean;
 }
 
 export interface GroupItem {
@@ -154,7 +158,9 @@ export interface ResourceRecord {
 
 export const FORM_KINDS = [
   "task",
+  "editTask",
   "message",
+  "editMessage",
   "group",
   "editGroup",
   "deleteGroup",
@@ -170,6 +176,10 @@ export type FormKind = (typeof FORM_KINDS)[number];
 
 export interface TaskFormDraft {
   title: string;
+  notes?: string;
+  location?: string;
+  deadline?: string;
+  priority?: string;
   plannedDay: string;
   series: "none" | "replace" | "stack";
   cadence: "daily" | "weekly" | "monthly" | "every 14 days";

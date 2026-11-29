@@ -124,6 +124,7 @@
 }
 
 .destination-icon {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -134,6 +135,21 @@
   background: transparent;
   color: currentColor;
   transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.destination-count {
+  position: absolute;
+  top: -0.15rem;
+  right: -0.35rem;
+  min-width: 1rem;
+  padding: 0 0.2rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
 }
 
 .destination-icon svg {

@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { findCurrentUser, requireUser } from "./users";
-import { groupWire } from "./lib/clientWire";
+import { findCurrentUser, requireUser, viewerFromIdentity } from "./users";
+import { groupWire, memberPreviewsWithViewer } from "./lib/clientWire";
 import {
   createGroup,
   defaultGroupForUser,
@@ -17,15 +17,22 @@ export const list = query({
   args: {},
   handler: async (ctx) => {
     const user = await findCurrentUser(ctx);
-    if (!user) return { groups: [] };
+    if (!user) return { groups: [], me: null };
+    const me = viewerFromIdentity(await ctx.auth.getUserIdentity(), user);
     const rows = await listGroups(ctx.db, user._id);
     const groups = [];
     for (const row of rows) {
       const member = await membershipFor(ctx.db, user._id, row._id);
       const stats = await groupMemberStats(ctx.db, user._id, row._id);
-      groups.push(groupWire(row, member, stats));
+      // A blank stored preview must not hide the signed-in member's identity.
+      groups.push(
+        groupWire(row, member, {
+          ...stats,
+          members: memberPreviewsWithViewer(stats.members, me),
+        }),
+      );
     }
-    return { groups };
+    return { groups, me };
   },
 });
 

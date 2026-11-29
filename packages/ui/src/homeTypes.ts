@@ -19,6 +19,8 @@ export interface BoardTask extends TaskItem {
   progression?: { current: number; target: number; unit?: string } | null;
   resourceDelta?: number | null;
   routineKind?: string | null;
+  intervalEvery?: number | null;
+  intervalUnit?: "days" | "weeks" | string | null;
   waiting?: boolean;
   waitingReason?: string | null;
   groupId?: string | null;

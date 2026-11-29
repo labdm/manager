@@ -1,9 +1,13 @@
+import type { UserIdentity } from "convex/server";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { createDefaultGroup, defaultGroupForUser } from "./lib/groupService";
-import { syncInviteAlerts } from "./lib/inviteService";
+import {
+  normalizedEmailOrUndefined,
+  syncInviteAlerts,
+} from "./lib/inviteService";
 
 /**
  * Clerk user ids (`user_…`) or full tokenIdentifiers from `ADMIN_CLERK_USER_IDS`.
@@ -35,6 +39,44 @@ function shouldBeAdmin(identity: {
   return false;
 }
 
+export type IdentityDetails = {
+  name?: string;
+  email?: string;
+  clerkUserId?: string;
+};
+
+/**
+ * Clerk's Convex template supplies `name` and `email`, but older sessions and
+ * native clients can carry only the OIDC name parts. Accept either shape; the
+ * token itself is the only source, never a mutation argument.
+ */
+export function identityDetails(identity: UserIdentity): IdentityDetails {
+  const nameParts = [identity.givenName, identity.familyName]
+    .map((value) => (typeof value === "string" ? value.trim() : ""))
+    .filter(Boolean);
+  const fullName = [identity.name, nameParts.join(" "), identity.nickname]
+    .map((value) => (typeof value === "string" ? value.trim() : ""))
+    .find(Boolean);
+  return {
+    name: fullName || undefined,
+    email: normalizedEmailOrUndefined(identity.email),
+    clerkUserId: identity.subject,
+  };
+}
+
+/** Wire preview the shells use to recognize the signed-in member of a group. */
+export function viewerFromIdentity(
+  identity: UserIdentity | null,
+  user: Doc<"users">,
+): { id: Doc<"users">["_id"]; name?: string; email?: string } {
+  const details = identity ? identityDetails(identity) : undefined;
+  return {
+    id: user._id,
+    name: details?.name ?? user.name,
+    email: details?.email ?? normalizedEmailOrUndefined(user.email),
+  };
+}
+
 /** Common helper to look up or provision a user by token identifier. */
 export async function upsertUserByTokenIdentifier(
   ctx: MutationCtx,
@@ -51,8 +93,8 @@ export async function upsertUserByTokenIdentifier(
     tokenIdentifier,
   });
 
-  const name = details?.name ?? undefined;
-  const email = details?.email ?? undefined;
+  const name = details?.name?.trim() || undefined;
+  const email = normalizedEmailOrUndefined(details?.email);
 
   if (existing) {
     const patch: Partial<Doc<"users">> = {};
@@ -67,9 +109,11 @@ export async function upsertUserByTokenIdentifier(
     }
     // The default group is created with the user. No lazy group-less path.
     await defaultGroupForUser(ctx.db, existing._id);
-    // Email can arrive after sign-up. Pick up invites sent to that address.
-    if (email && email !== existing.email) {
-      await syncInviteAlerts(ctx.db, existing._id, email);
+    // Email can arrive after sign-up. Sync on every ensure: it is idempotent
+    // and repairs pending invites sent while the row was still blank.
+    const knownEmail = email ?? normalizedEmailOrUndefined(existing.email);
+    if (knownEmail) {
+      await syncInviteAlerts(ctx.db, existing._id, knownEmail);
     }
     return {
       ...existing,
@@ -129,11 +173,11 @@ async function upsertFromIdentity(
     return null;
   }
 
-  return await upsertUserByTokenIdentifier(ctx, identity.tokenIdentifier, {
-    name: identity.name ?? undefined,
-    email: identity.email ?? undefined,
-    clerkUserId: identity.subject ?? undefined,
-  });
+  return await upsertUserByTokenIdentifier(
+    ctx,
+    identity.tokenIdentifier,
+    identityDetails(identity),
+  );
 }
 
 /** First authenticated call upserts the users row. */
@@ -151,7 +195,15 @@ export const me = query({
     if (!identity) {
       return null;
     }
-    return await findUserByTokenIdentifier(ctx, identity.tokenIdentifier);
+    const user = await findUserByTokenIdentifier(ctx, identity.tokenIdentifier);
+    if (!user) return null;
+    // The token is authoritative and refreshes; the stored row may be older.
+    const details = identityDetails(identity);
+    return {
+      ...user,
+      name: details.name ?? user.name,
+      email: details.email ?? user.email,
+    };
   },
 });
 

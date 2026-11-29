@@ -43,21 +43,24 @@ import {
   listResourcesRef,
   listRoutingsRef,
   logProgressionRef,
+  meRef,
   readAlertRef,
   removeTaskRef,
   setActivityRef,
   toggleTaskRef,
+  updateAlertRef,
+  updateTaskRef,
 } from "../src/homeApi";
 import type { BoardSlice } from "../src/homeTypes";
 import { Shell } from "../src/Shell";
 
 const taskId = "task-1" as Id<"tasks">;
 
-const DESTINATIONS = ["Tasks", "Messages", "Groups", "Categories", "Resources"] as const;
+const DESTINATIONS = ["Messages", "Tasks", "Groups", "Categories", "Resources"] as const;
 
 const CREATE_LABEL: Record<(typeof DESTINATIONS)[number], string> = {
-  Tasks: "Create task",
   Messages: "Compose message",
+  Tasks: "Create task",
   Groups: "Create group",
   Categories: "Create category",
   Resources: "Create resource",
@@ -96,8 +99,22 @@ const board: BoardSlice = {
     },
   ],
   alerts: [
-    { id: "alert-9", title: "Landlord wrote", origin: "member", seenAt: null },
-    { id: "alert-self", title: "Note to self", origin: "self", seenAt: 1 },
+    {
+      id: "alert-9",
+      title: "Landlord wrote",
+      origin: "member",
+      seenAt: null,
+      groupId: "g1",
+      source: "member",
+    },
+    {
+      id: "alert-self",
+      title: "Note to self",
+      origin: "self",
+      seenAt: 1,
+      groupId: "g2",
+      source: "self",
+    },
   ],
   questions: [
     {
@@ -111,6 +128,8 @@ const board: BoardSlice = {
       ],
     },
   ],
+  unseen: { tasks: 3, daily: 0, weekly: 0, monthly: 0, events: 0 },
+  defaultGroupId: "g1",
   achievements: {
     completedTasks: 4,
     missedTasks: 1,
@@ -130,12 +149,12 @@ function mutation(ref: unknown) {
 
 function destinationButton(name: string) {
   const navigation = screen.getByRole("navigation", { name: "Destinations" });
-  return within(navigation).getByRole("button", { name });
+  return within(navigation).getByRole("button", { name: new RegExp(`^${name}(, \\d+ new)?$`) });
 }
 
 function primaryButton(name: string) {
   const navigation = screen.getByRole("navigation", { name: "Primary" });
-  return within(navigation).getByRole("button", { name });
+  return within(navigation).getByRole("button", { name: new RegExp(`^${name}(, \\d+ new)?$`) });
 }
 
 async function openMenu(user: ReturnType<typeof userEvent.setup>, label: string) {
@@ -144,14 +163,21 @@ async function openMenu(user: ReturnType<typeof userEvent.setup>, label: string)
   await user.click(within(drawer).getByRole("button", { name: label }));
 }
 
+function renderShell(view?: string) {
+  window.history.replaceState({}, "", view ? `/?view=${view}` : "/");
+  return render(<Shell />);
+}
+
 beforeEach(() => {
   state.mutations.clear();
   state.queries.clear();
   state.mutations.set(boardSliceRef, vi.fn(async () => board));
   state.mutations.set(createTaskRef, vi.fn(async () => ({ id: "created-task" })));
+  state.mutations.set(updateTaskRef, vi.fn(async () => ({})));
   state.mutations.set(toggleTaskRef, vi.fn(async () => ({})));
   state.mutations.set(removeTaskRef, vi.fn(async () => ({})));
   state.mutations.set(readAlertRef, vi.fn(async () => ({})));
+  state.mutations.set(updateAlertRef, vi.fn(async () => ({})));
   state.mutations.set(acceptInviteRef, vi.fn(async () => ({})));
   state.mutations.set(declineInviteRef, vi.fn(async () => ({})));
   state.mutations.set(answerQuestionRef, vi.fn(async () => ({})));
@@ -165,6 +191,12 @@ beforeEach(() => {
   state.mutations.set(createRoutingRef, vi.fn(async () => ({ id: "route-2" })));
   state.mutations.set(setActivityRef, vi.fn(async () => ({})));
   state.queries.set(listAlertsRef, []);
+  state.queries.set(meRef, {
+    _id: "u1",
+    name: "Ada Lovelace",
+    email: "ada@example.com",
+    resetMinute: 0,
+  });
   state.queries.set(listGroupsRef, {
     groups: [
       { id: "g1", name: "Personal", isDefault: true, role: "owner", canInvite: true },
@@ -174,9 +206,10 @@ beforeEach(() => {
         role: "owner",
         canInvite: true,
         memberCount: 2,
-        members: [{ id: "u1", name: "Ada Lovelace", role: "owner" }],
+        members: [{ id: "u1", role: "owner" }],
       },
     ],
+    me: { id: "u1", name: "Ada Lovelace", email: "ada@example.com" },
   });
   state.queries.set(listInvitesRef, {
     invites: [{ id: "inv1", groupId: "g-other", email: "sam@example.com", status: "pending", origin: "member" }],
@@ -188,12 +221,40 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  window.history.replaceState({}, "", "/");
+});
 
 describe("shell navigation", () => {
+  it("opens Messages first, keeps messages out of Tasks, and hides the personal-group icon", async () => {
+    renderShell();
+    const personal = await screen.findByLabelText("Open Landlord wrote");
+    const shared = await screen.findByLabelText("Open Note to self");
+    expect(within(personal).queryByText("Group")).toBeNull();
+    expect(within(shared).getByText("Group")).toBeTruthy();
+
+    await userEvent.click(destinationButton("Tasks"));
+    const tasks = screen.getByRole("region", { name: "Tasks" });
+    expect(within(tasks).queryByText("Landlord wrote")).toBeNull();
+    expect(within(tasks).queryByText("Note to self")).toBeNull();
+    expect(within(tasks).getByText("Water the plants")).toBeTruthy();
+  });
+
+  it("shows new-message and new-task counters in the main menu", async () => {
+    const user = userEvent.setup();
+    renderShell("tasks");
+    await screen.findByRole("region", { name: "Tasks" });
+
+    await user.click(screen.getAllByRole("button", { name: "Menu" })[0]);
+    const drawer = await screen.findByRole("dialog", { name: "Menu" });
+    expect(within(drawer).getByRole("button", { name: "Messages, 1 new" })).toBeTruthy();
+    expect(within(drawer).getByRole("button", { name: "Tasks, 3 new" })).toBeTruthy();
+  });
+
   it("opens every destination from the sidebar and the phone bar", async () => {
     const user = userEvent.setup();
-    render(<Shell />);
+    renderShell("tasks");
     expect(await screen.findByRole("region", { name: "Tasks" })).toBeTruthy();
     expect(screen.queryByRole("tab", { name: "Menu" })).toBeNull();
 
@@ -212,7 +273,7 @@ describe("shell navigation", () => {
 
   it("opens every menu page", async () => {
     const user = userEvent.setup();
-    render(<Shell />);
+    renderShell("tasks");
     await screen.findByRole("region", { name: "Tasks" });
 
     for (const label of MENU) {
@@ -240,7 +301,7 @@ describe("shell navigation", () => {
 
   it("keeps Contacts scoped to Groups and removes the Manage Groups tab", async () => {
     const user = userEvent.setup();
-    render(<Shell />);
+    renderShell("tasks");
     await screen.findByRole("region", { name: "Tasks" });
 
     await openMenu(user, "Manage");
@@ -255,7 +316,7 @@ describe("shell navigation", () => {
 
   it("reloads every Tasks chip and clears the open row", async () => {
     const user = userEvent.setup();
-    render(<Shell />);
+    renderShell("tasks");
     await user.click(await screen.findByLabelText("Open Water the plants"));
     expect(within(screen.getByLabelText("Detail")).getByText("Water the plants")).toBeTruthy();
     await user.click(screen.getByRole("tab", { name: /^Daily/ }));
@@ -268,7 +329,7 @@ describe("shell navigation", () => {
       ["Monthly", "monthly"],
       ["Events", "events"],
     ] as const;
-    expect(screen.getByRole("tab", { name: /^Quests/ }).textContent).toContain("3");
+    expect(screen.getByRole("tab", { name: /^Quests/ }).textContent).toContain("2");
     for (const [label, tab] of chips) {
       await user.click(screen.getByRole("tab", { name: new RegExp(`^${label}`) }));
       expect(screen.getByText("Select an item.")).toBeTruthy();
@@ -278,7 +339,7 @@ describe("shell navigation", () => {
 
   it("switches the group and can return to all groups", async () => {
     const user = userEvent.setup();
-    render(<Shell />);
+    renderShell("tasks");
     await screen.findByRole("region", { name: "Tasks" });
     expect(screen.getByRole("button", { name: "Group switcher" }).textContent).toContain("Groups");
 
@@ -298,29 +359,12 @@ describe("shell navigation", () => {
     });
     expect(screen.getByRole("button", { name: "Group switcher" }).textContent).toContain("Groups");
   });
-
-  it("clears the selection when the destination changes and keeps read messages on Messages", async () => {
-    const user = userEvent.setup();
-    render(<Shell />);
-    expect(await screen.findByText("Landlord wrote")).toBeTruthy();
-    expect(screen.queryByText("Note to self")).toBeNull();
-    expect(screen.getByText("Fix the window")).toBeTruthy();
-    expect(screen.getByText("Finish the book")).toBeTruthy();
-    expect(screen.getByText("Buy glass?")).toBeTruthy();
-
-    await user.click(screen.getByLabelText("Open Water the plants"));
-    await user.click(destinationButton("Messages"));
-    expect(screen.getByRole("region", { name: "Messages" })).toBeTruthy();
-    expect(screen.getByText("Select an item.")).toBeTruthy();
-    expect(screen.getByText("Note to self")).toBeTruthy();
-    expect(screen.getByText("Landlord wrote")).toBeTruthy();
-  });
 });
 
 describe("shell item actions", () => {
   it("creates a task", async () => {
     const user = userEvent.setup();
-    render(<Shell />);
+    renderShell("tasks");
     await screen.findByRole("region", { name: "Tasks" });
     await user.click(screen.getByRole("button", { name: "Create task" }));
     const form = screen.getByLabelText("New task");
@@ -331,14 +375,64 @@ describe("shell item actions", () => {
     );
   });
 
+  it("edits a task from the detail pane and keeps delete on the edit screen", async () => {
+    const user = userEvent.setup();
+    renderShell("tasks");
+    await user.click(await screen.findByLabelText("Open Water the plants"));
+    const detail = screen.getByLabelText("Row detail");
+    expect(within(detail).queryByText("task")).toBeNull();
+    expect(within(detail).queryByRole("button", { name: "Delete task" })).toBeNull();
+    expect(within(detail).getByRole("button", { name: "Back" }).parentElement).toBe(
+      within(detail).getByRole("button", { name: "Edit" }).parentElement,
+    );
+
+    await user.click(within(detail).getByRole("button", { name: "Edit" }));
+    const form = screen.getByLabelText("Edit task");
+    await user.clear(within(form).getByLabelText("Title"));
+    await user.type(within(form).getByLabelText("Title"), "Water the herbs");
+    await user.click(within(form).getByRole("button", { name: "Save task" }));
+    await waitFor(() =>
+      expect(mutation(updateTaskRef)).toHaveBeenCalledWith(
+        expect.objectContaining({ id: String(taskId), title: "Water the herbs" }),
+      )
+    );
+
+    await user.click(await screen.findByLabelText("Open Water the plants"));
+    await user.click(within(screen.getByLabelText("Row detail")).getByRole("button", { name: "Edit" }));
+    await user.click(within(screen.getByLabelText("Edit task")).getByRole("button", { name: "Delete task" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(mutation(removeTaskRef)).toHaveBeenCalledWith({ id: String(taskId) }));
+  });
+
+  it("opens a message to mark it read, then edits it without a redundant read action", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    await user.click(await screen.findByLabelText("Open Landlord wrote"));
+    await waitFor(() => expect(mutation(readAlertRef)).toHaveBeenCalledWith({ id: "alert-9" }));
+
+    const detail = screen.getByLabelText("Row detail");
+    expect(within(detail).queryByText("message")).toBeNull();
+    expect(within(detail).queryByRole("button", { name: "Mark as read" })).toBeNull();
+    await user.click(within(detail).getByRole("button", { name: "Edit" }));
+    const form = screen.getByLabelText("Edit message");
+    await user.clear(within(form).getByLabelText("Title"));
+    await user.type(within(form).getByLabelText("Title"), "Landlord replied");
+    await user.click(within(form).getByRole("button", { name: "Save message" }));
+    await waitFor(() =>
+      expect(mutation(updateAlertRef)).toHaveBeenCalledWith({
+        id: "alert-9",
+        title: "Landlord replied",
+        body: "",
+      })
+    );
+  });
+
   it("creates a quest and adds a step from an existing task", async () => {
     const user = userEvent.setup();
-    render(<Shell />);
+    renderShell("tasks");
     await screen.findByText("Fix the window");
 
-    await user.click(screen.getAllByRole("button", { name: "Menu" })[0]);
-    const drawer = await screen.findByRole("dialog", { name: "Menu" });
-    await user.click(within(drawer).getByRole("button", { name: "Manage" }));
+    await openMenu(user, "Manage");
     await user.click(screen.getByRole("tab", { name: "Tracks" }));
     await user.click(screen.getByRole("button", { name: "Create quest" }));
     const form = screen.getByLabelText("New quest");
@@ -359,12 +453,10 @@ describe("shell item actions", () => {
 
   it("creates a progression and logs an amount from the row and the detail", async () => {
     const user = userEvent.setup();
-    render(<Shell />);
+    renderShell("tasks");
     await screen.findByText("Finish the book");
 
-    await user.click(screen.getAllByRole("button", { name: "Menu" })[0]);
-    const manage = await screen.findByRole("dialog", { name: "Menu" });
-    await user.click(within(manage).getByRole("button", { name: "Manage" }));
+    await openMenu(user, "Manage");
     await user.click(screen.getByRole("tab", { name: "Tracks" }));
     await user.click(screen.getByRole("button", { name: "Create progression" }));
     const form = screen.getByLabelText("New progression");
@@ -393,16 +485,11 @@ describe("shell item actions", () => {
     expect(screen.queryByText(/opens with its own flow/)).toBeNull();
   });
 
-  it("marks a task done and deletes it after confirmation", async () => {
+  it("marks a task done", async () => {
     const user = userEvent.setup();
-    render(<Shell />);
+    renderShell("tasks");
     await user.click(await screen.findByRole("button", { name: "Done" }));
     await waitFor(() => expect(mutation(toggleTaskRef)).toHaveBeenCalledWith({ id: String(taskId) }));
-
-    await user.click(screen.getByLabelText("Open Water the plants"));
-    await user.click(within(screen.getByLabelText("Row detail")).getByRole("button", { name: "Delete task" }));
-    await user.click(screen.getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(mutation(removeTaskRef)).toHaveBeenCalledWith({ id: String(taskId) }));
   });
 
   it("shows the mutation error when marking a task done fails", async () => {
@@ -410,7 +497,7 @@ describe("shell item actions", () => {
       throw new Error("toggle failed");
     }));
     const user = userEvent.setup();
-    render(<Shell />);
+    renderShell("tasks");
     await user.click(await screen.findByRole("button", { name: "Done" }));
     expect((await screen.findByRole("alert")).textContent).toContain("toggle failed");
   });
@@ -422,19 +509,16 @@ describe("shell item actions", () => {
         { id: "incoming", groupId: "g-other", email: "sam@example.com", status: "pending", origin: "member" },
       ],
     });
-    render(<Shell />);
+    renderShell("tasks");
     await screen.findByText("Invite sam@example.com");
     expect(screen.queryByText("Invite sam2@example.com")).toBeNull();
     expect(screen.getAllByRole("button", { name: "Accept" })).toHaveLength(1);
   });
 
-  it("marks a message read, accepts an invite, and declines an invite", async () => {
+  it("accepts and declines an invite", async () => {
     const user = userEvent.setup();
-    render(<Shell />);
-    await screen.findByText("Landlord wrote");
-
-    await user.click(screen.getByRole("button", { name: "Mark as read" }));
-    await waitFor(() => expect(mutation(readAlertRef)).toHaveBeenCalledWith({ id: "alert-9" }));
+    renderShell("tasks");
+    await screen.findByText("Invite sam@example.com");
 
     await user.click(screen.getByRole("button", { name: "Accept" }));
     await waitFor(() => expect(mutation(acceptInviteRef)).toHaveBeenCalledWith({ inviteId: "inv1" }));
@@ -445,7 +529,7 @@ describe("shell item actions", () => {
 
   it("answers a question by choosing an option", async () => {
     const user = userEvent.setup();
-    render(<Shell />);
+    renderShell("tasks");
     await user.click(await screen.findByRole("button", { name: "Answer" }));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(mutation(answerQuestionRef)).not.toHaveBeenCalled();
@@ -457,9 +541,9 @@ describe("shell item actions", () => {
     );
   });
 
-  it("creates a category, a resource, and an invite", async () => {
+  it("creates a category, a resource, and an invite; identifies the current group member", async () => {
     const user = userEvent.setup();
-    render(<Shell />);
+    renderShell("tasks");
     await screen.findByRole("region", { name: "Tasks" });
 
     await user.click(destinationButton("Categories"));
@@ -486,8 +570,13 @@ describe("shell item actions", () => {
     expect(await screen.findByText("Personal")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Send invite" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Open Household" }));
+    const group = screen.getByLabelText("Group detail");
+    expect(within(group).getByText("Ada Lovelace")).toBeTruthy();
+    expect(within(group).getByText("You")).toBeTruthy();
+    expect(within(group).getByText("ada@example.com")).toBeTruthy();
+    expect(within(group).queryByRole("button", { name: "Delete group" })).toBeNull();
     await user.click(
-      within(screen.getByLabelText("Group detail")).getByRole("button", { name: "Invite people" })
+      within(group).getByRole("button", { name: "Invite people" })
     );
     const invite = screen.getByLabelText("Invite to group");
     await user.type(within(invite).getByLabelText("Email"), "sam2@example.com");
@@ -499,7 +588,7 @@ describe("shell item actions", () => {
 
   it("saves the Tasks activity setting and creates a routing", async () => {
     const user = userEvent.setup();
-    render(<Shell />);
+    renderShell("tasks");
     await screen.findByRole("region", { name: "Tasks" });
 
     await openMenu(user, "Settings");

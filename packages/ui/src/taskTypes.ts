@@ -63,6 +63,7 @@ export interface TaskCreatePayload {
 
 /** Convex update args are optional, not nullable; cleared dates are omitted. */
 export interface TaskUpdatePayload {
+  [key: string]: unknown;
   id: Id<"tasks">;
   title?: string;
   notes?: string;
@@ -75,4 +76,10 @@ export interface TaskUpdatePayload {
   priority?: string;
   priorityRank?: number;
   overduePolicy?: OverduePolicy;
+  waiting?: boolean;
+  waitingReason?: string;
+  remindMinutes?: number;
+  routineKind?: "none" | "daily" | "weekly" | "monthly" | "interval";
+  intervalEvery?: number;
+  intervalUnit?: "days" | "weeks";
 }

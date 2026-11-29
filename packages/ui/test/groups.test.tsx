@@ -228,7 +228,11 @@ describe("Groups screen", () => {
     await openGroups(user);
     await user.click(screen.getByRole("button", { name: "Open Household" }));
 
-    await user.click(within(screen.getByLabelText("Group detail")).getByRole("button", { name: "Edit group" }));
+    const detail = screen.getByLabelText("Group detail");
+    expect(within(detail).getByRole("button", { name: "Back" }).parentElement).toBe(
+      within(detail).getByRole("button", { name: "Edit" }).parentElement,
+    );
+    await user.click(within(detail).getByRole("button", { name: "Edit" }));
     const form = screen.getByLabelText("Edit group");
     const name = within(form).getByLabelText("Name") as HTMLInputElement;
     expect(name.value).toBe("Household");
@@ -252,7 +256,10 @@ describe("Groups screen", () => {
     await openGroups(user);
     await user.click(screen.getByRole("button", { name: "Open Household" }));
 
-    await user.click(within(screen.getByLabelText("Group detail")).getByRole("button", { name: "Delete group" }));
+    const detail = screen.getByLabelText("Group detail");
+    expect(within(detail).queryByRole("button", { name: "Delete group" })).toBeNull();
+    await user.click(within(detail).getByRole("button", { name: "Edit" }));
+    await user.click(within(screen.getByLabelText("Edit group")).getByRole("button", { name: "Delete group" }));
     const form = screen.getByLabelText("Delete group");
     const confirmation = within(form).getByLabelText("Type DELETE to confirm");
     const button = within(form).getByRole("button", { name: "Delete group" }) as HTMLButtonElement;

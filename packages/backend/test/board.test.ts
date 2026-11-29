@@ -253,6 +253,8 @@ describe("Home shell", () => {
         body: "Gate B",
         kind: "note",
         authorOrigin: "agent",
+        source: "agent",
+        groupId: expect.any(String),
         seenAt: undefined,
       },
     ]);

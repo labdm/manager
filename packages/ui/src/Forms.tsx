@@ -47,16 +47,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function TaskForm({
-  onSubmit,
-  onCancel,
-  error,
-}: {
-  onSubmit: (draft: TaskFormDraft) => Promise<void> | void;
-  onCancel: () => void;
-  error?: string | null;
-}) {
-  const [draft, setDraft] = useState<TaskFormDraft>({
+export function emptyTaskDraft(): TaskFormDraft {
+  return {
     title: "",
     plannedDay: "",
     series: "none",
@@ -68,7 +60,25 @@ export function TaskForm({
     waitingReason: "",
     remindAt: "",
     remindTime: "",
-  });
+  };
+}
+
+export function TaskForm({
+  onSubmit,
+  onCancel,
+  error,
+  initialDraft,
+  editing = false,
+  onDelete,
+}: {
+  onSubmit: (draft: TaskFormDraft) => Promise<void> | void;
+  onCancel: () => void;
+  error?: string | null;
+  initialDraft?: TaskFormDraft;
+  editing?: boolean;
+  onDelete?: () => void;
+}) {
+  const [draft, setDraft] = useState<TaskFormDraft>(initialDraft ?? emptyTaskDraft());
   const [pending, setPending] = useState(false);
 
   async function submit(event: FormEvent) {
@@ -83,13 +93,20 @@ export function TaskForm({
   }
 
   return (
-    <FormFrame title="New task" onCancel={onCancel} error={error}>
+    <FormFrame title={editing ? "Edit task" : "New task"} onCancel={onCancel} error={error}>
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
         <Field label="Title">
           <Input
             value={draft.title}
             onChange={(event) => setDraft({ ...draft, title: event.target.value })}
             placeholder="What needs doing?"
+          />
+        </Field>
+        <Field label="Notes">
+          <Input
+            value={draft.notes ?? ""}
+            onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
+            placeholder="Optional detail"
           />
         </Field>
         <Field label="Planned day">
@@ -176,9 +193,16 @@ export function TaskForm({
             />
           </Field>
         )}
-        <Button type="submit" disabled={pending}>
-          Create task
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={pending}>
+            {editing ? "Save task" : "Create task"}
+          </Button>
+          {onDelete ? (
+            <Button type="button" variant="destructive" onClick={onDelete}>
+              Delete task
+            </Button>
+          ) : null}
+        </div>
       </form>
     </FormFrame>
   );
@@ -188,16 +212,22 @@ export function MessageForm({
   onSubmit,
   onCancel,
   error,
+  initialTitle = "",
+  initialBody = "",
+  editing = false,
 }: {
   onSubmit: (title: string, body: string) => Promise<void> | void;
   onCancel: () => void;
   error?: string | null;
+  initialTitle?: string;
+  initialBody?: string;
+  editing?: boolean;
 }) {
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
+  const [title, setTitle] = useState(initialTitle);
+  const [body, setBody] = useState(initialBody);
 
   return (
-    <FormFrame title="New message" onCancel={onCancel} error={error}>
+    <FormFrame title={editing ? "Edit message" : "New message"} onCancel={onCancel} error={error}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -211,7 +241,7 @@ export function MessageForm({
         <Field label="Body">
           <Input value={body} onChange={(event) => setBody(event.target.value)} />
         </Field>
-        <Button type="submit">Send message</Button>
+        <Button type="submit">{editing ? "Save message" : "Send message"}</Button>
       </form>
     </FormFrame>
   );
@@ -344,6 +374,7 @@ export function AppearanceForm({
   initialValue = "",
   initialIcon,
   initialColor,
+  onDelete,
 }: {
   title: string;
   label: string;
@@ -354,6 +385,7 @@ export function AppearanceForm({
   initialValue?: string;
   initialIcon?: string | null;
   initialColor?: string | null;
+  onDelete?: () => void;
 }) {
   const [value, setValue] = useState(initialValue);
   const [icon, setIcon] = useState<string | undefined>(initialIcon ?? undefined);
@@ -379,7 +411,14 @@ export function AppearanceForm({
           setIcon(next.icon);
           setColor(next.color);
         }} />
-        <Button type="submit">{buttonLabel}</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit">{buttonLabel}</Button>
+          {onDelete ? (
+            <Button type="button" variant="destructive" onClick={onDelete}>
+              Delete group
+            </Button>
+          ) : null}
+        </div>
       </form>
     </FormFrame>
   );
