@@ -4,7 +4,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const outDir = join(dirname(fileURLToPath(import.meta.url)), "../public/icons");
+const webDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+const outDir = join(webDir, "public/icons");
+const splashDir = join(webDir, "public/splash");
 
 function crc32(buffer) {
   let c = ~0;
@@ -24,13 +26,13 @@ function chunk(type, data) {
   return Buffer.concat([length, typeBuf, data, crc]);
 }
 
-function png(size, paint) {
-  const raw = Buffer.alloc((size * 4 + 1) * size);
-  for (let y = 0; y < size; y += 1) {
-    const row = y * (size * 4 + 1);
+function png(width, height, paint) {
+  const raw = Buffer.alloc((width * 4 + 1) * height);
+  for (let y = 0; y < height; y += 1) {
+    const row = y * (width * 4 + 1);
     raw[row] = 0;
-    for (let x = 0; x < size; x += 1) {
-      const [r, g, b, a] = paint(x, y, size);
+    for (let x = 0; x < width; x += 1) {
+      const [r, g, b, a] = paint(x, y, width, height);
       const index = row + 1 + x * 4;
       raw[index] = r;
       raw[index + 1] = g;
@@ -39,8 +41,8 @@ function png(size, paint) {
     }
   }
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8;
   ihdr[9] = 6;
   const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -70,8 +72,44 @@ function icon(x, y, size, maskable) {
   return blue;
 }
 
+function splash(x, y, width, height, dark = false) {
+  const mark = Math.min(width * 0.22, height * 0.12);
+  const cx = (x - width / 2) / mark;
+  const cy = (y - height * 0.46) / mark;
+  const onStem = Math.abs(cx + 0.15) < 0.035 && cy > -0.05 && cy < 0.55;
+  const onArm = Math.abs(cy - cx * 0.9 + 0.05) < 0.04 && cx > -0.05 && cx < 0.55 && cy < 0.2;
+  if (onStem || onArm) return dark ? [252, 251, 248, 255] : [251, 250, 247, 255];
+  return dark ? [42, 40, 51, 255] : [252, 251, 248, 255];
+}
+
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "icon-192.png"), png(192, (x, y, size) => icon(x, y, size, false)));
-writeFileSync(join(outDir, "icon-512.png"), png(512, (x, y, size) => icon(x, y, size, false)));
-writeFileSync(join(outDir, "icon-maskable-512.png"), png(512, (x, y, size) => icon(x, y, size, true)));
-writeFileSync(join(outDir, "apple-touch-icon.png"), png(180, (x, y, size) => icon(x, y, size, false)));
+writeFileSync(join(outDir, "icon-192.png"), png(192, 192, (x, y, size) => icon(x, y, size, false)));
+writeFileSync(join(outDir, "icon-512.png"), png(512, 512, (x, y, size) => icon(x, y, size, false)));
+writeFileSync(join(outDir, "icon-maskable-512.png"), png(512, 512, (x, y, size) => icon(x, y, size, true)));
+writeFileSync(join(outDir, "apple-touch-icon.png"), png(180, 180, (x, y, size) => icon(x, y, size, false)));
+
+mkdirSync(splashDir, { recursive: true });
+const launchSizes = [
+  [1284, 2778],
+  [1179, 2556],
+  [1290, 2796],
+  [1320, 2868],
+  [1170, 2532],
+  [1125, 2436],
+  [1242, 2688],
+  [828, 1792],
+  [750, 1624],
+  [2048, 2732],
+  [1668, 2388],
+  [1536, 2048],
+];
+for (const [width, height] of launchSizes) {
+  writeFileSync(
+    join(splashDir, `splash-${width}x${height}.png`),
+    png(width, height, (x, y, w, h) => splash(x, y, w, h)),
+  );
+  writeFileSync(
+    join(splashDir, `splash-dark-${width}x${height}.png`),
+    png(width, height, (x, y, w, h) => splash(x, y, w, h, true)),
+  );
+}

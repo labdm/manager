@@ -42,6 +42,10 @@ required = [
     "users.js:ensure",
     "users.js:me",
     "downloads.js:list",
+    "push.js:status",
+    "push.js:subscribe",
+    "push.js:unsubscribe",
+    "push.js:sendTest",
 ]
 missing = [name for name in required if name not in identifiers]
 if missing:

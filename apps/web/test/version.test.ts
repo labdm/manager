@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -22,9 +22,11 @@ describe("build version", () => {
   it("stamps sw.js and writes version.json for the update check", () => {
     const dir = mkdtempSync(join(tmpdir(), "manager-version-"));
     try {
+      mkdirSync(join(dir, "assets"));
+      writeFileSync(join(dir, "assets", "index-abc.js"), "export {}");
       writeFileSync(
         join(dir, "sw.js"),
-        'const BUILD = "__MANAGER_VERSION__";\nconst SHA = "__MANAGER_SHA__";\nconst CACHE = `manager-shell-${BUILD}-${SHA}`;\n',
+        'const BUILD = "__MANAGER_VERSION__";\nconst SHA = "__MANAGER_SHA__";\nconst ASSETS = "__MANAGER_ASSET_LIST__";\n',
       );
       stampRuntimeFiles(dir, {
         version: "0.1.10",
@@ -35,7 +37,9 @@ describe("build version", () => {
       const sw = readFileSync(join(dir, "sw.js"), "utf8");
       expect(sw).toContain('const BUILD = "0.1.10";');
       expect(sw).toContain('const SHA = "abcdef0";');
+      expect(sw).toContain('const ASSETS = ["/assets/index-abc.js"];');
       expect(sw).not.toContain("__MANAGER_VERSION__");
+      expect(sw).not.toContain("__MANAGER_ASSET_LIST__");
 
       const version = JSON.parse(readFileSync(join(dir, "version.json"), "utf8"));
       expect(version.version).toBe("0.1.10");

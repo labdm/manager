@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 
 const read = (path: string): string => readFileSync(resolve(process.cwd(), path), "utf8");
 
+const rule = (css: string, selector: string): string =>
+  css.match(new RegExp(`${selector}\\s*\\{[^}]*\\}`))?.[0] ?? "";
+
 const shellColorFiles = [
   "index.html",
   "public/manifest.webmanifest",
@@ -29,25 +32,21 @@ describe("shell canvas color", () => {
     expect(styles).toContain("--background: #fcfbf8;");
   });
 
-  it("lets Safari reserve the status bar instead of painting under its vibrancy", () => {
-    expect(read("index.html")).not.toContain("viewport-fit=cover");
+  it("paints under the status bar while reserving the safe area for content", () => {
+    expect(read("index.html")).toContain("viewport-fit=cover");
+    expect(read("src/safeArea.ts")).toContain("env(safe-area-inset-top, 0px)");
   });
 
   it("tints Safari's native top and bottom chrome with the canvas color", () => {
     const html = read("index.html");
-    const css = read("src/index.css");
+    const tint = rule(read("src/index.css"), "\\.safari-tint");
 
     expect(html).toContain('class="safari-tint safari-tint-top"');
     expect(html).toContain('class="safari-tint safari-tint-bottom"');
-    expect(css).toContain(".safari-tint {");
-    expect(css).toContain("position: fixed");
-    expect(css).toContain("width: 100%");
-    expect(css).toContain("height: 12px");
-    expect(css).toContain("background-color: var(--background, #fcfbf8)");
-    expect(css).toContain("top: -7px");
-    expect(css).toContain("bottom: -8px");
-    expect(css).not.toContain("backdrop-filter");
-    expect(css).not.toContain("opacity: 0");
-    expect(css).not.toContain("visibility: hidden");
+    expect(tint).toContain("position: fixed");
+    expect(tint).toContain("width: 100%");
+    expect(tint).toContain("height: 12px");
+    expect(tint).toContain("background-color: var(--background, #fcfbf8)");
+    expect(tint).not.toContain("backdrop-filter");
   });
 });

@@ -1,21 +1,32 @@
-import { useEffect, useState } from "react";
-import { useMutation } from "convex/react";
-import { ArrowLeft } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useConvex } from "convex/react";
+import type { FunctionReference } from "convex/server";
+import { ArrowLeft, Bell, BellOff } from "lucide-react";
 import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
 import { ActivityControl } from "./Forms";
+import { BadgeSettings } from "./BadgeSettings";
+import type { BadgeCounts, BadgePolicy } from "./appBadge";
 import { HapticsSettings } from "./HapticsSettings";
 import { Input } from "./components/ui/input";
 import { ManagePage } from "./ManagePage";
 import { achievementCounts } from "./shellFacts";
 import { hapticsSupported, playCompleteSound, readSoundMuted, writeSoundMuted } from "./feedback";
 import {
-  pushCapability,
+  localPushEndpoint,
   subscribeToPush,
+  unsubscribeFromPush,
+  usePushCapability,
   watchPushTimings,
   type PushTimingReport,
 } from "./pushClient";
-import { savePushSubscriptionRef, sendTestPushRef } from "./homeApi";
+import {
+  pushStatusRef,
+  removePushSubscriptionRef,
+  savePushSubscriptionRef,
+  sendTestPushRef,
+} from "./homeApi";
+import { useOnlineMutation } from "./offline";
 import { minutesToTimeStr, timeStrToMinutes } from "./taskFacts";
 import { ThemeSettings } from "./ThemeSettings";
 import type { ResolvedTheme, ThemePreference } from "./theme";
@@ -44,6 +55,9 @@ export interface MenuPageViewProps {
   themePreference: ThemePreference;
   themeResolved: ResolvedTheme;
   onThemeChange: (value: ThemePreference) => void;
+  badgeCounts?: BadgeCounts;
+  badgePolicy?: BadgePolicy;
+  onBadgePolicyChange?: (value: BadgePolicy) => void;
   resetMinute: number;
   routings: RoutingItem[];
   events: ReadonlyArray<{ id: string; title: string; kind?: string }>;
@@ -72,51 +86,124 @@ const TITLES: Record<MenuPage, string> = {
 };
 
 function Notifications({ vapidPublicKey }: { vapidPublicKey?: string }) {
-  const save = useMutation(savePushSubscriptionRef);
-  const sendTest = useMutation(sendTestPushRef);
+  const convex = useConvex() as {
+    query?: (ref: FunctionReference<"query">, args: Record<string, never>) => Promise<unknown>;
+  };
+  const save = useOnlineMutation(savePushSubscriptionRef);
+  const sendTest = useOnlineMutation(sendTestPushRef);
+  const remove = useOnlineMutation(removePushSubscriptionRef);
   const [message, setMessage] = useState<string | null>(null);
   const [timing, setTiming] = useState<PushTimingReport | null>(null);
-  const capability = pushCapability();
-  useEffect(() => watchPushTimings(setTiming), []);
-  const canEnable = Boolean(vapidPublicKey) && capability.supported && !capability.permissionDenied;
+  const [server, setServer] = useState<{ subscribed: boolean; endpoints: string[] } | null>(null);
+  const [localEndpoint, setLocalEndpoint] = useState<string | null>(null);
+  const capability = usePushCapability();
+
+  const refresh = useCallback(async () => {
+    setLocalEndpoint(await localPushEndpoint());
+    try {
+      const result = await convex.query?.(pushStatusRef, {});
+      if (result && typeof result === "object") {
+        const value = result as { subscribed?: boolean; endpoints?: string[] };
+        setServer({
+          subscribed: value.subscribed === true,
+          endpoints: Array.isArray(value.endpoints) ? value.endpoints : [],
+        });
+      } else {
+        setServer(null);
+      }
+    } catch {
+      setServer(null);
+    }
+  }, [convex]);
+
+  useEffect(() => {
+    void refresh();
+    return watchPushTimings(setTiming);
+  }, [refresh]);
+
+  const isOn = Boolean(localEndpoint && server?.endpoints.includes(localEndpoint));
+  const canTurnOn =
+    Boolean(vapidPublicKey) &&
+    capability.supported &&
+    !capability.needsInstall &&
+    capability.permission !== "denied" &&
+    capability.permission !== "unavailable";
+
+  const label = !vapidPublicKey
+    ? "Not configured"
+    : capability.needsInstall
+      ? "Install required"
+      : !capability.supported
+        ? "Not supported"
+        : capability.permission === "denied"
+          ? "Blocked"
+          : isOn
+            ? "On"
+            : "Off";
+  const hint = !vapidPublicKey
+    ? "This build has no notification key."
+    : capability.needsInstall
+      ? "On iPhone and iPad, add Manager to the Home Screen, keep Open as Web App on, then launch it from there."
+      : label === "Blocked"
+        ? "Allow notifications for Manager in Settings → Notifications."
+        : label === "Not supported"
+          ? "This browser cannot receive Web Push."
+          : label === "On"
+            ? "Task reminders and messages arrive on this device. The icon badge is configured below."
+            : "Turn on to receive task reminders and test notifications on this device.";
+  const Icon = isOn ? Bell : BellOff;
 
   return (
     <section className="flex flex-col gap-2 rounded-xl border bg-card p-3">
-      <h3 className="text-sm font-medium">Notifications</h3>
-      {capability.needsInstall ? (
-        <p className="text-sm text-muted-foreground">
-          iPhone and iPad only deliver notifications to an installed app. Tap Share, then Add to Home Screen, keep “Open as Web App” on, and open Manager from the Home Screen icon.
-        </p>
-      ) : null}
-      {capability.permissionDenied ? (
-        <p className="text-sm text-muted-foreground">
-          Notifications are blocked. Turn them on for Manager in Settings → Notifications.
-        </p>
-      ) : null}
-      {!capability.supported && !capability.needsInstall ? (
-        <p className="text-sm text-muted-foreground">This browser cannot receive notifications.</p>
-      ) : null}
-      {!vapidPublicKey ? (
-        <p className="text-sm text-muted-foreground">Notifications are not configured on this build.</p>
-      ) : null}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <div>
+            <h3 className="text-sm font-medium">Notifications</h3>
+            <p className="text-xs text-muted-foreground">{hint}</p>
+          </div>
+        </div>
+        <Badge variant={isOn ? "default" : "secondary"}>{label}</Badge>
+      </div>
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          disabled={!canEnable}
-          onClick={() => {
-            void subscribeToPush(vapidPublicKey ?? "")
-              .then((subscription) => save(subscription))
-              .then(() => setMessage("Notifications are on for this device."))
-              .catch((caught: unknown) => {
-                setMessage(caught instanceof Error ? caught.message : "Could not enable notifications");
-              });
-          }}
-        >
-          Enable notifications
-        </Button>
+        {isOn ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              void unsubscribeFromPush()
+                .then(async (endpoint) => {
+                  if (endpoint) await remove({ endpoint });
+                  await refresh();
+                  setMessage("Notifications are off for this device.");
+                })
+                .catch((caught: unknown) => {
+                  setMessage(caught instanceof Error ? caught.message : "Could not turn off notifications");
+                });
+            }}
+          >
+            Turn off
+          </Button>
+        ) : canTurnOn ? (
+          <Button
+            type="button"
+            onClick={() => {
+              void subscribeToPush(vapidPublicKey ?? "")
+                .then((subscription) => save(subscription))
+                .then(() => refresh())
+                .then(() => setMessage("Notifications are on for this device."))
+                .catch((caught: unknown) => {
+                  setMessage(caught instanceof Error ? caught.message : "Could not turn on notifications");
+                });
+            }}
+          >
+            Turn on
+          </Button>
+        ) : null}
         <Button
           type="button"
           variant="outline"
+          disabled={!server?.subscribed}
           onClick={() => {
             void sendTest({})
               .then(() => setMessage("Test notification queued. Keep this screen open to see timing."))
@@ -176,6 +263,9 @@ export function MenuPageView({
   themePreference,
   themeResolved,
   onThemeChange,
+  badgeCounts,
+  badgePolicy,
+  onBadgePolicyChange,
   resetMinute,
   routings,
   events,
@@ -246,6 +336,9 @@ export function MenuPageView({
             resolved={themeResolved}
             onChange={onThemeChange}
           />
+          {badgeCounts && badgePolicy && onBadgePolicyChange ? (
+            <BadgeSettings counts={badgeCounts} policy={badgePolicy} onChange={onBadgePolicyChange} />
+          ) : null}
           <section className="flex flex-col gap-2 rounded-xl border bg-card p-3">
             <h3 className="text-sm font-medium">Reset time</h3>
             <p className="text-xs text-muted-foreground">
