@@ -1,13 +1,23 @@
 const BUILD = "__MANAGER_VERSION__";
 const SHA = "__MANAGER_SHA__";
 const CACHE = `manager-shell-${BUILD}-${SHA}`;
-const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"];
+const SPLASH_SIZES = [[1284,2778],[1179,2556],[1290,2796],[1320,2868],[1170,2532],[1125,2436],[1242,2688],[828,1792],[750,1624],[2048,2732],[1668,2388],[1536,2048]];
+const SHELL = [
+  "/", "/index.html", "/manifest.webmanifest",
+  "/icons/icon-192.png", "/icons/icon-maskable-512.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png",
+  ...SPLASH_SIZES.flatMap(([width, height]) => [
+    `/splash/splash-${width}x${height}.png`,
+    `/splash/splash-dark-${width}x${height}.png`,
+  ]),
+];
+/** Replaced at build time with the hashed Vite asset URLs for offline first paint. */
+const ASSETS = "__MANAGER_ASSET_LIST__";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      .then((cache) => cache.addAll([...SHELL, ...ASSETS]))
       .catch(() => undefined),
   );
 });

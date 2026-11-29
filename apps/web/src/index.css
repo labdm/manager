@@ -43,6 +43,106 @@ body {
   bottom: -8px;
 }
 
+/* First paint before React boots. The static iOS launch image covers native
+ * startup; this overlay makes the same moment animated inside the web app. */
+#boot-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  background: var(--background, #fcfbf8);
+  color: var(--foreground, #2a2833);
+  transition: opacity 280ms ease, visibility 280ms ease;
+}
+
+html.boot-done #boot-splash {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.boot-mark {
+  position: relative;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 1rem;
+  background: var(--primary, #3d4fbf);
+  box-shadow: 0 18px 42px rgb(61 79 191 / 28%);
+  animation: boot-pop 900ms cubic-bezier(0.2, 0.9, 0.25, 1) infinite alternate;
+}
+
+.boot-mark::before,
+.boot-mark::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  background: var(--primary-foreground, #fffdf8);
+}
+
+.boot-mark::before {
+  top: 0.85rem;
+  left: 1.35rem;
+  width: 0.22rem;
+  height: 1.55rem;
+}
+
+.boot-mark::after {
+  top: 1.65rem;
+  left: 1.35rem;
+  width: 1.2rem;
+  height: 0.22rem;
+  transform: rotate(-42deg);
+  transform-origin: left center;
+}
+
+.boot-orbit {
+  position: absolute;
+  width: 5.5rem;
+  height: 5.5rem;
+  border: 1px solid color-mix(in srgb, var(--primary, #3d4fbf) 32%, transparent);
+  border-radius: 999px;
+  animation: boot-orbit 2.4s linear infinite;
+}
+
+.boot-orbit-one {
+  border-top-color: transparent;
+}
+
+.boot-orbit-two {
+  width: 7.5rem;
+  height: 7.5rem;
+  border-right-color: transparent;
+  animation-direction: reverse;
+  animation-duration: 3.2s;
+}
+
+#boot-splash p {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  animation: boot-fade 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes boot-pop {
+  from { transform: translateY(4px) scale(0.96) rotate(-2deg); }
+  to { transform: translateY(-4px) scale(1.04) rotate(2deg); }
+}
+
+@keyframes boot-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes boot-fade {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
 .update-toast {
   position: fixed;
   top: calc(var(--shell-safe-top, env(safe-area-inset-top, 0px)) + 0.75rem);

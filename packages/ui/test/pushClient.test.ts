@@ -6,7 +6,9 @@ const original = {
   Notification: window.Notification,
   PushManager: (window as unknown as { PushManager?: unknown }).PushManager,
   serviceWorker: (navigator as unknown as { serviceWorker?: unknown }).serviceWorker,
+  pushManager: (window as unknown as { pushManager?: unknown }).pushManager,
   maxTouchPoints: navigator.maxTouchPoints,
+  standalone: (navigator as Navigator & { standalone?: boolean }).standalone,
 };
 
 function setIosSafariTab() {
@@ -28,6 +30,10 @@ afterEach(() => {
   else Object.defineProperty(window, "PushManager", { configurable: true, value: original.PushManager });
   if (original.serviceWorker === undefined) Reflect.deleteProperty(navigator, "serviceWorker");
   else Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: original.serviceWorker });
+  if (original.standalone === undefined) Reflect.deleteProperty(navigator, "standalone");
+  else Object.defineProperty(navigator, "standalone", { configurable: true, value: original.standalone });
+  if (original.pushManager === undefined) Reflect.deleteProperty(window, "pushManager");
+  else Object.defineProperty(window, "pushManager", { configurable: true, value: original.pushManager });
   vi.restoreAllMocks();
 });
 
@@ -58,6 +64,7 @@ describe("push capability", () => {
 
   it("succeeds when the same iOS device runs as an installed web app", async () => {
     setIosSafariTab();
+    Object.defineProperty(navigator, "standalone", { configurable: true, value: true });
     Object.defineProperty(window, "Notification", {
       configurable: true,
       value: { permission: "granted", requestPermission: vi.fn().mockResolvedValue("granted") },
@@ -78,6 +85,46 @@ describe("push capability", () => {
     expect(pushCapability().supported).toBe(true);
     await expect(subscribeToPush("test-key")).resolves.toMatchObject({
       endpoint: "https://web.push.apple.com/test",
+    });
+    expect(subscribe).toHaveBeenCalled();
+  });
+
+  it("reports granted and denied permission separately from API support", () => {
+    Object.defineProperty(window, "Notification", {
+      configurable: true,
+      value: { permission: "granted", requestPermission: vi.fn() },
+    });
+    Object.defineProperty(window, "PushManager", { configurable: true, value: class {} });
+    expect(pushCapability()).toMatchObject({ supported: true, permission: "granted" });
+
+    Object.defineProperty(window, "Notification", {
+      configurable: true,
+      value: { permission: "denied", requestPermission: vi.fn() },
+    });
+    expect(pushCapability()).toMatchObject({ supported: true, permission: "denied" });
+  });
+
+  it("uses window.pushManager when ITP evicts the service worker", async () => {
+    Object.defineProperty(window, "Notification", {
+      configurable: true,
+      value: { permission: "granted", requestPermission: vi.fn().mockResolvedValue("granted") },
+    });
+    Object.defineProperty(window, "PushManager", { configurable: true, value: class {} });
+    Reflect.deleteProperty(navigator, "serviceWorker");
+    const subscribe = vi.fn().mockResolvedValue({
+      endpoint: "https://web.push.apple.com/direct",
+      toJSON: () => ({
+        endpoint: "https://web.push.apple.com/direct",
+        keys: { p256dh: "p", auth: "a" },
+      }),
+    });
+    Object.defineProperty(window, "pushManager", {
+      configurable: true,
+      value: { getSubscription: vi.fn().mockResolvedValue(null), subscribe },
+    });
+
+    await expect(subscribeToPush("test-key")).resolves.toMatchObject({
+      endpoint: "https://web.push.apple.com/direct",
     });
     expect(subscribe).toHaveBeenCalled();
   });

@@ -7,6 +7,31 @@
  * shell lives in this package, so point the scanner at the source directory. */
 @source "./";
 
+/* Accessibility first: an OS-level motion preference wins over every product
+ * animation, including the game feedback and the web app's boot splash. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Chrome/Android expose Save Data and slow connections. Honour them the same way. */
+html[data-saver="true"] *,
+html[data-saver="true"] *::before,
+html[data-saver="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* The left navigation starts at 1100px, not Tailwind's default 1024px. */
 @theme {
   --breakpoint-lg: 1100px;

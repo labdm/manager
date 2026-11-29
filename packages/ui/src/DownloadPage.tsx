@@ -1,6 +1,6 @@
 import { Show, SignInButton, UserButton, useAuth } from "@clerk/react";
 import { api } from "@manager/backend/convex/_generated/api";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useQuery } from "convex/react";
 import { useEffect, useState } from "react";
 import type {
   DownloadAsset,
@@ -12,6 +12,7 @@ import {
   groupAssetsByPlatform,
 } from "./downloadAssetsView";
 import { shouldLoadReleases } from "./downloadEnvironment";
+import { useOffline, useOnlineMutation } from "./offline";
 import "./downloads.css";
 
 const platformLabels: Record<DownloadAsset["platform"], string> = {
@@ -210,7 +211,8 @@ function PreviewNotice() {
 export function DownloadPage({ deployEnv }: DownloadPageProps = {}) {
   const isPreview = !shouldLoadReleases(deployEnv);
   const { isLoaded, isSignedIn } = useAuth();
-  const ensureUser = useMutation(api.users.ensure);
+  useOffline();
+  const ensureUser = useOnlineMutation(api.users.ensure);
   const listReleases = useAction(api.downloads.list);
   const me = useQuery(api.users.me);
   const [releases, setReleases] = useState<DownloadRelease[]>();

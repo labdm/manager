@@ -12,6 +12,21 @@
   "background_color": "#fcfbf8",
   "theme_color": "#fcfbf8",
   "categories": ["productivity"],
+  "launch_handler": { "client_focus": ["navigate-existing"] },
+  "shortcuts": [
+    {
+      "name": "New task",
+      "short_name": "New task",
+      "url": "/?compose=task",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Messages",
+      "short_name": "Messages",
+      "url": "/?tab=messages",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",

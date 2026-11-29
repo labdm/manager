@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 export function isIos(): boolean {
   if (typeof navigator === "undefined") return false;
   const userAgent = navigator.userAgent;
@@ -13,12 +15,21 @@ export function isStandalone(): boolean {
   return window.matchMedia?.("(display-mode: standalone)").matches === true || nav.standalone === true;
 }
 
+export type PushPermission = "granted" | "denied" | "default" | "unavailable";
+
 export type PushCapability = {
+  /** Browser APIs exist; this does not mean the user granted permission. */
   supported: boolean;
   /** iOS/iPadOS Safari tab: the app must be launched from a Home Screen icon. */
   needsInstall: boolean;
-  permissionDenied: boolean;
+  permission: PushPermission;
 };
+
+function currentPermission(): PushPermission {
+  if (typeof window === "undefined" || typeof window.Notification === "undefined") return "unavailable";
+  const value = window.Notification.permission;
+  return value === "granted" || value === "denied" || value === "default" ? value : "default";
+}
 
 /**
  * Capability check for the Settings screen. Use value checks, not `in`: some
@@ -33,10 +44,43 @@ export function pushCapability(): PushCapability {
     hasWindow &&
     typeof (window as unknown as { PushManager?: unknown }).PushManager !== "undefined";
   return {
-    supported: hasNotification && hasServiceWorker && hasPushManager,
-    needsInstall: isIos() && !isStandalone() && !hasNotification,
-    permissionDenied: hasNotification && window.Notification.permission === "denied",
+    supported: hasNotification && hasPushManager && (hasServiceWorker || hasWindow),
+    needsInstall: isIos() && !isStandalone(),
+    permission: currentPermission(),
   };
+}
+
+/** Keeps Settings current when permission changes in iOS Settings or Chrome site settings. */
+export function usePushCapability(): PushCapability {
+  const [capability, setCapability] = useState(pushCapability);
+
+  useEffect(() => {
+    const refresh = () => setCapability(pushCapability());
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+
+    let status: PermissionStatus | null = null;
+    try {
+      void navigator.permissions
+        ?.query({ name: "notifications" as PermissionName })
+        .then((result) => {
+          status = result;
+          result.addEventListener?.("change", refresh);
+        })
+        .catch(() => undefined);
+    } catch {
+      // Permissions API is optional; focus/visibility still refresh the state.
+    }
+
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      status?.removeEventListener?.("change", refresh);
+    };
+  }, []);
+
+  return capability;
 }
 
 export type PushRegistration = {
@@ -79,24 +123,35 @@ function urlBase64ToUint8Array(value: string): Uint8Array<ArrayBuffer> {
   return output;
 }
 
+type PushManagerWindow = Window & { pushManager?: PushManager };
+
+/** WebKit can expose pushManager directly when ITP evicts the service worker. */
+async function getPushManager(): Promise<PushManager> {
+  const win = window as PushManagerWindow;
+  if (win.pushManager) return win.pushManager;
+  if (!navigator.serviceWorker) throw new Error("This browser cannot receive notifications");
+  return (await navigator.serviceWorker.ready).pushManager;
+}
+
+function assertCanSubscribe(): void {
+  const capability = pushCapability();
+  if (capability.needsInstall) {
+    throw new Error("Add Manager to your Home Screen to enable notifications");
+  }
+  if (!capability.supported) throw new Error("This browser cannot receive notifications");
+}
+
 /** Must run from a click or tap. iOS only delivers push to an installed Home Screen app. */
 export async function subscribeToPush(publicKey: string): Promise<PushRegistration> {
   if (!publicKey) throw new Error("Notifications are not configured");
-  const capability = pushCapability();
-  if (!capability.supported) {
-    throw new Error(
-      capability.needsInstall
-        ? "Add Manager to your Home Screen to enable notifications"
-        : "This browser cannot receive notifications",
-    );
-  }
+  assertCanSubscribe();
   const permission = await Notification.requestPermission();
   if (permission !== "granted") throw new Error("Notifications are blocked");
-  const registration = await navigator.serviceWorker.ready;
-  const existing = await registration.pushManager.getSubscription();
+  const manager = await getPushManager();
+  const existing = await manager.getSubscription();
   const subscription =
     existing ??
-    (await registration.pushManager.subscribe({
+    (await manager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(publicKey),
     }));
@@ -110,4 +165,26 @@ export async function subscribeToPush(publicKey: string): Promise<PushRegistrati
     auth: json.keys.auth,
     ...(json.expirationTime != null ? { expirationTime: json.expirationTime } : {}),
   };
+}
+
+/** Returns the local endpoint after unsubscribing, so Convex can drop it too. */
+export async function unsubscribeFromPush(): Promise<string | null> {
+  assertCanSubscribe();
+  const manager = await getPushManager();
+  const subscription = await manager.getSubscription();
+  if (!subscription) return null;
+  const endpoint = subscription.endpoint;
+  await subscription.unsubscribe();
+  return endpoint;
+}
+
+/** Best-effort local endpoint lookup for the Settings state label. */
+export async function localPushEndpoint(): Promise<string | null> {
+  try {
+    assertCanSubscribe();
+    const manager = await getPushManager();
+    return (await manager.getSubscription())?.endpoint ?? null;
+  } catch {
+    return null;
+  }
 }

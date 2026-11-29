@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -54,13 +54,26 @@ export function readBuildStamp(): BuildStamp {
   };
 }
 
+/** Hashed assets must be cached at install so an offline reload paints the app. */
+function builtAssets(distDir: string): string[] {
+  try {
+    return readdirSync(resolve(distDir, "assets"))
+      .filter((name) => !name.endsWith(".map"))
+      .sort()
+      .map((name) => `/assets/${name}`);
+  } catch {
+    return [];
+  }
+}
+
 /** The service worker must change on every deploy so registration.update() sees it. */
 export function stampRuntimeFiles(distDir: string, stamp: BuildStamp): void {
   const swPath = resolve(distDir, "sw.js");
   const source = readFileSync(swPath, "utf8");
   const stamped = source
     .replaceAll("__MANAGER_VERSION__", stamp.version)
-    .replaceAll("__MANAGER_SHA__", stamp.sha);
+    .replaceAll("__MANAGER_SHA__", stamp.sha)
+    .replaceAll('"__MANAGER_ASSET_LIST__"', JSON.stringify(builtAssets(distDir)));
   writeFileSync(swPath, stamped);
   writeFileSync(resolve(distDir, "version.json"), `${JSON.stringify(stamp, null, 2)}\n`);
 }

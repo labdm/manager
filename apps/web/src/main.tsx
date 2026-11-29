@@ -45,3 +45,5 @@ if (import.meta.env.DEV && window.location.pathname === "/preview") {
     </StrictMode>,
   );
 }
+
+requestAnimationFrame(() => document.documentElement.classList.add("boot-done"));

@@ -72,6 +72,12 @@ The grid button replaces the board with a full-screen page of tiles. Views open 
 
 The dashboard is not a place to invent a new kind of record. Category, event, view, progression, and resource are the five entity sheets; everything else stays a planned mechanic until its sheet and mutation exist.
 
+## Mobile web shell
+
+The web app is installable on Android and iOS Home Screen. iOS Web Push and the icon badge work only from the Home Screen icon; permission is requested only from the Settings tap, never on launch. Settings shows the real state (`On`, `Off`, `Blocked`, `Install required`, `Not supported`, `Not configured`) and can turn notifications off again. A single device icon carries one number, so the badge policy chooses messages, new tasks, both, or off; the two counts stay separate in the app.
+
+Offline is a visible state, not a queue. The shell blocks every mutation while the browser is offline or Convex has disconnected after its first successful connection, dims the app, and shows a top banner. The service worker pre-caches the built hashed assets and launch images so a reload paints before the network returns. An animated first-paint splash covers boot on all platforms; iOS also gets static light and dark `apple-touch-startup-image` assets. `prefers-reduced-motion` and Android Save Data / slow connections disable the animations globally.
+
 ## Checking an interface change
 
 An interface change is not done until it has been looked at in screenshots, and the author has written what is wrong with the picture.

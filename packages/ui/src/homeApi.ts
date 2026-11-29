@@ -60,6 +60,18 @@ export const sendTestPushRef = makeFunctionReference<
   unknown
 >("push:sendTest");
 
+export const pushStatusRef = makeFunctionReference<
+  "query",
+  Record<string, never>,
+  { subscribed: boolean; endpoints: string[] }
+>("push:status");
+
+export const removePushSubscriptionRef = makeFunctionReference<
+  "mutation",
+  { endpoint: string },
+  unknown
+>("push:unsubscribe");
+
 export const removeTaskRef = makeFunctionReference<
   "mutation",
   { id: string },

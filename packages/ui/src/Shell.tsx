@@ -8,7 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { useConvex, useMutation } from "convex/react";
+import { useConvex } from "convex/react";
 import {
   ArrowLeft,
   Pencil,
@@ -110,6 +110,8 @@ import type { BoardSlice } from "./homeTypes";
 import { resolveLucideIcon } from "./iconCatalog";
 import { cn } from "./lib/utils";
 import { useThemePreference } from "./theme";
+import { OfflineBanner, useOffline, useOnlineMutation } from "./offline";
+import { syncAppBadge, useBadgePolicy } from "./appBadge";
 import {
   alertToRow,
   chipBadge,
@@ -573,35 +575,38 @@ export function Shell({
   update?: UpdateControl;
 } = {}) {
   const theme = useThemePreference();
+  const badgePolicy = useBadgePolicy();
+  const offline = useOffline();
+  const shellRef = useRef<HTMLDivElement>(null);
   const convex = useConvex();
-  const ensureUser = useMutation(ensureUserRef);
-  const sliceBoard = useMutation(boardSliceRef);
-  const markSeen = useMutation(markSeenRef);
-  const readAlert = useMutation(readAlertRef);
-  const toggleTask = useMutation(toggleTaskRef);
-  const setWaiting = useMutation(setWaitingRef);
-  const acceptInvite = useMutation(acceptInviteRef);
-  const declineInviteMutation = useMutation(declineInviteRef);
-  const markInviteSeen = useMutation(markInviteSeenRef);
-  const createTask = useMutation(createTaskRef);
-  const updateTask = useMutation(updateTaskRef);
-  const createAlert = useMutation(createAlertRef);
-  const updateAlert = useMutation(updateAlertRef);
-  const createGroup = useMutation(createGroupRef);
-  const createInvite = useMutation(createInviteRef);
-  const createCategory = useMutation(createCategoryRef);
-  const createResource = useMutation(createResourceRef);
-  const createRouting = useMutation(createRoutingRef);
-  const saveActivity = useMutation(setActivityRef);
-  const saveResetMinute = useMutation(setResetMinuteRef);
-  const removeTask = useMutation(removeTaskRef);
-  const createProgression = useMutation(createProgressionRef);
-  const logProgression = useMutation(logProgressionRef);
-  const createQuest = useMutation(createQuestRef);
-  const addQuestStep = useMutation(addQuestStepRef);
-  const answerQuestion = useMutation(answerQuestionRef);
-  const renameGroup = useMutation(renameGroupRef);
-  const removeGroup = useMutation(removeGroupRef);
+  const ensureUser = useOnlineMutation(ensureUserRef);
+  const sliceBoard = useOnlineMutation(boardSliceRef);
+  const markSeen = useOnlineMutation(markSeenRef);
+  const readAlert = useOnlineMutation(readAlertRef);
+  const toggleTask = useOnlineMutation(toggleTaskRef);
+  const setWaiting = useOnlineMutation(setWaitingRef);
+  const acceptInvite = useOnlineMutation(acceptInviteRef);
+  const declineInviteMutation = useOnlineMutation(declineInviteRef);
+  const markInviteSeen = useOnlineMutation(markInviteSeenRef);
+  const createTask = useOnlineMutation(createTaskRef);
+  const updateTask = useOnlineMutation(updateTaskRef);
+  const createAlert = useOnlineMutation(createAlertRef);
+  const updateAlert = useOnlineMutation(updateAlertRef);
+  const createGroup = useOnlineMutation(createGroupRef);
+  const createInvite = useOnlineMutation(createInviteRef);
+  const createCategory = useOnlineMutation(createCategoryRef);
+  const createResource = useOnlineMutation(createResourceRef);
+  const createRouting = useOnlineMutation(createRoutingRef);
+  const saveActivity = useOnlineMutation(setActivityRef);
+  const saveResetMinute = useOnlineMutation(setResetMinuteRef);
+  const removeTask = useOnlineMutation(removeTaskRef);
+  const createProgression = useOnlineMutation(createProgressionRef);
+  const logProgression = useOnlineMutation(logProgressionRef);
+  const createQuest = useOnlineMutation(createQuestRef);
+  const addQuestStep = useOnlineMutation(addQuestStepRef);
+  const answerQuestion = useOnlineMutation(answerQuestionRef);
+  const renameGroup = useOnlineMutation(renameGroupRef);
+  const removeGroup = useOnlineMutation(removeGroupRef);
 
   const initialLocation = useMemo(
     () => readShellLocation(typeof window === "undefined" ? "" : window.location.search),
@@ -807,6 +812,16 @@ export function Shell({
     messages: messageCount,
     tasks: taskCount,
   };
+
+  useEffect(() => {
+    void syncAppBadge({ tasks: taskCount, messages: messageCount }, badgePolicy.policy);
+  }, [badgePolicy.policy, messageCount, taskCount]);
+
+  useEffect(() => {
+    const root = shellRef.current;
+    if (!root) return;
+    for (const child of Array.from(root.children)) (child as HTMLElement).inert = offline;
+  }, [offline]);
 
   // Invites to groups the viewer is not in yet are theirs to answer.
   const incomingInvites = useMemo(
@@ -1651,7 +1666,14 @@ export function Shell({
     : undefined;
 
   return (
-    <div className="shell-frame bg-background text-foreground" style={shellStyle}>
+    <>
+      <OfflineBanner offline={offline} />
+      <div
+        ref={shellRef}
+        className="shell-frame bg-background text-foreground"
+        data-offline={offline}
+        style={shellStyle}
+      >
       <aside className="sidebar hidden lg:flex lg:flex-col" aria-label="Primary navigation">
         <nav className="flex flex-col gap-1 px-2 pt-3" aria-label="Destinations">
           {DESTINATIONS.map((item) => {
@@ -1705,6 +1727,9 @@ export function Shell({
             themePreference={theme.preference}
             themeResolved={theme.resolved}
             onThemeChange={theme.setPreference}
+            badgeCounts={{ tasks: taskCount, messages: messageCount }}
+            badgePolicy={badgePolicy.policy}
+            onBadgePolicyChange={badgePolicy.setPolicy}
             onSignOut={onSignOut}
             onActivityChange={(value) => void changeActivity(value)}
             onResetMinuteChange={(value) => void changeResetMinute(value)}
@@ -1926,6 +1951,7 @@ export function Shell({
           onConfirm={() => void deleteSelectedTask()}
         />
       ) : null}
-    </div>
+      </div>
+    </>
   );
 }

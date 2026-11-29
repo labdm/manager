@@ -5,10 +5,11 @@ import {
   internalMutation,
   internalQuery,
   mutation,
+  query,
   type MutationCtx,
 } from "./_generated/server";
 import { nextReminderAt, periodId, readRoutine, DEFAULT_TIMEZONE } from "./lib/routinePeriod";
-import { requireUser } from "./users";
+import { findCurrentUser, requireUser } from "./users";
 import { resetMinuteFor } from "./lib/userSettings";
 
 function newRequestId(prefix: string): string {
@@ -87,6 +88,20 @@ export const sendTest = mutation({
       requestedAt,
     });
     return { scheduled: subs.length, requestId, requestedAt };
+  },
+});
+
+/** Public so Settings can show whether this account has a saved subscription. */
+export const status = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await findCurrentUser(ctx);
+    if (!user) return { subscribed: false, endpoints: [] as string[] };
+    const rows = await ctx.db
+      .query("pushSubscriptions")
+      .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
+      .collect();
+    return { subscribed: rows.length > 0, endpoints: rows.map((row) => row.endpoint) };
   },
 });
 
