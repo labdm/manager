@@ -8,6 +8,7 @@ import {
 } from "./groupService";
 import { normalizeTitle } from "./taskFields";
 import { createTask } from "./taskService";
+import { resolveCategoryForItem } from "./categoryService";
 
 async function readable<T extends { groupId: Id<"spaces"> }>(
   db: Parameters<typeof readableGroupIds>[0],
@@ -243,6 +244,7 @@ export type CreateAlertInput = {
   body?: string;
   source?: string;
   groupId?: Id<"spaces">;
+  categoryId?: Id<"categories"> | null;
   kind?: "note" | "activity";
   authorOrigin?: "self" | "agent" | "member";
 };
@@ -261,9 +263,16 @@ export async function createAlert(
   const authorOrigin = input.authorOrigin ?? (source === "self" ? "self" : source);
   const groupId = await resolveGroupId(db, ownerId, input.groupId);
   await assertCanWriteGroup(db, ownerId, groupId);
+  const categoryId = await resolveCategoryForItem(
+    db,
+    ownerId,
+    input.categoryId,
+    groupId,
+  );
   const id = await db.insert("alerts", {
     ownerId,
     groupId,
+    categoryId: categoryId ?? undefined,
     title: normalizeTitle(input.title),
     body: input.body,
     source,

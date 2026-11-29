@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Theme is a class so a manual choice can override the OS preference. */
+@custom-variant dark (&:where(.dark, .dark *));
 @layer theme, base, clerk, components, utilities;
 
 /* Tailwind's automatic source detection stops at each app root. The shared

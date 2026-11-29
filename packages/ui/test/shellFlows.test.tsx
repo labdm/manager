@@ -423,6 +423,7 @@ describe("shell item actions", () => {
         id: "alert-9",
         title: "Landlord replied",
         body: "",
+        categoryId: null,
       })
     );
   });

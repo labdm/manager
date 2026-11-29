@@ -62,6 +62,7 @@ export const create = mutation({
     priorityRank: v.optional(v.number()),
     overduePolicy: v.optional(v.string()),
     presentation: v.optional(v.string()),
+    categoryId: v.optional(v.union(v.id("categories"), v.null())),
     ...routineArgs,
   },
   handler: async (ctx, args) => {
@@ -91,6 +92,7 @@ export const update = mutation({
     overduePolicy: v.optional(v.string()),
     presentation: v.optional(v.string()),
     done: v.optional(v.boolean()),
+    categoryId: v.optional(v.union(v.id("categories"), v.null())),
     ...routineArgs,
   },
   handler: async (ctx, args) => {

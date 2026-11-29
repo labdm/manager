@@ -308,7 +308,8 @@ describe("signed-in shell", () => {
     render(<Shell />);
 
     await user.click(destinationButton("Messages"));
-    await user.click(screen.getAllByRole("button", { name: "Compose message" })[0]);
+    // Only the top-bar + creates a message; the list has no second composer.
+    await user.click(screen.getByRole("button", { name: "Compose message" }));
     const form = screen.getByLabelText("New message");
     await user.type(within(form).getByLabelText("Title"), "Flight is Thursday");
     await user.click(within(form).getByRole("button", { name: "Send message" }));

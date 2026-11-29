@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   /* Keep the canvas in sync with --background in packages/ui/src/styles.css.
      Safari can expose the canvas below the visual viewport; a different root
      color shows up as a band under the shell. */
@@ -31,7 +31,7 @@ body {
   z-index: 1;
   width: 100%;
   height: 12px;
-  background-color: #fcfbf8;
+  background-color: var(--background, #fcfbf8);
   pointer-events: none;
 }
 
