@@ -2,7 +2,7 @@ import { Circle, icons, type LucideIcon } from "lucide-react";
 
 const registry = icons as unknown as Record<string, LucideIcon>;
 
-/** A short first page; searching opens up the rest of the Lucide set. */
+/** A familiar first page; the full registry stays available through search. */
 const FIRST_PAGE = [
   "house",
   "sun",
@@ -135,54 +135,47 @@ export interface IconChoice {
   icon: LucideIcon;
 }
 
-function pascalCase(name: string): string {
-  return name
-    .trim()
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .split("-")
-    .filter(Boolean)
-    .map((part) => part[0].toUpperCase() + part.slice(1))
-    .join("");
-}
-
 /** Lucide exports PascalCase keys; the UI stores lowercase kebab-case names. */
 function storedName(key: string): string {
   return key
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
     .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 }
 
-function fromStoredName(name: string): LucideIcon | undefined {
-  const key = pascalCase(name);
-  return registry[key];
+/**
+ * Keyed by the stored name, not by a reverse PascalCase guess. Some Lucide
+ * exports (AArrowDown, for example) do not round-trip through that guess.
+ */
+const BY_STORED_NAME = new Map<string, LucideIcon>();
+for (const [key, icon] of Object.entries(registry)) {
+  if (key.endsWith("Icon") || key.startsWith("Lucide")) continue;
+  const name = storedName(key);
+  if (name && !BY_STORED_NAME.has(name)) BY_STORED_NAME.set(name, icon);
+}
+
+const ALL_CHOICES: IconChoice[] = [...BY_STORED_NAME.entries()]
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([name, icon]) => ({ name, icon }));
+
+const FIRST_CHOICES: IconChoice[] = [];
+const seen = new Set<string>();
+for (const name of FIRST_PAGE) {
+  const icon = BY_STORED_NAME.get(name);
+  if (!icon || seen.has(name)) continue;
+  seen.add(name);
+  FIRST_CHOICES.push({ name, icon });
 }
 
 export function resolveLucideIcon(name: string | null | undefined): LucideIcon {
-  return (name ? fromStoredName(name) : undefined) ?? Circle;
+  return (name ? BY_STORED_NAME.get(name) : undefined) ?? Circle;
 }
 
-/** The picker never asks for a typed name: every choice comes from this list. */
+/** Every installed Lucide icon is searchable; an empty query starts with the familiar set. */
 export function iconChoices(query: string | null | undefined): IconChoice[] {
   const needle = (query ?? "").trim().toLowerCase().replace(/[\s_]+/g, "-");
-  if (!needle) {
-    const choices: IconChoice[] = [];
-    for (const name of Array.from(new Set<string>(FIRST_PAGE))) {
-      const icon = fromStoredName(name);
-      if (icon) choices.push({ name, icon });
-    }
-    return choices;
-  }
-
-  const choices: IconChoice[] = [];
-  for (const [key, icon] of Object.entries(registry)) {
-    if (key.endsWith("Icon") || key.startsWith("Lucide")) continue;
-    const name = storedName(key);
-    if (!name.includes(needle)) continue;
-    choices.push({ name, icon });
-    if (choices.length >= 240) break;
-  }
-  return choices;
+  if (!needle) return FIRST_CHOICES;
+  return ALL_CHOICES.filter((choice) => choice.name.includes(needle));
 }

@@ -1,6 +1,6 @@
 import type { Id } from "@manager/backend/convex/_generated/dataModel";
 import { describe, expect, it } from "vitest";
-import { answerableInvites, taskToRow } from "../src/shellFacts";
+import { alertToRow, answerableInvites, taskToRow } from "../src/shellFacts";
 import type { BoardTask } from "../src/homeTypes";
 import type { GroupItem, InviteItem } from "../src/shellTypes";
 
@@ -30,6 +30,32 @@ describe("task rows", () => {
     const row = taskToRow(task({ deadlineAt }), new Set(), NOW);
     expect(row.countdown?.text).toBe("1h");
     expect(row.dueText).toBeTruthy();
+  });
+
+  it("carries the linked category appearance onto the row", () => {
+    const row = taskToRow(
+      task({ categoryId: "cat-1", categoryIcon: "house", categoryColor: "green" }),
+      new Set(),
+      NOW,
+    );
+    expect(row.categoryId).toBe("cat-1");
+    expect(row.categoryIcon).toBe("house");
+    expect(row.categoryColor).toBe("green");
+  });
+});
+
+describe("message rows", () => {
+  it("carries the linked category appearance onto the row", () => {
+    const row = alertToRow({
+      id: "alert-1",
+      title: "Landlord wrote",
+      categoryId: "cat-2",
+      categoryIcon: "mail",
+      categoryColor: "blue",
+    });
+    expect(row.categoryId).toBe("cat-2");
+    expect(row.categoryIcon).toBe("mail");
+    expect(row.categoryColor).toBe("blue");
   });
 });
 

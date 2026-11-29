@@ -16,3 +16,4 @@ export * from "./shellFacts";
 export * from "./shellTypes";
 export * from "./taskFacts";
 export * from "./taskTypes";
+export * from "./theme";

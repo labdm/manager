@@ -22,24 +22,24 @@ export function resolvedTimezone(): string {
 
 /** Only the palette tokens the shell draws. Unknown tokens fall back to gray. */
 export const COLOR_CLASSES: Record<string, string> = {
-  gray: "bg-gray-100 text-gray-700",
-  red: "bg-red-100 text-red-700",
-  orange: "bg-orange-100 text-orange-700",
-  amber: "bg-amber-100 text-amber-700",
-  yellow: "bg-yellow-100 text-yellow-700",
-  lime: "bg-lime-100 text-lime-700",
-  green: "bg-green-100 text-green-700",
-  emerald: "bg-emerald-100 text-emerald-700",
-  teal: "bg-teal-100 text-teal-700",
-  cyan: "bg-cyan-100 text-cyan-700",
-  sky: "bg-sky-100 text-sky-700",
-  blue: "bg-blue-100 text-blue-700",
-  indigo: "bg-indigo-100 text-indigo-700",
-  violet: "bg-violet-100 text-violet-700",
-  purple: "bg-purple-100 text-purple-700",
-  fuchsia: "bg-fuchsia-100 text-fuchsia-700",
-  pink: "bg-pink-100 text-pink-700",
-  rose: "bg-rose-100 text-rose-700",
+  gray: "bg-gray-100 text-gray-700 dark:bg-gray-500/20 dark:text-gray-300",
+  red: "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300",
+  orange: "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300",
+  amber: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
+  yellow: "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-300",
+  lime: "bg-lime-100 text-lime-700 dark:bg-lime-500/20 dark:text-lime-300",
+  green: "bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300",
+  emerald: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+  teal: "bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300",
+  cyan: "bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300",
+  sky: "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300",
+  blue: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300",
+  indigo: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300",
+  violet: "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300",
+  purple: "bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300",
+  fuchsia: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-500/20 dark:text-fuchsia-300",
+  pink: "bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300",
+  rose: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
 };
 
 export const COLOR_OPTIONS = Object.keys(COLOR_CLASSES).map((id) => ({
@@ -85,6 +85,7 @@ export function taskToRow(task: BoardTask, locallySeen: ReadonlySet<string>, now
     title: task.title,
     body: waiting && task.waitingReason ? task.waitingReason : task.notes,
     isNew,
+    categoryId: task.categoryId,
     categoryIcon: task.categoryIcon,
     categoryColor: task.categoryColor,
     progress:
@@ -135,6 +136,9 @@ export function alertToRow(alert: AlertItem, defaultGroupId?: string | null): Fe
     isNew: recordIsNew(alert),
     // Opening a message marks it read; a separate action would be redundant.
     action: null,
+    categoryId: alert.categoryId,
+    categoryIcon: alert.categoryIcon,
+    categoryColor: alert.categoryColor,
     groupMark: Boolean(alert.groupId) && String(alert.groupId) !== String(defaultGroupId ?? ""),
     alertId: alert.id,
     url:
@@ -268,6 +272,7 @@ export function taskPayloadFromForm(draft: TaskFormDraft, timezone?: string) {
   return {
     ...base,
     timezone,
+    ...(draft.categoryId ? { categoryId: draft.categoryId } : {}),
     routineKind: draft.routine,
     ...(draft.routine === "interval"
       ? { intervalEvery: draft.every, intervalUnit: draft.everyUnit }
@@ -293,6 +298,7 @@ export function taskUpdatePayloadFromForm(id: string, draft: TaskFormDraft) {
   const remindMinutes = timeStrToMinutes(draft.remindTime);
   return {
     ...base,
+    categoryId: draft.categoryId ?? null,
     routineKind: draft.routine,
     ...(draft.routine === "interval"
       ? { intervalEvery: draft.every, intervalUnit: draft.everyUnit }

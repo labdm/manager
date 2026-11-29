@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { findCurrentUser, requireUser } from "./users";
 import { createAlert, listAlertHistory } from "./lib/phase2Service";
+import { resolveCategoryForItem } from "./lib/categoryService";
 
 export const create = mutation({
   args: {
@@ -9,6 +10,7 @@ export const create = mutation({
     body: v.optional(v.string()),
     source: v.optional(v.string()),
     groupId: v.optional(v.id("spaces")),
+    categoryId: v.optional(v.union(v.id("categories"), v.null())),
     kind: v.optional(v.union(v.literal("note"), v.literal("activity"))),
     authorOrigin: v.optional(
       v.union(v.literal("self"), v.literal("agent"), v.literal("member")),
@@ -36,6 +38,7 @@ export const history = query({
       source: row.source,
       seenAt: row.seenAt,
       groupId: row.groupId,
+      categoryId: row.categoryId,
       resourceId: row.resourceId,
       createdAt: row._creationTime,
     }));
@@ -48,6 +51,7 @@ export const update = mutation({
     id: v.id("alerts"),
     title: v.optional(v.string()),
     body: v.optional(v.string()),
+    categoryId: v.optional(v.union(v.id("categories"), v.null())),
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
@@ -55,13 +59,20 @@ export const update = mutation({
     if (!alert || alert.deletedAt !== undefined || alert.ownerId !== user._id) {
       throw new Error("Message not found");
     }
-    const patch: { title?: string; body?: string } = {};
+    const categoryId = await resolveCategoryForItem(
+      ctx.db,
+      user._id,
+      args.categoryId,
+      alert.groupId,
+    );
+    const patch: { title?: string; body?: string; categoryId?: typeof alert.categoryId } = {};
     if (args.title !== undefined) {
       const title = args.title.trim();
       if (!title) throw new Error("Title is required");
       patch.title = title;
     }
     if (args.body !== undefined) patch.body = args.body.trim();
+    if (categoryId !== undefined) patch.categoryId = categoryId ?? undefined;
     await ctx.db.patch(args.id, patch);
     return { success: true };
   },

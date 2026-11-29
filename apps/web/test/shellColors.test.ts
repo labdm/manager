@@ -43,7 +43,7 @@ describe("shell canvas color", () => {
     expect(css).toContain("position: fixed");
     expect(css).toContain("width: 100%");
     expect(css).toContain("height: 12px");
-    expect(css).toContain("background-color: #fcfbf8");
+    expect(css).toContain("background-color: var(--background, #fcfbf8)");
     expect(css).toContain("top: -7px");
     expect(css).toContain("bottom: -8px");
     expect(css).not.toContain("backdrop-filter");

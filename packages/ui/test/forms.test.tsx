@@ -1,0 +1,108 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AppearanceForm, MessageForm, TaskForm } from "../src/Forms";
+
+afterEach(cleanup);
+
+const noop = () => {};
+
+describe("appearance picker", () => {
+  it("previews the chosen icon in its color before saving and has no default label", async () => {
+    const user = userEvent.setup();
+    render(
+      <AppearanceForm
+        title="New category"
+        label="Name"
+        buttonLabel="Create category"
+        onSubmit={noop}
+        onCancel={noop}
+      />,
+    );
+
+    const preview = screen.getByRole("group", { name: "Appearance preview" });
+    const swatch = within(preview).getByRole("img", { name: "Icon preview" });
+    expect(swatch.className).toContain("bg-gray-100");
+    expect(screen.queryByText("Default color")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "heart icon" }));
+    await user.click(screen.getByRole("button", { name: "Red" }));
+
+    expect(swatch.className).toContain("bg-red-100");
+    expect(within(preview).getByText("heart")).toBeTruthy();
+    expect(within(preview).getByText("red preview")).toBeTruthy();
+  });
+
+  it("searches every installed Lucide name, including non-round-tripping exports", async () => {
+    const user = userEvent.setup();
+    render(
+      <AppearanceForm
+        title="New category"
+        label="Name"
+        buttonLabel="Create category"
+        onSubmit={noop}
+        onCancel={noop}
+      />,
+    );
+
+    await user.type(screen.getByLabelText("Search icons"), "a-arrow-down");
+    expect(await screen.findByRole("button", { name: "a-arrow-down icon" })).toBeTruthy();
+  });
+});
+
+describe("entity forms", () => {
+  const categories = [{ id: "cat-1", name: "Home", icon: "house", color: "green" }];
+
+  it("lets a task carry a category into its payload", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<TaskForm categories={categories} onSubmit={onSubmit} onCancel={noop} />);
+
+    await user.type(screen.getByLabelText("Title"), "Water plants");
+    await user.selectOptions(screen.getByLabelText("Category"), "cat-1");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ categoryId: "cat-1" }));
+  });
+
+  it("lets a message carry a category into its payload", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<MessageForm categories={categories} onSubmit={onSubmit} onCancel={noop} />);
+
+    await user.type(screen.getByLabelText("Title"), "Landlord wrote");
+    await user.selectOptions(screen.getByLabelText("Category"), "cat-1");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+
+    expect(onSubmit).toHaveBeenCalledWith("Landlord wrote", "", "cat-1");
+  });
+
+  it("keeps delete as quiet red text on the edit screen", () => {
+    render(
+      <TaskForm
+        editing
+        onSubmit={noop}
+        onCancel={noop}
+        onDelete={noop}
+        initialDraft={{
+          title: "Water plants",
+          plannedDay: "",
+          series: "none",
+          cadence: "daily",
+          routine: "none",
+          every: 2,
+          everyUnit: "weeks",
+          waiting: false,
+          waitingReason: "",
+          remindAt: "",
+          remindTime: "",
+        }}
+      />,
+    );
+
+    const form = screen.getByLabelText("Edit task");
+    const del = within(form).getByRole("button", { name: "Delete task" });
+    expect(del.className).toContain("text-destructive");
+    expect(del.className).not.toContain("bg-destructive");
+  });
+});

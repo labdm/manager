@@ -51,6 +51,31 @@ export async function listCategories(
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/**
+ * A task or message may use only a live category from its own group. Null
+ * clears the link; undefined leaves an existing link untouched on updates.
+ */
+export async function resolveCategoryForItem(
+  db: DatabaseReader,
+  userId: Id<"users">,
+  categoryId: Id<"categories"> | null | undefined,
+  groupId: Id<"spaces">,
+): Promise<Id<"categories"> | null | undefined> {
+  if (categoryId === undefined) return undefined;
+  if (categoryId === null) return null;
+  const category = await db.get(categoryId);
+  if (
+    !category ||
+    category.deletedAt !== undefined ||
+    String(category.groupId) !== String(groupId)
+  ) {
+    throw new Error("Category not found");
+  }
+  const groups = await readableGroupIds(db, userId);
+  if (!groups.has(String(category.groupId))) throw new Error("Category not found");
+  return categoryId;
+}
+
 export async function createCategory(
   db: DatabaseWriter,
   userId: Id<"users">,

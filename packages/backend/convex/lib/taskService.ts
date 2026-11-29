@@ -13,6 +13,7 @@ import {
   readableGroupIds,
   resolveGroupId,
 } from "./groupService";
+import { resolveCategoryForItem } from "./categoryService";
 import { fireStateRoutings, stateRevision } from "./routingService";
 import {
   DEFAULT_TIMEZONE,
@@ -45,6 +46,7 @@ export type TaskView = {
   dueAt: number | null;
   ownerId: Id<"users">;
   groupId: Id<"spaces">;
+  categoryId?: Id<"categories">;
   deletedAt?: number;
   completedAt?: number;
   notes?: string;
@@ -114,6 +116,7 @@ export function taskView(
     dueAt: task.dueAt ?? null,
     ownerId: task.ownerId,
     groupId: task.groupId,
+    ...(task.categoryId ? { categoryId: task.categoryId } : {}),
     deletedAt: task.deletedAt,
     completedAt: task.completedAt,
     notes: task.notes,
@@ -300,6 +303,7 @@ export type CreateTaskInput = {
   overduePolicy?: string;
   origin?: "self" | "agent" | "member";
   groupId?: Id<"spaces">;
+  categoryId?: Id<"categories"> | null;
   presentationHint?: string;
   presentation?: string;
   resourceEffect?: ResourceEffect;
@@ -364,6 +368,12 @@ export async function createTask(
   const presentation = normalizePresentation(input.presentation);
   const groupId = await resolveGroupId(db, ownerId, input.groupId);
   await assertCanWriteGroup(db, ownerId, groupId);
+  const categoryId = await resolveCategoryForItem(
+    db,
+    ownerId,
+    input.categoryId,
+    groupId,
+  );
   const now = Date.now();
   const anchor = routine.kind === "interval" ? (input.routineAnchor ?? now) : undefined;
   const storedRoutine = routine.kind === "interval" ? { ...routine, anchorOn: anchor } : routine;
@@ -390,6 +400,7 @@ export async function createTask(
     seenAt,
     ownerId,
     groupId,
+    categoryId: categoryId ?? undefined,
     presentationHint: input.presentationHint,
     presentation,
     recurrenceId: input.recurrenceId,
@@ -444,6 +455,7 @@ export type UpdateTaskInput = {
   presentation?: string;
   done?: boolean;
   groupId?: Id<"spaces">;
+  categoryId?: Id<"categories"> | null;
   routineKind?: string;
   intervalEvery?: number;
   intervalUnit?: string;
@@ -471,9 +483,16 @@ export async function updateTask(
   if (targetGroupId !== task.groupId) {
     await assertCanWriteGroup(db, ownerId, targetGroupId);
   }
+  const categoryId = await resolveCategoryForItem(
+    db,
+    ownerId,
+    input.categoryId,
+    targetGroupId,
+  );
 
   const patch: Partial<Doc<"tasks">> = {};
   if (input.groupId !== undefined) patch.groupId = targetGroupId;
+  if (categoryId !== undefined) patch.categoryId = categoryId ?? undefined;
 
   if (input.title !== undefined) {
     patch.title = normalizeTitle(input.title);

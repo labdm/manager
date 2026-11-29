@@ -98,7 +98,7 @@ export const listAlertsRef = makeFunctionReference<
 
 export const createAlertRef = makeFunctionReference<
   "mutation",
-  { title: string; body?: string },
+  { title: string; body?: string; categoryId?: string | null },
   unknown
 >("alerts:create");
 
@@ -110,7 +110,7 @@ export const readAlertRef = makeFunctionReference<
 
 export const updateAlertRef = makeFunctionReference<
   "mutation",
-  { id: string; title?: string; body?: string },
+  { id: string; title?: string; body?: string; categoryId?: string | null },
   unknown
 >("alerts:update");
 

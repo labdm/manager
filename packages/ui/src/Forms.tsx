@@ -1,10 +1,11 @@
-import { useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
+import { useDeferredValue, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowLeft, Search } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
-import { iconChoices } from "./iconCatalog";
+import { iconChoices, resolveLucideIcon } from "./iconCatalog";
+import { cn } from "./lib/utils";
 import { COLOR_OPTIONS, colorClass } from "./shellFacts";
-import type { ActivityValue, TaskFormDraft } from "./shellTypes";
+import type { ActivityValue, CategoryRecord, TaskFormDraft } from "./shellTypes";
 
 export function FormFrame({
   title,
@@ -19,31 +20,116 @@ export function FormFrame({
 }) {
   return (
     <section
-      className="nav-clearance flex h-full flex-col gap-4 overflow-y-auto p-4"
+      className="nav-clearance flex h-full min-h-0 flex-col p-4"
       aria-label={title}
     >
-      <div className="flex items-center gap-2">
+      <header className="flex shrink-0 items-center gap-2">
         <Button type="button" variant="ghost" size="icon" aria-label="Back" onClick={onCancel}>
           <ArrowLeft aria-hidden="true" />
         </Button>
         <h2 className="text-lg font-semibold">{title}</h2>
-      </div>
+      </header>
       {error ? (
-        <p role="alert" className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
+        <p role="alert" className="mt-3 shrink-0 rounded-md bg-destructive/10 p-2 text-sm text-destructive">
           {error}
         </p>
       ) : null}
-      {children}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-4">
+        {children}
+      </div>
     </section>
+  );
+}
+
+/**
+ * Every form ends the same way: destructive text on the left, primary action
+ * on the right. The back arrow at the top remains the cancel path.
+ */
+export function FormActions({
+  primaryLabel,
+  onDelete,
+  deleteLabel = "Delete",
+  disabled,
+  destructive,
+}: {
+  primaryLabel: string;
+  onDelete?: () => void;
+  deleteLabel?: string;
+  disabled?: boolean;
+  destructive?: boolean;
+}) {
+  return (
+    <div className="sticky bottom-0 mt-auto flex items-center justify-between gap-3 border-t bg-background py-3">
+      <span className="min-w-0">
+        {onDelete ? (
+          <button
+            type="button"
+            onClick={onDelete}
+            className="rounded text-left text-sm font-medium text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {deleteLabel}
+          </button>
+        ) : null}
+      </span>
+      {destructive ? (
+        <button
+          type="submit"
+          disabled={disabled}
+          className="shrink-0 rounded text-sm font-medium text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+        >
+          {primaryLabel}
+        </button>
+      ) : (
+        <Button type="submit" disabled={disabled} className="shrink-0">
+          {primaryLabel}
+        </Button>
+      )}
+    </div>
   );
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-1 text-sm font-medium">
+    <label className="flex shrink-0 flex-col gap-1 text-sm font-medium">
       {label}
       {children}
     </label>
+  );
+}
+
+function CategoryField({
+  categories,
+  value,
+  onChange,
+}: {
+  categories: ReadonlyArray<CategoryRecord>;
+  value?: string | null;
+  onChange: (categoryId: string | null) => void;
+}) {
+  const selected = categories.find((category) => category.id === value);
+  const Icon = selected ? resolveLucideIcon(selected.icon) : null;
+  return (
+    <Field label="Category">
+      <span className="flex items-center gap-2">
+        {Icon ? (
+          <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-md", colorClass(selected?.color))}>
+            <Icon className="size-4" aria-hidden="true" />
+          </span>
+        ) : null}
+        <select
+          className="flex h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base sm:text-sm"
+          value={value ?? ""}
+          onChange={(event) => onChange(event.target.value || null)}
+        >
+          <option value="">No category</option>
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.name ?? category.title ?? "Category"}
+            </option>
+          ))}
+        </select>
+      </span>
+    </Field>
   );
 }
 
@@ -70,6 +156,7 @@ export function TaskForm({
   initialDraft,
   editing = false,
   onDelete,
+  categories = [],
 }: {
   onSubmit: (draft: TaskFormDraft) => Promise<void> | void;
   onCancel: () => void;
@@ -77,6 +164,7 @@ export function TaskForm({
   initialDraft?: TaskFormDraft;
   editing?: boolean;
   onDelete?: () => void;
+  categories?: ReadonlyArray<CategoryRecord>;
 }) {
   const [draft, setDraft] = useState<TaskFormDraft>(initialDraft ?? emptyTaskDraft());
   const [pending, setPending] = useState(false);
@@ -94,7 +182,7 @@ export function TaskForm({
 
   return (
     <FormFrame title={editing ? "Edit task" : "New task"} onCancel={onCancel} error={error}>
-      <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
+      <form onSubmit={(event) => void submit(event)} className="flex min-h-0 flex-1 flex-col gap-4">
         <Field label="Title">
           <Input
             value={draft.title}
@@ -102,6 +190,11 @@ export function TaskForm({
             placeholder="What needs doing?"
           />
         </Field>
+        <CategoryField
+          categories={categories}
+          value={draft.categoryId}
+          onChange={(categoryId) => setDraft({ ...draft, categoryId: categoryId ?? undefined })}
+        />
         <Field label="Notes">
           <Input
             value={draft.notes ?? ""}
@@ -159,7 +252,7 @@ export function TaskForm({
             </Field>
           </div>
         ) : null}
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex shrink-0 items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={draft.waiting}
@@ -193,16 +286,12 @@ export function TaskForm({
             />
           </Field>
         )}
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={pending}>
-            {editing ? "Save task" : "Create task"}
-          </Button>
-          {onDelete ? (
-            <Button type="button" variant="destructive" onClick={onDelete}>
-              Delete task
-            </Button>
-          ) : null}
-        </div>
+        <FormActions
+          primaryLabel={editing ? "Save task" : "Create task"}
+          disabled={pending}
+          onDelete={onDelete}
+          deleteLabel="Delete task"
+        />
       </form>
     </FormFrame>
   );
@@ -214,25 +303,30 @@ export function MessageForm({
   error,
   initialTitle = "",
   initialBody = "",
+  initialCategoryId,
   editing = false,
+  categories = [],
 }: {
-  onSubmit: (title: string, body: string) => Promise<void> | void;
+  onSubmit: (title: string, body: string, categoryId: string | null) => Promise<void> | void;
   onCancel: () => void;
   error?: string | null;
   initialTitle?: string;
   initialBody?: string;
+  initialCategoryId?: string | null;
   editing?: boolean;
+  categories?: ReadonlyArray<CategoryRecord>;
 }) {
   const [title, setTitle] = useState(initialTitle);
   const [body, setBody] = useState(initialBody);
+  const [categoryId, setCategoryId] = useState<string | null>(initialCategoryId ?? null);
 
   return (
     <FormFrame title={editing ? "Edit message" : "New message"} onCancel={onCancel} error={error}>
       <form
-        className="flex flex-col gap-4"
+        className="flex min-h-0 flex-1 flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (title.trim()) void onSubmit(title.trim(), body.trim());
+          if (title.trim()) void onSubmit(title.trim(), body.trim(), categoryId);
         }}
       >
         <Field label="Title">
@@ -241,7 +335,8 @@ export function MessageForm({
         <Field label="Body">
           <Input value={body} onChange={(event) => setBody(event.target.value)} />
         </Field>
-        <Button type="submit">{editing ? "Save message" : "Send message"}</Button>
+        <CategoryField categories={categories} value={categoryId} onChange={setCategoryId} />
+        <FormActions primaryLabel={editing ? "Save message" : "Send message"} />
       </form>
     </FormFrame>
   );
@@ -266,7 +361,7 @@ export function NameForm({
   return (
     <FormFrame title={title} onCancel={onCancel} error={error}>
       <form
-        className="flex flex-col gap-4"
+        className="flex min-h-0 flex-1 flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (value.trim()) void onSubmit(value.trim());
@@ -275,7 +370,7 @@ export function NameForm({
         <Field label={label}>
           <Input value={value} onChange={(event) => setValue(event.target.value)} />
         </Field>
-        <Button type="submit">{buttonLabel}</Button>
+        <FormActions primaryLabel={buttonLabel} />
       </form>
     </FormFrame>
   );
@@ -296,22 +391,81 @@ function AppearanceFields({
   onChange: (next: AppearanceDraft) => void;
 }) {
   const [query, setQuery] = useState("");
-  const choices = iconChoices(query).slice(0, 48);
+  const deferredQuery = useDeferredValue(query);
+  const choices = iconChoices(deferredQuery);
+  const PreviewIcon = resolveLucideIcon(icon);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <Field label="Icon">
-        <Input
-          aria-label="Search icons"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search icons"
-        />
+        <span className="relative block">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            aria-label="Search icons"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search icons"
+            className="pl-9"
+          />
+        </span>
       </Field>
       <div
         role="group"
+        aria-label="Appearance preview"
+        className="flex shrink-0 items-center gap-3 rounded-xl border bg-card p-3"
+      >
+        <span
+          role="img"
+          aria-label="Icon preview"
+          className={cn("flex size-16 shrink-0 items-center justify-center rounded-2xl border", colorClass(color))}
+        >
+          <PreviewIcon className="size-9" aria-hidden="true" />
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-medium">{icon ?? "No icon selected"}</span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {color ? `${color} preview` : "Default color preview"}
+          </span>
+        </span>
+      </div>
+      <div className="shrink-0">
+        <span className="text-sm font-medium">Color</span>
+        <div role="group" aria-label="Color choices" className="mt-1 flex flex-wrap gap-2">
+          <button
+            type="button"
+            aria-label="Default color"
+            aria-pressed={!color}
+            title="Default color"
+            className={cn(
+              "size-7 rounded-full border-2 border-dashed border-muted-foreground/60 bg-background",
+              !color ? "ring-2 ring-ring ring-offset-2" : "",
+            )}
+            onClick={() => onChange({ icon, color: undefined })}
+          />
+          {COLOR_OPTIONS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-label={option.label}
+              aria-pressed={color === option.id}
+              title={option.label}
+              className={cn(
+                "size-7 rounded-full border-2",
+                colorClass(option.id),
+                color === option.id ? "ring-2 ring-ring ring-offset-2" : "",
+              )}
+              onClick={() => onChange({ icon, color: option.id })}
+            />
+          ))}
+        </div>
+      </div>
+      <div
+        role="group"
         aria-label="Icon choices"
-        className="grid max-h-32 grid-cols-6 gap-1 overflow-y-auto rounded-lg border bg-card p-2"
+        className="grid min-h-0 flex-1 grid-cols-5 content-start gap-1.5 overflow-y-auto rounded-xl border bg-card p-2 sm:grid-cols-8 lg:grid-cols-10 2xl:grid-cols-12"
       >
         {choices.length === 0 ? (
           <p className="col-span-full p-2 text-xs text-muted-foreground">No icons match.</p>
@@ -320,45 +474,24 @@ function AppearanceFields({
           const Icon = choice.icon;
           const selected = icon === choice.name;
           return (
-            <Button
+            <button
               key={choice.name}
               type="button"
-              size="icon"
-              variant={selected ? "secondary" : "ghost"}
               aria-label={`${choice.name} icon`}
               aria-pressed={selected}
               title={choice.name}
+              className={cn(
+                "flex aspect-square w-full min-w-0 items-center justify-center rounded-lg border border-transparent transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                colorClass(color),
+                selected && "ring-2 ring-ring ring-offset-2",
+                !color && "text-muted-foreground hover:text-foreground",
+              )}
               onClick={() => onChange({ icon: selected ? undefined : choice.name, color })}
             >
-              <Icon aria-hidden="true" />
-            </Button>
+              <Icon className="size-5" aria-hidden="true" />
+            </button>
           );
         })}
-      </div>
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Color</span>
-        <div role="group" aria-label="Color choices" className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            aria-label="Default color"
-            aria-pressed={!color}
-            className={`size-7 rounded-full border border-dashed text-[10px] font-semibold ${!color ? "ring-2 ring-ring ring-offset-2" : ""}`}
-            onClick={() => onChange({ icon, color: undefined })}
-          >
-            Default
-          </button>
-          {COLOR_OPTIONS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-label={option.label}
-              aria-pressed={color === option.id}
-              title={option.label}
-              className={`size-7 rounded-full border-2 ${colorClass(option.id)} ${color === option.id ? "ring-2 ring-ring ring-offset-2" : ""}`}
-              onClick={() => onChange({ icon, color: option.id })}
-            />
-          ))}
-        </div>
       </div>
     </div>
   );
@@ -394,7 +527,7 @@ export function AppearanceForm({
   return (
     <FormFrame title={title} onCancel={onCancel} error={error}>
       <form
-        className="flex flex-col gap-4"
+        className="flex min-h-0 flex-1 flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (!value.trim()) return;
@@ -407,18 +540,19 @@ export function AppearanceForm({
         <Field label={label}>
           <Input value={value} onChange={(event) => setValue(event.target.value)} />
         </Field>
-        <AppearanceFields icon={icon} color={color} onChange={(next) => {
-          setIcon(next.icon);
-          setColor(next.color);
-        }} />
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit">{buttonLabel}</Button>
-          {onDelete ? (
-            <Button type="button" variant="destructive" onClick={onDelete}>
-              Delete group
-            </Button>
-          ) : null}
-        </div>
+        <AppearanceFields
+          icon={icon}
+          color={color}
+          onChange={(next) => {
+            setIcon(next.icon);
+            setColor(next.color);
+          }}
+        />
+        <FormActions
+          primaryLabel={buttonLabel}
+          onDelete={onDelete}
+          deleteLabel="Delete group"
+        />
       </form>
     </FormFrame>
   );
@@ -441,13 +575,13 @@ export function DeleteGroupForm({
   return (
     <FormFrame title="Delete group" onCancel={onCancel} error={error}>
       <form
-        className="flex flex-col gap-4"
+        className="flex min-h-0 flex-1 flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (ready) void onSubmit(confirmation);
         }}
       >
-        <div className="rounded-xl border bg-card p-3 text-sm text-muted-foreground">
+        <div className="shrink-0 rounded-xl border bg-card p-3 text-sm text-muted-foreground">
           <p>
             Deleting <span className="font-medium text-foreground">{groupName ?? "this group"}</span>{" "}
             hides it from everyone. Tasks and messages stay where they are.
@@ -461,9 +595,7 @@ export function DeleteGroupForm({
             placeholder="DELETE"
           />
         </Field>
-        <Button type="submit" variant="destructive" disabled={!ready}>
-          Delete group
-        </Button>
+        <FormActions primaryLabel="Delete group" disabled={!ready} destructive />
       </form>
     </FormFrame>
   );
@@ -484,13 +616,13 @@ export function InviteForm({
   return (
     <FormFrame title="Invite to group" onCancel={onCancel} error={error}>
       <form
-        className="flex flex-col gap-4"
+        className="flex min-h-0 flex-1 flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (email.trim()) void onSubmit(email.trim());
         }}
       >
-        <div className="rounded-xl border bg-card p-3">
+        <div className="shrink-0 rounded-xl border bg-card p-3">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Inviting to
           </p>
@@ -505,10 +637,10 @@ export function InviteForm({
             placeholder="friend@example.com"
           />
         </Field>
-        <p className="text-xs text-muted-foreground">
+        <p className="shrink-0 text-xs text-muted-foreground">
           They’ll see the invitation when they sign in and can join from there.
         </p>
-        <Button type="submit">Send invite</Button>
+        <FormActions primaryLabel="Send invite" />
       </form>
     </FormFrame>
   );
@@ -528,7 +660,7 @@ export function ResourceForm({
   return (
     <FormFrame title="New resource" onCancel={onCancel} error={error}>
       <form
-        className="flex flex-col gap-4"
+        className="flex min-h-0 flex-1 flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (title.trim()) void onSubmit(title.trim(), Number(quantity) || 0);
@@ -544,7 +676,7 @@ export function ResourceForm({
             onChange={(event) => setQuantity(event.target.value)}
           />
         </Field>
-        <Button type="submit">Create resource</Button>
+        <FormActions primaryLabel="Create resource" />
       </form>
     </FormFrame>
   );
@@ -565,7 +697,7 @@ export function RoutingForm({
   return (
     <FormFrame title="New routing" onCancel={onCancel} error={error}>
       <form
-        className="flex flex-col gap-4"
+        className="flex min-h-0 flex-1 flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (name.trim() && title.trim()) void onSubmit(name.trim(), cadence, title.trim());
@@ -590,7 +722,7 @@ export function RoutingForm({
         <Field label="Task title">
           <Input value={title} onChange={(event) => setTitle(event.target.value)} />
         </Field>
-        <Button type="submit">Create routing</Button>
+        <FormActions primaryLabel="Create routing" />
       </form>
     </FormFrame>
   );
@@ -611,7 +743,7 @@ export function ProgressionForm({
   return (
     <FormFrame title="New progression" onCancel={onCancel} error={error}>
       <form
-        className="flex flex-col gap-4"
+        className="flex min-h-0 flex-1 flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           const parsed = Number(target);
@@ -628,7 +760,7 @@ export function ProgressionForm({
         <Field label="Unit">
           <Input value={unit} onChange={(event) => setUnit(event.target.value)} />
         </Field>
-        <Button type="submit">Create progression</Button>
+        <FormActions primaryLabel="Create progression" />
       </form>
     </FormFrame>
   );

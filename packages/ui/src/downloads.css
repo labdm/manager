@@ -343,6 +343,10 @@
   }
 }
 
+.dark .download-shell .error {
+  color: #ffab96;
+}
+
 .download-footer {
   padding-top: 1.5rem;
   color: var(--muted);
@@ -427,6 +431,27 @@
     background: #203b2a;
     color: #8fe0a5;
   }
+}
+
+.dark .download-shell {
+  --paper: #171612;
+  --surface: #211f1a;
+  --ink: #f3efe4;
+  --muted: #b5ac9c;
+  --line: #3c372e;
+  --accent: #6ed3ae;
+  --accent-soft: #1f3b30;
+  color-scheme: dark;
+}
+
+.dark .asset-ios .asset-platform {
+  background: #3d321f;
+  color: #e6bf7c;
+}
+
+.dark .asset-android .asset-platform {
+  background: #203b2a;
+  color: #8fe0a5;
 }
 
 @media (prefers-reduced-motion: reduce) {

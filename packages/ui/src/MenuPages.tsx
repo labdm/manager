@@ -17,6 +17,8 @@ import {
 } from "./pushClient";
 import { savePushSubscriptionRef, sendTestPushRef } from "./homeApi";
 import { minutesToTimeStr, timeStrToMinutes } from "./taskFacts";
+import { ThemeSettings } from "./ThemeSettings";
+import type { ResolvedTheme, ThemePreference } from "./theme";
 import { CHANGELOG, DONATE_URL } from "./support";
 import type { BoardSlice } from "./homeTypes";
 import type {
@@ -39,6 +41,9 @@ export interface MenuPageViewProps {
   page: MenuPage;
   board: BoardSlice | null;
   activity: ActivityValue;
+  themePreference: ThemePreference;
+  themeResolved: ResolvedTheme;
+  onThemeChange: (value: ThemePreference) => void;
   resetMinute: number;
   routings: RoutingItem[];
   events: ReadonlyArray<{ id: string; title: string; kind?: string }>;
@@ -168,6 +173,9 @@ export function MenuPageView({
   page,
   board,
   activity,
+  themePreference,
+  themeResolved,
+  onThemeChange,
   resetMinute,
   routings,
   events,
@@ -233,6 +241,11 @@ export function MenuPageView({
       {page === "settings" ? (
         <div className="flex flex-col gap-3">
           <ActivityControl value={activity} onChange={onActivityChange} />
+          <ThemeSettings
+            preference={themePreference}
+            resolved={themeResolved}
+            onChange={onThemeChange}
+          />
           <section className="flex flex-col gap-2 rounded-xl border bg-card p-3">
             <h3 className="text-sm font-medium">Reset time</h3>
             <p className="text-xs text-muted-foreground">

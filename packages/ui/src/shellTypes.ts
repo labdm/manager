@@ -59,6 +59,7 @@ export interface FeedRow {
   title: string;
   body?: string | null;
   isNew?: boolean;
+  categoryId?: string | null;
   categoryIcon?: string | null;
   categoryColor?: string | null;
   progress?: string | null;
@@ -128,6 +129,9 @@ export interface AlertRecord {
   origin?: string | null;
   source?: string | null;
   groupId?: string | null;
+  categoryId?: string | null;
+  categoryIcon?: string | null;
+  categoryColor?: string | null;
 }
 
 export interface RoutingItem {
@@ -176,6 +180,7 @@ export type FormKind = (typeof FORM_KINDS)[number];
 
 export interface TaskFormDraft {
   title: string;
+  categoryId?: string;
   notes?: string;
   location?: string;
   deadline?: string;

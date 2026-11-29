@@ -13,6 +13,7 @@ export const BOARD_TABS: ReadonlyArray<{ id: Exclude<BoardTab, "events">; label:
 /** A task as it appears on the mixed board. */
 export interface BoardTask extends TaskItem {
   pinned?: boolean;
+  categoryId?: string | null;
   categoryIcon?: string | null;
   categoryColor?: string | null;
   questMark?: boolean;
@@ -66,6 +67,9 @@ export interface AlertItem {
   authorOrigin?: string | null;
   source?: string | null;
   groupId?: string | null;
+  categoryId?: string | null;
+  categoryIcon?: string | null;
+  categoryColor?: string | null;
 }
 
 export interface QuestionOption {

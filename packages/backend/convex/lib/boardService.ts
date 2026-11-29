@@ -93,6 +93,9 @@ export type AlertView = {
   authorOrigin: Doc<"alerts">["authorOrigin"];
   source: string;
   groupId: Id<"spaces">;
+  categoryId?: Id<"categories">;
+  categoryIcon?: string | null;
+  categoryColor?: string | null;
   seenAt?: number;
 };
 
@@ -108,7 +111,13 @@ export type BoardSlice = {
   tab: SliceTab;
   activeEventId: string | null;
   unseen: Record<SliceTab, number>;
-  tasks: Array<TaskView & { pinned: boolean }>;
+  tasks: Array<
+    TaskView & {
+      pinned: boolean;
+      categoryIcon?: string | null;
+      categoryColor?: string | null;
+    }
+  >;
   resources: ResourceView[];
   progressions: ProgressionView[];
   quests: QuestView[];
@@ -298,14 +307,11 @@ export async function boardSlice(
     // Repeating tasks never leak into Quests, whatever view is selected.
     tasks = tasks.filter((task) => inTab(task, "tasks"));
     if (activeView.kind === "template" && activeView.categoryId) {
-      tasks = tasks.filter((task) =>
-        attached(
-          attachments,
-          "task",
-          String(task.id),
-          "category",
-          String(activeView.categoryId),
-        ),
+      const categoryId = String(activeView.categoryId);
+      tasks = tasks.filter(
+        (task) =>
+          String(task.categoryId ?? "") === categoryId ||
+          attached(attachments, "task", String(task.id), "category", categoryId),
       );
     } else if (activeView.kind === "computed") {
       if (activeView.computedKey === "new") {
@@ -390,11 +396,27 @@ export async function boardSlice(
 
   unseen[input.tab] = unseenCount(tasks);
 
+  const categoryDocs = (await readableDocs(db, ownerId, "categories")).filter(
+    (row) => row.deletedAt === undefined,
+  );
+  const categoryById = new Map(categoryDocs.map((row) => [String(row._id), row]));
+  const withCategoryAppearance = <T extends { categoryId?: Id<"categories"> }>(row: T) => {
+    const category = row.categoryId ? categoryById.get(String(row.categoryId)) : undefined;
+    if (!category) return row;
+    return {
+      ...row,
+      categoryIcon: category.icon ?? null,
+      categoryColor: category.color ?? null,
+    };
+  };
+
   const boardTasks = tasks
-    .map((task) => ({
-      ...task,
-      pinned: pinned(pins, "task", String(task.id)),
-    }))
+    .map((task) =>
+      withCategoryAppearance({
+        ...task,
+        pinned: pinned(pins, "task", String(task.id)),
+      }),
+    )
     .sort((a, b) => Number(b.pinned) - Number(a.pinned));
 
   const inGroup = <T extends { groupId: Id<"spaces"> }>(rows: T[]): T[] =>
@@ -456,16 +478,19 @@ export async function boardSlice(
       (row.authorOrigin === "agent" || row.authorOrigin === "member")
     );
   });
-  const alerts: AlertView[] = boardAlerts.map((row) => ({
-    id: String(row._id),
-    title: row.title,
-    body: row.body ?? "",
-    kind: row.kind,
-    authorOrigin: row.authorOrigin,
-    source: row.source,
-    groupId: row.groupId,
-    seenAt: row.seenAt,
-  }));
+  const alerts: AlertView[] = boardAlerts.map((row) =>
+    withCategoryAppearance({
+      id: String(row._id),
+      title: row.title,
+      body: row.body ?? "",
+      kind: row.kind,
+      authorOrigin: row.authorOrigin,
+      source: row.source,
+      groupId: row.groupId,
+      ...(row.categoryId ? { categoryId: row.categoryId } : {}),
+      seenAt: row.seenAt,
+    }),
+  );
 
   const questions: QuestionView[] = inGroup(questionDocs)
     .filter((row) => row.deletedAt === undefined && row.answeredAt === undefined)

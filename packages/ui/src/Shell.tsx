@@ -109,6 +109,7 @@ import {
 import type { BoardSlice } from "./homeTypes";
 import { resolveLucideIcon } from "./iconCatalog";
 import { cn } from "./lib/utils";
+import { useThemePreference } from "./theme";
 import {
   alertToRow,
   chipBadge,
@@ -571,6 +572,7 @@ export function Shell({
   vapidPublicKey?: string;
   update?: UpdateControl;
 } = {}) {
+  const theme = useThemePreference();
   const convex = useConvex();
   const ensureUser = useMutation(ensureUserRef);
   const sliceBoard = useMutation(boardSliceRef);
@@ -1146,6 +1148,7 @@ export function Shell({
         : "none";
     return {
       title: row.title,
+      categoryId: task?.categoryId ?? row.categoryId ?? undefined,
       notes: row.body ?? task?.notes ?? "",
       location: task?.location ?? "",
       deadline: timestampToDateTimeLocal(task?.deadlineAt ?? null),
@@ -1177,11 +1180,25 @@ export function Shell({
     }
   }
 
-  async function submitMessage(title: string, body: string) {
+  async function submitMessage(title: string, body: string, categoryId: string | null) {
     try {
-      await createAlert(body ? { title, body } : { title });
+      await createAlert({
+        title,
+        ...(body ? { body } : {}),
+        ...(categoryId ? { categoryId } : {}),
+      });
+      const category = categories.find((item) => item.id === categoryId);
       setAlerts((previous) => [
-        { id: `local-${Date.now()}`, title, body, origin: "self", seenAt: Date.now() },
+        {
+          id: `local-${Date.now()}`,
+          title,
+          body,
+          categoryId,
+          categoryIcon: category?.icon,
+          categoryColor: category?.color,
+          origin: "self",
+          seenAt: Date.now(),
+        },
         ...previous,
       ]);
       setForm(null);
@@ -1190,13 +1207,25 @@ export function Shell({
     }
   }
 
-  async function submitMessageEdit(title: string, body: string) {
+  async function submitMessageEdit(title: string, body: string, categoryId: string | null) {
     const row = editingRow;
     if (!row?.alertId) return;
     try {
-      await updateAlert({ id: row.alertId, title, body });
+      await updateAlert({ id: row.alertId, title, body, categoryId });
+      const category = categories.find((item) => item.id === categoryId);
       setAlerts((previous) =>
-        previous.map((alert) => (alert.id === row.alertId ? { ...alert, title, body } : alert)),
+        previous.map((alert) =>
+          alert.id === row.alertId
+            ? {
+                ...alert,
+                title,
+                body,
+                categoryId,
+                categoryIcon: category?.icon,
+                categoryColor: category?.color,
+              }
+            : alert,
+        ),
       );
       setForm(null);
       setEditingRow(null);
@@ -1399,11 +1428,19 @@ export function Shell({
   function renderForm(kind: FormKind): ReactNode {
     switch (kind) {
       case "task":
-        return <TaskForm onSubmit={(draft) => void submitTask(draft)} onCancel={resetPanes} error={error} />;
+        return (
+          <TaskForm
+            categories={categories}
+            onSubmit={(draft) => void submitTask(draft)}
+            onCancel={resetPanes}
+            error={error}
+          />
+        );
       case "editTask":
         return (
           <TaskForm
             editing
+            categories={categories}
             initialDraft={editingRow ? taskDraftFromRow(editingRow) : emptyTaskDraft()}
             onSubmit={(draft) => void submitTaskEdit(draft)}
             onCancel={resetPanes}
@@ -1412,14 +1449,23 @@ export function Shell({
           />
         );
       case "message":
-        return <MessageForm onSubmit={(title, body) => void submitMessage(title, body)} onCancel={resetPanes} error={error} />;
+        return (
+          <MessageForm
+            categories={categories}
+            onSubmit={(title, body, categoryId) => void submitMessage(title, body, categoryId)}
+            onCancel={resetPanes}
+            error={error}
+          />
+        );
       case "editMessage":
         return (
           <MessageForm
             editing
+            categories={categories}
             initialTitle={editingRow?.title ?? ""}
             initialBody={editingRow?.body ?? ""}
-            onSubmit={(title, body) => void submitMessageEdit(title, body)}
+            initialCategoryId={editingRow?.categoryId}
+            onSubmit={(title, body, categoryId) => void submitMessageEdit(title, body, categoryId)}
             onCancel={resetPanes}
             error={error}
           />
@@ -1570,11 +1616,6 @@ export function Shell({
 
     return (
       <div className="flex flex-col gap-3 p-3">
-        {destination === "messages" ? (
-          <Button type="button" className="self-start" onClick={() => openForm("message")}>
-            Compose message
-          </Button>
-        ) : null}
         {destination === "tasks" ? (
           <SectionMeter
             rows={rows.map((row) => (justDone.has(row.id) ? { ...row, done: true, waiting: false } : row))}
@@ -1661,6 +1702,9 @@ export function Shell({
             buildInfo={buildInfo}
             vapidPublicKey={vapidPublicKey}
             update={update}
+            themePreference={theme.preference}
+            themeResolved={theme.resolved}
+            onThemeChange={theme.setPreference}
             onSignOut={onSignOut}
             onActivityChange={(value) => void changeActivity(value)}
             onResetMinuteChange={(value) => void changeResetMinute(value)}
