@@ -1,5 +1,6 @@
 import {
   CHIPS,
+  DEFAULT_DESTINATION,
   DESTINATIONS,
   FORM_KINDS,
   MENU_ITEMS,
@@ -50,7 +51,7 @@ export function readShellLocation(search: string): ShellLocation {
       oneOf(
         DESTINATIONS.map((item) => item.id),
         value(params, KEYS.destination),
-      ) ?? "tasks",
+      ) ?? DEFAULT_DESTINATION,
     chip: oneOf(CHIPS.map((item) => item.id), value(params, KEYS.chip)) ?? "all",
     groupId: value(params, KEYS.group),
     selectedGroupId: value(params, KEYS.selectedGroup),
@@ -68,7 +69,7 @@ export function writeShellLocation(location: ShellLocation): void {
   const params = new URLSearchParams(window.location.search);
   for (const key of Object.values(KEYS)) params.delete(key);
 
-  if (location.destination !== "tasks") params.set(KEYS.destination, location.destination);
+  if (location.destination !== DEFAULT_DESTINATION) params.set(KEYS.destination, location.destination);
   if (location.chip !== "all") params.set(KEYS.chip, location.chip);
   if (location.groupId) params.set(KEYS.group, location.groupId);
   if (location.selectedGroupId) params.set(KEYS.selectedGroup, location.selectedGroupId);

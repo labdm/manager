@@ -193,7 +193,9 @@ export async function reconcileRecurrence(
   const existing = await occurrences(db, recurrence._id);
   const byPeriod = new Map<number, Doc<"tasks">>();
   for (const row of existing) {
-    if (row.periodStart !== undefined && row.deletedAt === undefined) {
+    // A soft-deleted occurrence still owns its period. Deletion is deletion:
+    // the period must never be minted again by a later reconcile.
+    if (row.periodStart !== undefined) {
       byPeriod.set(row.periodStart, row);
     }
   }

@@ -214,6 +214,112 @@ describe("recurrence", () => {
     expect(db.all("tasks")[0].periodStart).toBe(recurrence.anchorOn);
   });
 
+  it("replace: a deleted weekly occurrence is never re-minted, later weeks still are", async () => {
+    const db = fakeDb();
+    await seedUser(db, OWNER);
+    const writer = db.asWriter();
+    const lastWeek = periodStartFor("weekly", NOW - 7 * 86_400_000, TZ);
+    const recurrence = await createRecurrence(
+      writer,
+      OWNER,
+      {
+        behavior: "replace",
+        cadence: "weekly",
+        timezone: TZ,
+        title: "Weekly review",
+        anchorOn: lastWeek,
+      },
+      NOW,
+    );
+    await reconcileRecurrence(writer, recurrence, NOW);
+
+    const currentStart = periodStartFor("weekly", NOW, TZ);
+    const current = db
+      .all("tasks")
+      .find((row) => row.periodStart === currentStart) as unknown as Doc<"tasks">;
+    expect(current).toBeDefined();
+    await deleteTask(writer, OWNER, current._id);
+
+    await reconcileOwner(writer, OWNER, NOW);
+
+    expect(db.all("tasks")).toHaveLength(2);
+    expect(
+      db
+        .all("tasks")
+        .filter((row) => row.periodStart === currentStart && row.deletedAt === undefined),
+    ).toHaveLength(0);
+    expect(await listTasks(writer, OWNER, NOW)).toHaveLength(0);
+
+    const nextNow = NOW + 7 * 86_400_000;
+    const nextStart = periodStartFor("weekly", nextNow, TZ);
+    await reconcileRecurrence(writer, recurrence, nextNow);
+
+    const open = openTasks(db);
+    expect(open).toHaveLength(1);
+    expect(open[0].periodStart).toBe(nextStart);
+    expect(
+      db
+        .all("tasks")
+        .filter((row) => row.periodStart === currentStart && row.deletedAt === undefined),
+    ).toHaveLength(0);
+  });
+
+  it("stack: a deleted period is never re-minted, only future periods are", async () => {
+    const db = fakeDb();
+    await seedUser(db, OWNER);
+    const writer = db.asWriter();
+    const recurrence = await createRecurrence(
+      writer,
+      OWNER,
+      {
+        behavior: "stack",
+        cadence: "daily",
+        timezone: TZ,
+        title: "Journal",
+        anchorOn: TWO_DAYS_AGO,
+      },
+      NOW,
+    );
+    await reconcileRecurrence(writer, recurrence, NOW);
+    expect(db.all("tasks")).toHaveLength(3);
+
+    const deletedStart = TWO_DAYS_AGO + 86_400_000;
+    const deleted = db
+      .all("tasks")
+      .find((row) => row.periodStart === deletedStart) as unknown as Doc<"tasks">;
+    expect(deleted).toBeDefined();
+    await deleteTask(writer, OWNER, deleted._id);
+
+    await reconcileRecurrence(writer, recurrence, NOW);
+    await reconcileOwner(writer, OWNER, NOW);
+
+    expect(db.all("tasks")).toHaveLength(3);
+    expect(
+      db
+        .all("tasks")
+        .filter((row) => row.periodStart === deletedStart && row.deletedAt === undefined),
+    ).toHaveLength(0);
+    expect(openTasks(db).map((row) => row.periodStart)).toEqual([
+      TWO_DAYS_AGO,
+      periodStartFor("daily", NOW, TZ),
+    ]);
+
+    const nextNow = NOW + 86_400_000;
+    await reconcileRecurrence(writer, recurrence, nextNow);
+
+    expect(db.all("tasks")).toHaveLength(4);
+    expect(openTasks(db).map((row) => row.periodStart)).toEqual([
+      TWO_DAYS_AGO,
+      periodStartFor("daily", NOW, TZ),
+      periodStartFor("daily", nextNow, TZ),
+    ]);
+    expect(
+      db
+        .all("tasks")
+        .filter((row) => row.periodStart === deletedStart && row.deletedAt === undefined),
+    ).toHaveLength(0);
+  });
+
   it("behavior is required", async () => {
     const db = fakeDb();
     await seedUser(db, OWNER);

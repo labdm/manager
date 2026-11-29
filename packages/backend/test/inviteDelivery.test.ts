@@ -83,6 +83,32 @@ describe("invite delivery", () => {
     expect(db.all("alerts")).toHaveLength(1);
   });
 
+  it("syncs pending invites stored before email normalization", async () => {
+    const db = fakeDb();
+    const writer = db.asWriter();
+    const owner = await seedUser(db, OWNER, { name: "Ada" });
+    const recipient = await seedUser(db, RECIPIENT, { email: "andm2501@gmail.com" });
+    const group = await createGroup(writer, owner.user._id, { name: "Household" });
+    db.seed("invites", "invites-legacy", {
+      groupId: group._id,
+      inviterId: owner.user._id,
+      email: "  ANDM2501@Gmail.com ",
+      status: "pending",
+      origin: "self",
+      deletedAt: undefined,
+    });
+
+    await syncInviteAlerts(writer, recipient.user._id, "andm2501@gmail.com", NOW);
+
+    expect(db.all("alerts")).toMatchObject([
+      {
+        ownerId: RECIPIENT,
+        groupId: recipient.group._id,
+        source: inviteMessageSource("invites-legacy" as Id<"invites">),
+      },
+    ]);
+  });
+
   it("marks the message read when the invite is answered", async () => {
     const db = fakeDb();
     const writer = db.asWriter();

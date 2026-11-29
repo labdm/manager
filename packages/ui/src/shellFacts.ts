@@ -1,7 +1,16 @@
+import type { Id } from "@manager/backend/convex/_generated/dataModel";
 import type { AchievementCounts, AlertItem, BoardSlice, BoardTask, QuestItem, QuestionItem } from "./homeTypes";
 import { ZERO_ACHIEVEMENTS } from "./homeApi";
 import type { Chip, FeedRow, GroupItem, InviteItem, ActivityValue, TaskFormDraft } from "./shellTypes";
-import { formatCountdown, formatShortDay, isOverdue, isTaskNew, mapDraftToCreatePayload, timeStrToMinutes } from "./taskFacts";
+import {
+  formatCountdown,
+  formatShortDay,
+  isOverdue,
+  isTaskNew,
+  mapDraftToCreatePayload,
+  mapDraftToUpdatePayload,
+  timeStrToMinutes,
+} from "./taskFacts";
 
 export function resolvedTimezone(): string {
   try {
@@ -117,15 +126,16 @@ function formatDelta(delta: number): string {
   return delta > 0 ? `+${delta}` : String(delta);
 }
 
-export function alertToRow(alert: AlertItem): FeedRow {
+export function alertToRow(alert: AlertItem, defaultGroupId?: string | null): FeedRow {
   return {
     id: `message:${alert.id}`,
     type: "message",
     title: alert.title,
     body: alert.body,
     isNew: recordIsNew(alert),
-    action: "Mark as read",
-    groupMark: Boolean(alert.groupId),
+    // Opening a message marks it read; a separate action would be redundant.
+    action: null,
+    groupMark: Boolean(alert.groupId) && String(alert.groupId) !== String(defaultGroupId ?? ""),
     alertId: alert.id,
     url:
       alert.source?.startsWith("invite:") || alert.source === "invite"
@@ -258,6 +268,31 @@ export function taskPayloadFromForm(draft: TaskFormDraft, timezone?: string) {
   return {
     ...base,
     timezone,
+    routineKind: draft.routine,
+    ...(draft.routine === "interval"
+      ? { intervalEvery: draft.every, intervalUnit: draft.everyUnit }
+      : {}),
+    ...(draft.waiting
+      ? { waiting: true, waitingReason: draft.waitingReason.trim() }
+      : {}),
+    ...(remindMinutes != null ? { remindMinutes } : {}),
+  };
+}
+
+/** Same draft contract as create, but keeps the task's id and clears omitted dates. */
+export function taskUpdatePayloadFromForm(id: string, draft: TaskFormDraft) {
+  const base = mapDraftToUpdatePayload(id as Id<"tasks">, {
+    title: draft.title,
+    notes: draft.notes,
+    plannedDay: draft.plannedDay,
+    location: draft.location,
+    deadline: draft.deadline,
+    remindAt: draft.remindAt,
+    priority: draft.priority,
+  });
+  const remindMinutes = timeStrToMinutes(draft.remindTime);
+  return {
+    ...base,
     routineKind: draft.routine,
     ...(draft.routine === "interval"
       ? { intervalEvery: draft.every, intervalUnit: draft.everyUnit }

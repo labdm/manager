@@ -5,7 +5,7 @@ import type {
   BoardSlice,
   BoardSliceArgs,
 } from "./homeTypes";
-import type { TaskCreatePayload } from "./taskTypes";
+import type { TaskCreatePayload, TaskUpdatePayload } from "./taskTypes";
 import type {
   CategoryRecord,
   GroupItem,
@@ -72,6 +72,12 @@ export const createTaskRef = makeFunctionReference<
   { id: string }
 >("tasks:create");
 
+export const updateTaskRef = makeFunctionReference<
+  "mutation",
+  TaskUpdatePayload,
+  unknown
+>("tasks:update");
+
 export const createRecurrenceRef = makeFunctionReference<
   "mutation",
   {
@@ -102,10 +108,19 @@ export const readAlertRef = makeFunctionReference<
   unknown
 >("alerts:read");
 
+export const updateAlertRef = makeFunctionReference<
+  "mutation",
+  { id: string; title?: string; body?: string },
+  unknown
+>("alerts:update");
+
 export const listGroupsRef = makeFunctionReference<
   "query",
   Record<string, never>,
-  { groups: GroupItem[] }
+  {
+    groups: GroupItem[];
+    me?: { id: string; name?: string; email?: string } | null;
+  }
 >("groups:list");
 
 export const createGroupRef = makeFunctionReference<
@@ -183,7 +198,12 @@ export const setActivityRef = makeFunctionReference<
 export const meRef = makeFunctionReference<
   "query",
   Record<string, never>,
-  { resetMinute?: number | null } | null
+  {
+    _id: string;
+    name?: string;
+    email?: string;
+    resetMinute?: number | null;
+  } | null
 >("users:me");
 
 export const setResetMinuteRef = makeFunctionReference<

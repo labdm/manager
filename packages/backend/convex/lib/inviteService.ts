@@ -12,10 +12,33 @@ import { userError } from "./userErrors";
 
 export type InviteOrigin = "self" | "agent" | "member";
 
-function normalizeEmail(value: string): string {
+/** Every email comparison, stored row and invite match uses this form. */
+export function normalizeEmail(value: string): string {
   const email = value.trim().toLowerCase();
   if (!email || !email.includes("@")) userError("Invalid email");
   return email;
+}
+
+/** Safe form for data that predates normalization or comes from an identity. */
+export function normalizedEmailOrUndefined(
+  value: string | null | undefined,
+): string | undefined {
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  try {
+    return normalizeEmail(value);
+  } catch {
+    return undefined;
+  }
+}
+
+/** True when two stored addresses refer to the same mailbox. */
+export function sameEmail(
+  left: string | null | undefined,
+  right: string | null | undefined,
+): boolean {
+  const a = normalizedEmailOrUndefined(left);
+  const b = normalizedEmailOrUndefined(right);
+  return a !== undefined && a === b;
 }
 
 /** Only owner, admin, or an explicit canInvite member may send an invite. */
@@ -50,15 +73,15 @@ export function inviteMessageSource(inviteId: Id<"invites">): string {
   return `invite:${inviteId}`;
 }
 
-/** Clerk's default JWT may omit email, so recipients are matched on the users row. */
+/** Clerk's JWT may omit email, so recipients are matched on the users row. */
 export async function findUserByEmail(
   db: DatabaseReader,
   email: string,
 ): Promise<Doc<"users"> | null> {
-  const normalized = email.trim().toLowerCase();
+  const normalized = normalizedEmailOrUndefined(email);
   if (!normalized) return null;
   const users = await db.query("users").collect();
-  return users.find((row) => row.email?.toLowerCase() === normalized) ?? null;
+  return users.find((row) => sameEmail(row.email, normalized)) ?? null;
 }
 
 function escapeHtml(value: string): string {
@@ -143,15 +166,24 @@ export async function syncInviteAlerts(
   email: string,
   now = Date.now(),
 ): Promise<void> {
-  const normalized = email.trim().toLowerCase();
+  const normalized = normalizedEmailOrUndefined(email);
   if (!normalized) return;
-  const invites = await db
+  const indexed = await db
     .query("invites")
     .withIndex("by_email", (q) => q.eq("email", normalized))
     .collect();
+  const seen = new Set(indexed.map((invite) => invite._id));
+  const invites: Doc<"invites">[] = [...(indexed as Doc<"invites">[])];
+  // Invites written before normalization can still be pending. The index
+  // lookup cannot see them, so catch legacy casing or surrounding spaces here.
+  for (const invite of await db.query("invites").collect()) {
+    if (!seen.has(invite._id) && sameEmail(invite.email, normalized)) {
+      invites.push(invite as Doc<"invites">);
+    }
+  }
   for (const invite of invites) {
     if (invite.status !== "pending" || invite.deletedAt !== undefined) continue;
-    await ensureInviteAlert(db, userId, invite as Doc<"invites">, now);
+    await ensureInviteAlert(db, userId, invite, now);
   }
 }
 
@@ -204,8 +236,7 @@ export async function listInvites(
     .filter(
       (row) =>
         row.deletedAt === undefined &&
-        (groups.has(String(row.groupId)) ||
-          (user?.email !== undefined && row.email === user.email.toLowerCase())),
+        (groups.has(String(row.groupId)) || sameEmail(row.email, user?.email)),
     )
     .sort((a, b) => b._creationTime - a._creationTime);
 }
@@ -220,7 +251,7 @@ async function invitableInvite(
   if (!invite || invite.deletedAt !== undefined) {
     throw new Error("Invite not found");
   }
-  if (!user?.email || invite.email !== user.email.toLowerCase()) {
+  if (!user || !sameEmail(invite.email, user.email)) {
     throw new Error("Invite not found");
   }
   if (invite.status !== "pending") userError("Invite already answered");
@@ -275,8 +306,7 @@ export async function markInviteSeen(
   if (
     !invite ||
     invite.deletedAt !== undefined ||
-    !user?.email ||
-    invite.email !== user.email.toLowerCase()
+    !sameEmail(invite.email, user?.email)
   ) {
     throw new Error("Invite not found");
   }

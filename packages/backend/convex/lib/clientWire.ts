@@ -47,6 +47,30 @@ export type GroupMemberPreview = {
   role: MemberRole;
 };
 
+/** Identity of the caller on `groups:list`, for matching their member row. */
+export type CurrentUserWire = {
+  id: Doc<"users">["_id"];
+  name?: string;
+  email?: string;
+};
+
+/** Prefer the fresh token's details over a stale stored member preview. */
+export function memberPreviewsWithViewer(
+  members: GroupMemberPreview[],
+  viewer: CurrentUserWire | null,
+): GroupMemberPreview[] {
+  if (!viewer) return members;
+  return members.map((member) =>
+    member.id === viewer.id
+      ? {
+          ...member,
+          name: viewer.name ?? member.name,
+          email: viewer.email ?? member.email,
+        }
+      : member,
+  );
+}
+
 /** Screen row for `groups:list`. Permission flags are effective permissions. */
 export function groupWire(
   group: Doc<"spaces">,

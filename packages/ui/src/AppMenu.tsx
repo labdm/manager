@@ -11,6 +11,7 @@ import {
   Settings,
   Trophy,
 } from "lucide-react";
+import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./components/ui/sheet";
 import { cn } from "./lib/utils";
@@ -24,9 +25,14 @@ export type ShellProfile = {
   imageUrl?: string | null;
 };
 
-const GO: ReadonlyArray<{ id: "tasks" | "messages" | "achievements"; label: string; icon: typeof ListChecks }> = [
-  { id: "tasks", label: "Tasks", icon: ListChecks },
-  { id: "messages", label: "Messages", icon: MessageCircle },
+const GO: ReadonlyArray<{
+  id: "messages" | "tasks" | "achievements";
+  label: string;
+  icon: typeof ListChecks;
+  count?: "messages" | "tasks";
+}> = [
+  { id: "messages", label: "Messages", icon: MessageCircle, count: "messages" },
+  { id: "tasks", label: "Tasks", icon: ListChecks, count: "tasks" },
   { id: "achievements", label: "Achievements", icon: Trophy },
 ];
 
@@ -42,6 +48,7 @@ export function MenuButton({
   profile,
   onManageAccount,
   accountControl,
+  counts,
   className,
 }: {
   onSelect: (page: MenuPage) => void;
@@ -49,6 +56,7 @@ export function MenuButton({
   profile?: ShellProfile;
   onManageAccount?: () => void;
   accountControl?: ReactNode;
+  counts?: { tasks?: number; messages?: number };
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -82,12 +90,15 @@ export function MenuButton({
           <p className="px-1 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Go</p>
           {GO.map((item) => {
             const Icon = item.icon;
+            const count = item.count ? counts?.[item.count] ?? 0 : 0;
+            const label = count > 0 ? `${item.label}, ${count} new` : item.label;
             return (
               <Button
                 key={item.id}
                 type="button"
                 variant="ghost"
                 className="justify-start px-3"
+                aria-label={label}
                 onClick={() =>
                   close(() => {
                     if (item.id === "achievements") onSelect("achievements");
@@ -97,6 +108,7 @@ export function MenuButton({
               >
                 <Icon aria-hidden="true" />
                 {item.label}
+                {count > 0 ? <Badge variant="secondary" className="ml-auto">{count}</Badge> : null}
               </Button>
             );
           })}

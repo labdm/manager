@@ -76,7 +76,10 @@ beforeEach(() => {
   state.mutations.set(createAlertRef, vi.fn(async () => ({ id: "alert-1" })));
 });
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  window.history.replaceState({}, "", "/");
+});
 
 describe("activity on Tasks", () => {
   const message = (origin: string): FeedRow => ({
@@ -99,6 +102,7 @@ describe("activity on Tasks", () => {
 describe("signed-in shell", () => {
   it("shows Tasks, no selection, detail after opening a row, and clears on a chip change", async () => {
     const user = userEvent.setup();
+    window.history.replaceState({}, "", "/?view=tasks");
     render(<Shell />);
 
     expect(await screen.findByRole("region", { name: "Tasks" })).toBeTruthy();
@@ -108,7 +112,7 @@ describe("signed-in shell", () => {
     const row = await screen.findByLabelText("Open Water the plants");
 
     await user.click(row);
-    const detail = screen.getByLabelText("Detail");
+    const detail = screen.getByLabelText("Row detail");
     expect(within(detail).getByText("Water the plants")).toBeTruthy();
 
     await user.click(screen.getByRole("tab", { name: /^Quests/ }));
@@ -135,6 +139,7 @@ describe("signed-in shell", () => {
 
   it("clears the undo toast when the destination changes", async () => {
     const user = userEvent.setup();
+    window.history.replaceState({}, "", "/?view=tasks");
     render(<Shell />);
 
     await user.click(await screen.findByRole("button", { name: "Done" }));
@@ -221,9 +226,10 @@ describe("signed-in shell", () => {
 
   it("submits a task title from create", async () => {
     const user = userEvent.setup();
+    window.history.replaceState({}, "", "/?view=tasks");
     render(<Shell />);
 
-    await user.click(screen.getByRole("button", { name: "Create task" }));
+    await user.click(await screen.findByRole("button", { name: "Create task" }));
     const form = screen.getByLabelText("New task");
     await user.type(within(form).getByLabelText("Title"), "Take the bins out");
     await user.click(within(form).getByRole("button", { name: "Create task" }));
