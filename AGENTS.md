@@ -96,8 +96,8 @@ From the repo root:
 
 ## Node and pnpm
 
-- `engines.node` is `26.x`. `devEngines.runtime` is Node `^26.13.0`. There is no `.nvmrc`.
-- `packageManager` is `pnpm@12.21.0`. `corepack enable` makes pnpm use that version. Node 25+ does not bundle corepack; `scripts/cloud-agent-install.sh` installs it first.
+- `engines.node` is `26.x`. `devEngines.runtime` is Node `^26.14.0`. There is no `.nvmrc`.
+- `packageManager` is `pnpm@12.26.0`. `corepack enable` makes pnpm use that version. Node 25+ does not bundle corepack; `scripts/cloud-agent-install.sh` installs it first.
 - Build-script approval lives in `pnpm-workspace.yaml` `allowBuilds`.
 - ESLint uses the TypeScript 6 API (`typescript` is an alias for `@typescript/typescript6`); `tsc` runs TypeScript 7 via the `@typescript/native` alias. Keep both aliases in every workspace.
 

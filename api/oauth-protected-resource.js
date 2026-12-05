@@ -4,7 +4,7 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/.pnpm/@clerk+mcp-tools@0.9.0_express@5.3.0_hono@4.13.19_zod@4.6.7/node_modules/@clerk/mcp-tools/dist/server-DAtaDxxc.mjs
+// node_modules/.pnpm/@clerk+mcp-tools@0.9.0_express@5.3.0_hono@4.13.23_zod@4.6.7/node_modules/@clerk/mcp-tools/dist/server-DAtaDxxc.mjs
 function generateProtectedResourceMetadata({ authServerUrl, resourceUrl, properties }) {
   return Object.assign({
     resource: resourceUrl,
@@ -43,7 +43,7 @@ var corsHeaders = {
   "Access-Control-Max-Age": "86400"
 };
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/constants.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/constants.mjs
 var DEV_OR_STAGING_SUFFIXES = [
   ".lcl.dev",
   ".stg.dev",
@@ -56,7 +56,7 @@ var DEV_OR_STAGING_SUFFIXES = [
   "accounts.dev"
 ];
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/keySetupGuidance-NjzfRCzi.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/keySetupGuidance-NjzfRCzi.mjs
 var existingAppSteps = `To use an existing Clerk app, run:
 npx clerk@latest link
 npx clerk@latest env pull
@@ -76,14 +76,14 @@ var existingAppKeyGuidance = `${existingAppSteps}
 
 ${dashboardFallback}`;
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/isomorphicAtob.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/isomorphicAtob.mjs
 var isomorphicAtob = (data) => {
   if (typeof atob !== "undefined" && typeof atob === "function") return atob(data);
   else if (typeof globalThis.Buffer !== "undefined") return globalThis.Buffer.from(data, "base64").toString();
   return data;
 };
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/keys.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/keys.mjs
 function createDevOrStagingUrlCache() {
   const devOrStagingUrlCache = /* @__PURE__ */ new Map();
   return {
@@ -106,7 +106,7 @@ function createDevOrStagingUrlCache() {
   };
 }
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/retry.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/retry.mjs
 var defaultOptions = {
   initialDelay: 125,
   maxDelayBetweenRetries: 0,
@@ -157,7 +157,7 @@ var retry = async (callback, options = {}) => {
   }
 };
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/url.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/url.mjs
 var createDynamicParamParser = ({ regex }) => ({ urlWithParam, entity }) => {
   const match2 = regex.exec(urlWithParam);
   if (match2) {
@@ -171,7 +171,7 @@ var createDynamicParamParser = ({ regex }) => ({ urlWithParam, entity }) => {
 };
 var populateParamFromObject = createDynamicParamParser({ regex: /:(\w+)/ });
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/clerkRuntimeError-DlesLWqO.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/clerkRuntimeError-DlesLWqO.mjs
 function createErrorTypeGuard(ErrorClass) {
   function typeGuard(error2) {
     const target = error2 ?? this;
@@ -236,7 +236,7 @@ var ClerkRuntimeError = class ClerkRuntimeError2 extends ClerkError {
 };
 var isClerkRuntimeError = createErrorTypeGuard(ClerkRuntimeError);
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/error-BiKqFvdU.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/error-BN-mVcvZ.mjs
 var ClerkAPIError = class {
   static kind = "ClerkAPIError";
   code;
@@ -265,7 +265,9 @@ var ClerkAPIError = class {
         linkUrl: json2.meta?.link_url,
         linkText: json2.meta?.link_text,
         data: json2.meta?.data,
-        providerError: json2.meta?.provider_error
+        providerError: json2.meta?.provider_error,
+        remainingAttempts: json2.meta?.remaining_attempts,
+        lockoutExpiresInSeconds: json2.meta?.lockout_expires_in_seconds
       }
     };
     this.code = parsedError.code;
@@ -367,11 +369,11 @@ function buildErrorThrower({ packageName, customMessages }) {
   };
 }
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-YBVFDYDR.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-YBVFDYDR.mjs
 var errorThrower = buildErrorThrower({ packageName: "@clerk/backend" });
 var { isDevOrStagingUrl } = createDevOrStagingUrlCache();
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-LVKCRJUP.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-LVKCRJUP.mjs
 var TokenVerificationErrorCode = {
   InvalidSecretKey: "clerk_key_invalid"
 };
@@ -460,10 +462,10 @@ var _OAuthTokenExchangeError = class _OAuthTokenExchangeError2 extends ClerkErro
 };
 _OAuthTokenExchangeError.kind = "OAuthTokenExchangeError";
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/runtime/node/crypto.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/runtime/node/crypto.mjs
 import { webcrypto } from "node:crypto";
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-RO53VTZ6.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-2KIXWX6L.mjs
 var globalFetch = fetch.bind(globalThis);
 var runtime = {
   crypto: webcrypto,
@@ -551,28 +553,32 @@ function stringify(data, encoding, opts = {}) {
   }
   return out;
 }
-var algToHash = {
-  RS256: "SHA-256",
-  RS384: "SHA-384",
-  RS512: "SHA-512"
-};
 var RSA_ALGORITHM_NAME = "RSASSA-PKCS1-v1_5";
-var jwksAlgToCryptoAlg = {
-  RS256: RSA_ALGORITHM_NAME,
-  RS384: RSA_ALGORITHM_NAME,
-  RS512: RSA_ALGORITHM_NAME
+function rsa(hash) {
+  return {
+    importParams: { name: RSA_ALGORITHM_NAME, hash: { name: hash } },
+    signatureParams: { name: RSA_ALGORITHM_NAME },
+    kty: "RSA"
+  };
+}
+var signatureAlgorithms = {
+  RS256: rsa("SHA-256"),
+  RS384: rsa("SHA-384"),
+  RS512: rsa("SHA-512")
 };
-var algs = Object.keys(algToHash);
-function getCryptoAlgorithm(algorithmName) {
-  const hash = algToHash[algorithmName];
-  const name = jwksAlgToCryptoAlg[algorithmName];
-  if (!hash || !name) {
+var algs = Object.keys(signatureAlgorithms);
+function getSignatureAlgorithm(algorithmName) {
+  if (!algs.includes(algorithmName)) {
     throw new Error(`Unsupported algorithm ${algorithmName}, expected one of ${algs.join(",")}.`);
   }
-  return {
-    hash: { name: algToHash[algorithmName] },
-    name: jwksAlgToCryptoAlg[algorithmName]
-  };
+  return signatureAlgorithms[algorithmName];
+}
+function isKeyCompatibleWithAlgorithm(key, algorithmName) {
+  if (!algs.includes(algorithmName)) {
+    return false;
+  }
+  const { kty } = signatureAlgorithms[algorithmName];
+  return key.kty === kty && (key.alg === void 0 || key.alg === algorithmName);
 }
 var isArrayString = (s) => {
   return Array.isArray(s) && s.length > 0 && s.every((a) => typeof a === "string");
@@ -748,17 +754,24 @@ async function hasValidSignature(jwt, key) {
   const { header: header2, signature, raw } = jwt;
   const encoder = new TextEncoder();
   const data = encoder.encode([raw.header, raw.payload].join("."));
-  const algorithm = getCryptoAlgorithm(header2.alg);
+  const { importParams, signatureParams } = getSignatureAlgorithm(header2.alg);
+  if (typeof key === "object" && !isKeyCompatibleWithAlgorithm(key, header2.alg)) {
+    return { data: false };
+  }
+  let cryptoKey;
   try {
-    const cryptoKey = await importKey(key, algorithm, "verify");
+    cryptoKey = await importKey(key, importParams, "verify");
     const verified = await runtime.crypto.subtle.verify(
-      algorithm.name,
+      signatureParams,
       cryptoKey,
       signature,
       data
     );
     return { data: verified };
   } catch (error2) {
+    if (typeof key === "string" && !cryptoKey) {
+      return { data: false };
+    }
     return {
       errors: [
         new TokenVerificationError({
@@ -768,6 +781,9 @@ async function hasValidSignature(jwt, key) {
       ]
     };
   }
+}
+function isJsonObject(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function decodeJwt(token) {
   const tokenParts = (token || "").toString().split(".");
@@ -794,6 +810,16 @@ function decodeJwt(token) {
         new TokenVerificationError({
           reason: TokenVerificationErrorReason.TokenInvalid,
           message: `Invalid JWT form. The header, payload, or signature could not be decoded.`
+        })
+      ]
+    };
+  }
+  if (!isJsonObject(header2) || !isJsonObject(payload)) {
+    return {
+      errors: [
+        new TokenVerificationError({
+          reason: TokenVerificationErrorReason.TokenInvalid,
+          message: `Invalid JWT form. The header and payload must be JSON objects.`
         })
       ]
     };
@@ -863,7 +889,7 @@ async function verifyJwt(token, options) {
   return { data: payload };
 }
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-TOROEX6P.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-TOROEX6P.mjs
 var __create = Object.create;
 var __defProp2 = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -895,7 +921,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 var __accessCheck = (obj, member, msg) => member.has(obj) || __typeError("Cannot " + msg);
 var __privateGet = (obj, member, getter) => (__accessCheck(obj, member, "read from private field"), getter ? getter.call(obj) : member.get(obj));
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/underscore.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/underscore.mjs
 function snakeToCamel(str) {
   return str ? str.replace(/([-_][a-z])/g, (match2) => match2.toUpperCase().replace(/-|_/, "")) : "";
 }
@@ -926,7 +952,7 @@ var createDeepObjectTransformer = (transform2) => {
 var deepCamelToSnake = createDeepObjectTransformer(camelToSnake);
 var deepSnakeToCamel = createDeepObjectTransformer(snakeToCamel);
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-G5S2S32E.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-PHQEV6LX.mjs
 var require_dist = __commonJS({
   "../../node_modules/.pnpm/cookie@1.1.1/node_modules/cookie/dist/index.js"(exports) {
     "use strict";
@@ -1176,7 +1202,7 @@ var require_dist = __commonJS({
 });
 var API_URL = "https://api.clerk.com";
 var API_VERSION = "v1";
-var USER_AGENT = `${"@clerk/backend"}@${"3.31.1"}`;
+var USER_AGENT = `${"@clerk/backend"}@${"3.36.0"}`;
 var MAX_CACHE_LAST_UPDATED_AT_SECONDS = 5 * 60;
 var SUPPORTED_BAPI_VERSION = "2026-05-12";
 var Cookies = {
@@ -1306,6 +1332,9 @@ function isNonSessionJwtCategory(cat) {
   return cat !== JWT_CATEGORY_SESSION_TOKEN;
 }
 var remoteCaches = /* @__PURE__ */ new Map();
+function emptyKeyCache() {
+  return /* @__PURE__ */ Object.create(null);
+}
 function getRemoteCache(scope) {
   let cache = remoteCaches.get(scope);
   if (!cache) {
@@ -1314,27 +1343,19 @@ function getRemoteCache(scope) {
         remoteCaches.delete(key);
       }
     }
-    cache = { keys: {}, lastUpdatedAt: 0 };
+    cache = { keys: emptyKeyCache(), lastUpdatedAt: 0 };
     remoteCaches.set(scope, cache);
   }
   return cache;
 }
 var PEM_HEADER = "-----BEGIN PUBLIC KEY-----";
 var PEM_TRAILER = "-----END PUBLIC KEY-----";
-var RSA_PREFIX = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA";
-var RSA_SUFFIX = "IDAQAB";
-function loadClerkJwkFromPem(params) {
-  const { kid, pem } = params;
-  if (!pem) {
-    throw new TokenVerificationError({
-      action: TokenVerificationErrorAction.SetClerkJWTKey,
-      message: "Missing local JWK.",
-      reason: TokenVerificationErrorReason.LocalJWKMissing
-    });
-  }
-  const modulus = pem.replace(/\r\n|\n|\r/g, "").replace(PEM_HEADER, "").replace(PEM_TRAILER, "").replace(RSA_PREFIX, "").replace(RSA_SUFFIX, "").replace(/\+/g, "-").replace(/\//g, "_");
-  const jwk = { kid: `local-${kid}`, kty: "RSA", alg: "RS256", n: modulus, e: "AQAB" };
-  return jwk;
+function spkiBodyFromPem(pem) {
+  return pem.replace(PEM_HEADER, "").replace(PEM_TRAILER, "").replace(/\\r|\\n|\s/g, "").replace(/-/g, "+").replace(/_/g, "/").replace(/[^A-Za-z0-9+/=]/g, "");
+}
+async function loadVerificationKey(params) {
+  const { pem, ...remoteOptions } = params;
+  return pem ? spkiBodyFromPem(pem) : loadClerkJWKFromRemote(remoteOptions);
 }
 async function loadClerkJWKFromRemote(params) {
   const { secretKey, apiUrl = API_URL, apiVersion = API_VERSION, kid, skipJwksCache } = params;
@@ -1347,19 +1368,10 @@ async function loadClerkJWKFromRemote(params) {
         reason: TokenVerificationErrorReason.RemoteJWKFailedToLoad
       });
     }
-    const fetcher = () => fetchJWKSFromBAPI(apiUrl, secretKey, apiVersion);
-    const { keys } = await retry(fetcher);
-    if (!keys || !keys.length) {
-      throw new TokenVerificationError({
-        action: TokenVerificationErrorAction.ContactSupport,
-        message: "The JWKS endpoint did not contain any signing keys. Contact support@clerk.com.",
-        reason: TokenVerificationErrorReason.RemoteJWKFailedToLoad
-      });
-    }
-    keys.forEach((key) => {
-      cache.keys[key.kid] = key;
-    });
-    cache.lastUpdatedAt = Date.now();
+    cache.refresh ?? (cache.refresh = refreshRemoteCache(cache, apiUrl, secretKey, apiVersion).finally(() => {
+      cache.refresh = void 0;
+    }));
+    await cache.refresh;
   }
   const jwk = cache.keys[kid];
   if (!jwk) {
@@ -1408,10 +1420,29 @@ async function fetchJWKSFromBAPI(apiUrl, key, apiVersion) {
   }
   return response.json();
 }
+async function refreshRemoteCache(cache, apiUrl, secretKey, apiVersion) {
+  const fetcher = () => fetchJWKSFromBAPI(apiUrl, secretKey, apiVersion);
+  const { keys } = await retry(fetcher);
+  if (!keys || !keys.length) {
+    throw new TokenVerificationError({
+      action: TokenVerificationErrorAction.ContactSupport,
+      message: "The JWKS endpoint did not contain any signing keys. Contact support@clerk.com.",
+      reason: TokenVerificationErrorReason.RemoteJWKFailedToLoad
+    });
+  }
+  const fetchedKeys = emptyKeyCache();
+  for (const key of keys) {
+    if (key.kid) {
+      fetchedKeys[key.kid] = key;
+    }
+  }
+  cache.keys = fetchedKeys;
+  cache.lastUpdatedAt = Date.now();
+}
 function cacheHasExpired(cache) {
   const isExpired = Date.now() - cache.lastUpdatedAt >= MAX_CACHE_LAST_UPDATED_AT_SECONDS * 1e3;
   if (isExpired) {
-    cache.keys = {};
+    cache.keys = emptyKeyCache();
   }
   return isExpired;
 }
@@ -1422,22 +1453,18 @@ var getErrorObjectByCode = (errors, code2) => {
   return errors.find((err) => err.code === code2);
 };
 var MACHINE_TOKEN_TYPES = /* @__PURE__ */ new Set([TokenType.ApiKey, TokenType.M2MToken, TokenType.OAuthToken]);
-async function resolveKeyAndVerifyJwt(token, kid, options, headerType) {
+async function resolveKeyAndVerifyJwt(token, { kid }, options, headerType) {
+  if (!options.jwtKey && !options.secretKey) {
+    return {
+      error: new MachineTokenVerificationError({
+        action: TokenVerificationErrorAction.SetClerkJWTKey,
+        message: "Failed to resolve JWK during verification.",
+        code: MachineTokenVerificationErrorCode.TokenVerificationFailed
+      })
+    };
+  }
   try {
-    let key;
-    if (options.jwtKey) {
-      key = loadClerkJwkFromPem({ kid, pem: options.jwtKey });
-    } else if (options.secretKey) {
-      key = await loadClerkJWKFromRemote({ ...options, kid });
-    } else {
-      return {
-        error: new MachineTokenVerificationError({
-          action: TokenVerificationErrorAction.SetClerkJWTKey,
-          message: "Failed to resolve JWK during verification.",
-          code: MachineTokenVerificationErrorCode.TokenVerificationFailed
-        })
-      };
-    }
+    const key = await loadVerificationKey({ ...options, kid, pem: options.jwtKey });
     const { data: payload, errors: verifyErrors } = await verifyJwt(token, {
       key,
       audience: options.audience,
@@ -1476,7 +1503,7 @@ async function verifyM2MJwt(token, decoded, options) {
       ]
     };
   }
-  const result = await resolveKeyAndVerifyJwt(token, decoded.header.kid, options);
+  const result = await resolveKeyAndVerifyJwt(token, decoded.header, options);
   if ("error" in result) {
     return { data: void 0, tokenType: TokenType.M2MToken, errors: [result.error] };
   }
@@ -1544,30 +1571,27 @@ async function verifyToken(token, options) {
       ]
     };
   }
+  if (!options.jwtKey && !options.secretKey) {
+    return {
+      errors: [
+        new TokenVerificationError({
+          action: TokenVerificationErrorAction.SetClerkJWTKey,
+          message: "Failed to resolve JWK during verification.",
+          reason: TokenVerificationErrorReason.JWKFailedToResolve
+        })
+      ]
+    };
+  }
   try {
-    let key;
-    if (options.jwtKey) {
-      key = loadClerkJwkFromPem({ kid, pem: options.jwtKey });
-    } else if (options.secretKey) {
-      key = await loadClerkJWKFromRemote({ ...options, kid });
-    } else {
-      return {
-        errors: [
-          new TokenVerificationError({
-            action: TokenVerificationErrorAction.SetClerkJWTKey,
-            message: "Failed to resolve JWK during verification.",
-            reason: TokenVerificationErrorReason.JWKFailedToResolve
-          })
-        ]
-      };
-    }
+    const key = await loadVerificationKey({ ...options, kid, pem: options.jwtKey });
     return await verifyJwt(token, { ...options, key });
   } catch (error2) {
     return { errors: [error2] };
   }
 }
+var TOKEN_TYPES = Object.values(TokenType);
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-P263NW7Z.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-P263NW7Z.mjs
 function withLegacyReturn(cb) {
   return async (...args) => {
     const { data, errors } = await cb(...args);
@@ -1578,10 +1602,10 @@ function withLegacyReturn(cb) {
   };
 }
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/index.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/index.mjs
 var verifyToken2 = withLegacyReturn(verifyToken);
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/base64.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/base64.js
 var lookup = [];
 var revLookup = [];
 var Arr = Uint8Array;
@@ -1672,7 +1696,7 @@ function fromByteArray(uint8) {
   return parts.join("");
 }
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/common/index.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/common/index.js
 function isSimpleObject(value) {
   const isObject2 = typeof value === "object";
   const prototype = Object.getPrototypeOf(value);
@@ -1682,7 +1706,7 @@ function isSimpleObject(value) {
   return isObject2 && isSimple;
 }
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/value.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/value.js
 var LITTLE_ENDIAN = true;
 var MIN_INT64 = BigInt("-9223372036854775808");
 var MAX_INT64 = BigInt("9223372036854775807");
@@ -1924,7 +1948,7 @@ function convexToJson(value) {
   return convexToJsonInternal(value, value, "", false);
 }
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/validators.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/validators.js
 var __defProp3 = Object.defineProperty;
 var __defNormalProp = (obj, key, value) => key in obj ? __defProp3(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -2432,7 +2456,7 @@ var VUnion = class _VUnion extends BaseValidator {
   }
 };
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/validator.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/validator.js
 function isValidator(v2) {
   return v2?.isConvexValidator === true;
 }
@@ -2742,7 +2766,7 @@ var v = {
   }
 };
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/errors.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/errors.js
 var __defProp4 = Object.defineProperty;
 var __defNormalProp2 = (obj, key, value) => key in obj ? __defProp4(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField2 = (obj, key, value) => __defNormalProp2(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -2759,18 +2783,18 @@ var ConvexError = class extends (_b = Error, _a = IDENTIFYING_FIELD, _b) {
   }
 };
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/compare_utf8.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/compare_utf8.js
 var arr = () => Array.from({ length: 4 }, () => 0);
 var aBytes = arr();
 var bBytes = arr();
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/functionName.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/functionName.js
 var functionName = /* @__PURE__ */ Symbol.for("functionName");
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/components/paths.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/components/paths.js
 var toReferencePath = /* @__PURE__ */ Symbol.for("toReferencePath");
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/pagination.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/pagination.js
 var paginationOptsValidator = v.object({
   numItems: v.number(),
   cursor: v.union(v.string(), v.null()),
@@ -2780,7 +2804,7 @@ var paginationOptsValidator = v.object({
   maximumBytesRead: v.optional(v.number())
 });
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/api.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/api.js
 function createApi(pathParts = []) {
   const handler2 = {
     get(_, prop) {
@@ -2812,7 +2836,7 @@ function createApi(pathParts = []) {
 }
 var anyApi = createApi();
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/components/index.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/components/index.js
 function createChildComponents(root, pathParts) {
   const handler2 = {
     get(_, prop) {
@@ -2836,7 +2860,7 @@ function createChildComponents(root, pathParts) {
 }
 var componentsGeneric = () => createChildComponents("components", []);
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/logVars.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/logVars.js
 var REQUEST_ID = /* @__PURE__ */ Symbol("var.requestId");
 var IP = /* @__PURE__ */ Symbol("var.ip");
 var USER_AGENT2 = /* @__PURE__ */ Symbol("var.userAgent");
@@ -2850,7 +2874,7 @@ var varNames = {
   [CONVEX_ACTOR]: "convexActor"
 };
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/schema.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/schema.js
 var __defProp5 = Object.defineProperty;
 var __defNormalProp3 = (obj, key, value) => key in obj ? __defProp5(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField3 = (obj, key, value) => __defNormalProp3(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -14150,7 +14174,7 @@ function isLibraryFormatPattern(format, pattern, vendor) {
   if (vendor !== "zod") return true;
   return referencePatternsForFormat(format, pattern).has(pattern);
 }
-function isJsonObject(value) {
+function isJsonObject2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function convertStandardElicitationSchema(schema) {
@@ -14188,7 +14212,7 @@ var PROPERTY_KEYS_BY_TYPE = {
 };
 var SUPPORTED_STRING_FORMATS = new Set(StringSchemaSchema.shape.format.unwrap().options);
 function walkProperty(node2, path, vendor, unsupported) {
-  if (!isJsonObject(node2)) return node2;
+  if (!isJsonObject2(node2)) return node2;
   const allowedKeys = typeof node2.type === "string" && Object.hasOwn(PROPERTY_KEYS_BY_TYPE, node2.type) ? PROPERTY_KEYS_BY_TYPE[node2.type] : void 0;
   if (allowedKeys === void 0) return node2;
   const pruned = {};
@@ -14202,20 +14226,20 @@ function walkProperty(node2, path, vendor, unsupported) {
 function walkRequestedSchema(converted, vendor) {
   const pruned = {};
   const unsupported = [];
-  for (const [key, value] of Object.entries(converted)) if (key === "properties" && isJsonObject(value)) pruned[key] = Object.fromEntries(Object.entries(value).map(([name, node2]) => [name, walkProperty(node2, `properties.${name}`, vendor, unsupported)]));
+  for (const [key, value] of Object.entries(converted)) if (key === "properties" && isJsonObject2(value)) pruned[key] = Object.fromEntries(Object.entries(value).map(([name, node2]) => [name, walkProperty(node2, `properties.${name}`, vendor, unsupported)]));
   else if (ROOT_KEYS.has(key)) pruned[key] = value;
   else if (!isAnnotationOnlyJsonSchemaKeyword(key)) unsupported.push(key);
   if (unsupported.length > 0) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Elicitation requestedSchema contains unsupported JSON Schema constraint(s) after Standard Schema conversion: ${unsupported.join(", ")}`);
   return pruned;
 }
 function describeUnsupportedProperties(pruned, fallback) {
-  if (!isJsonObject(pruned.properties)) return fallback;
+  if (!isJsonObject2(pruned.properties)) return fallback;
   const offenders = Object.entries(pruned.properties).filter(([, node2]) => !parseSchema(PrimitiveSchemaDefinitionSchema, node2).success).map(([name]) => `properties.${name}`);
   return offenders.length > 0 ? offenders.join(", ") : fallback;
 }
 function findDroppedConstraintPaths(original, parsed, path = "") {
   if (Array.isArray(original) && Array.isArray(parsed)) return original.flatMap((item, index) => findDroppedConstraintPaths(item, parsed[index], `${path}[${index}]`));
-  if (!isJsonObject(original) || !isJsonObject(parsed)) return [];
+  if (!isJsonObject2(original) || !isJsonObject2(parsed)) return [];
   return Object.entries(original).flatMap(([key, value]) => {
     const childPath = path ? `${path}.${key}` : key;
     if (!Object.prototype.hasOwnProperty.call(parsed, key)) return isAnnotationOnlyJsonSchemaKeyword(key) ? [] : [childPath];
@@ -23779,7 +23803,7 @@ function discoverAdvertisedCapabilities(capabilities) {
 // node_modules/.pnpm/@modelcontextprotocol+server@2.4.0/node_modules/@modelcontextprotocol/server/dist/index.mjs
 var DEFAULT_MAX_REQUEST_BODY_SIZE = 4 * 1024 * 1024;
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/vendor/long.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/vendor/long.js
 var __defProp7 = Object.defineProperty;
 var __defNormalProp4 = (obj, key, value) => key in obj ? __defProp7(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField4 = (obj, key, value) => __defNormalProp4(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -23856,25 +23880,25 @@ var TWO_PWR_32_DBL = TWO_PWR_16_DBL * TWO_PWR_16_DBL;
 var TWO_PWR_64_DBL = TWO_PWR_32_DBL * TWO_PWR_32_DBL;
 var MAX_UNSIGNED_VALUE = new Long(4294967295 | 0, 4294967295 | 0);
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/vendor/jwt-decode/index.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/vendor/jwt-decode/index.js
 var InvalidTokenError = class extends Error {
 };
 InvalidTokenError.prototype.name = "InvalidTokenError";
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/sync/authentication_manager.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/sync/authentication_manager.js
 var MAXIMUM_REFRESH_DELAY = 20 * 24 * 60 * 60 * 1e3;
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client-node.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client-node.js
 import { createRequire } from "module";
 import { resolve as nodePathResolve } from "path";
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client.js
 var defaultWebSocketConstructor;
 function setDefaultWebSocketConstructor(ws) {
   defaultWebSocketConstructor = ws;
 }
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client-node.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client-node.js
 var require2 = createRequire(nodePathResolve("."));
 var __create3 = Object.create;
 var __defProp8 = Object.defineProperty;

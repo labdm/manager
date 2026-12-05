@@ -59,7 +59,7 @@ jobs:
           version: 12.21.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 26.14.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Check public configuration
@@ -101,7 +101,7 @@ jobs:
           version: 12.21.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 26.14.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Install XcodeGen
@@ -139,7 +139,7 @@ jobs:
           version: 12.21.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 26.14.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Install XcodeGen
@@ -178,7 +178,7 @@ jobs:
           version: 12.21.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 26.14.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Build macOS desktop app
@@ -213,7 +213,7 @@ jobs:
           version: 12.21.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 26.14.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Build Windows desktop app

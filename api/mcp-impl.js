@@ -36070,7 +36070,7 @@ function fromJsonSchema2(schema, validator) {
   return fromJsonSchema(schema, validator ?? (_defaultValidator ??= new AjvJsonSchemaValidator()));
 }
 
-// node_modules/.pnpm/mcp-handler@2.4.0_@modelcontextprotocol+server@2.4.0/node_modules/mcp-handler/dist/index.mjs
+// node_modules/.pnpm/mcp-handler@2.5.0_@modelcontextprotocol+server@2.4.0/node_modules/mcp-handler/dist/index.mjs
 function createEvent(event) {
   return {
     ...event,
@@ -36240,6 +36240,8 @@ var SPECIFIC_CLIENT_RULES = [
   [/gemini/i, "gemini"],
   [/grok/i, "grok"],
   [/hermes-agent|nousresearch/i, "hermes"],
+  [/opencode/i, "opencode"],
+  [/perplexity/i, "perplexity"],
   [/mcp-inspector|modelcontextprotocol\/inspector/i, "mcp-inspector"]
 ];
 var USER_AGENT_RULES = [
@@ -36247,14 +36249,26 @@ var USER_AGENT_RULES = [
   [/^openai-mcp\b/i, "chatgpt"],
   [/^Cursor\b/i, "cursor"],
   [/^Muse\b/i, "muse"],
-  [/^v0\b/i, "v0"]
+  [/^v0\b/i, "v0"],
+  [/^Devin\b/i, "devin"],
+  [/^omp\b/i, "omp"]
 ];
 var CLIENT_HOST_RULES = [
   [/(^|\.)claude\.ai$/, "claude"],
   [/(^|\.)(chatgpt|openai)\.com$/, "chatgpt"],
   [/(^|\.)v0\.(app|dev)$/, "v0"]
 ];
-var HTTP_LIBRARY = /^(python-httpx2?|python-requests|aiohttp|undici|node|node-fetch|axios|Go-http-client|curl|okhttp|Java)\b/i;
+var RUNTIME_RULES = [
+  [/^ai-sdk\b/i, "ai-sdk"],
+  [/^(node|undici|node-fetch|axios)\b/i, "node"],
+  [/^(python-httpx2?|python-requests|python-urllib|aiohttp)\b/i, "python"],
+  [/^Go-http-client\b/i, "go"],
+  [/^Bun\b/i, "bun"],
+  [/^Deno\b/i, "deno"],
+  [/^zig\b/i, "zig"],
+  [/^curl\b/i, "curl"],
+  [/^(okhttp|Java)\b/i, "java"]
+];
 function clientIdUrl(clientId) {
   const isMetadataDocument = typeof clientId === "string" && /^https:\/\//i.test(clientId);
   if (!isMetadataDocument) {
@@ -36286,15 +36300,7 @@ function mcpClientName(userAgent, clientId) {
   if (url2) {
     metadataDocument = `${url2.hostname}${url2.pathname}`;
   }
-  const specificClient = firstMatch(SPECIFIC_CLIENT_RULES, agent) ?? firstMatch(USER_AGENT_RULES, agent) ?? firstMatch(SPECIFIC_CLIENT_RULES, metadataDocument) ?? firstMatch(CLIENT_HOST_RULES, url2?.hostname);
-  if (specificClient) {
-    return specificClient;
-  }
-  const isHttpLibrary = agent !== void 0 && HTTP_LIBRARY.test(agent);
-  if (isHttpLibrary) {
-    return "http-library";
-  }
-  return "other";
+  return firstMatch(SPECIFIC_CLIENT_RULES, agent) ?? firstMatch(USER_AGENT_RULES, agent) ?? firstMatch(SPECIFIC_CLIENT_RULES, metadataDocument) ?? firstMatch(CLIENT_HOST_RULES, url2?.hostname) ?? firstMatch(RUNTIME_RULES, agent) ?? "other";
 }
 var MCP_METHODS = /* @__PURE__ */ new Set([
   "initialize",
@@ -36483,16 +36489,13 @@ var SERVER_FAILURES = /* @__PURE__ */ new Set([
   "tool_error"
 ]);
 var URL_ELICITATION_REQUIRED = -32042;
-function outcomeOf(message, answer, clientAborted) {
+function outcomeOf(message, answer) {
   const { method } = message;
   if (answer === void 0) {
     return { outcome: "success" };
   }
   if (answer === "closed") {
-    if (clientAborted) {
-      return { outcome: "request_error", errorType: "cancelled" };
-    }
-    return { outcome: "execution_failure", errorType: "internal_error" };
+    return { outcome: "request_error", errorType: "cancelled" };
   }
   if (answer.error) {
     if (answer.error.code === URL_ELICITATION_REQUIRED) {
@@ -36554,8 +36557,8 @@ function recordMessageSpan(context, message, answer) {
   } catch {
   }
 }
-function writeMessageSpan({ tracing, callerAttributes: callerAttributes2, clientAborted }, message, answer) {
-  const { outcome, errorType } = outcomeOf(message, answer, clientAborted());
+function writeMessageSpan({ tracing, callerAttributes: callerAttributes2 }, message, answer) {
+  const { outcome, errorType } = outcomeOf(message, answer);
   const target = targetOf(message, answer);
   const attributes = {
     "mcp.method.name": message.method,
@@ -36752,8 +36755,7 @@ function instrumentMcpServer(server, ctx, route) {
     const caller = callerAttributes(ctx, route);
     const reportFailure = traceMcpMessages(server, {
       tracing,
-      callerAttributes: caller,
-      clientAborted: () => ctx.requestInfo?.signal?.aborted === true
+      callerAttributes: caller
     });
     if (ctx.requestInfo) {
       telemetryRegistry().failureReporters.set(ctx.requestInfo, reportFailure);
@@ -37053,7 +37055,7 @@ function withMcpAuth(handler2, verifyToken3, {
   };
 }
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/base64.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/base64.js
 var lookup = [];
 var revLookup = [];
 var Arr = Uint8Array;
@@ -37144,7 +37146,7 @@ function fromByteArray(uint8) {
   return parts.join("");
 }
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/common/index.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/common/index.js
 function parseArgs(args) {
   if (args === void 0) {
     return {};
@@ -37194,7 +37196,7 @@ function isSimpleObject(value) {
   return isObject3 && isSimple;
 }
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/value.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/value.js
 var LITTLE_ENDIAN = true;
 var MIN_INT64 = BigInt("-9223372036854775808");
 var MAX_INT64 = BigInt("9223372036854775807");
@@ -37511,7 +37513,7 @@ function convexToJson(value) {
   return convexToJsonInternal(value, value, "", false);
 }
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/validators.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/validators.js
 var __defProp3 = Object.defineProperty;
 var __defNormalProp = (obj, key, value) => key in obj ? __defProp3(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -38019,7 +38021,7 @@ var VUnion = class _VUnion extends BaseValidator {
   }
 };
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/validator.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/validator.js
 function isValidator(v2) {
   return v2?.isConvexValidator === true;
 }
@@ -38329,7 +38331,7 @@ var v = {
   }
 };
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/errors.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/errors.js
 var __defProp4 = Object.defineProperty;
 var __defNormalProp2 = (obj, key, value) => key in obj ? __defProp4(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField2 = (obj, key, value) => __defNormalProp2(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -38346,18 +38348,18 @@ var ConvexError = class extends (_b = Error, _a3 = IDENTIFYING_FIELD, _b) {
   }
 };
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/compare_utf8.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/compare_utf8.js
 var arr = () => Array.from({ length: 4 }, () => 0);
 var aBytes = arr();
 var bBytes = arr();
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/index.js
-var version2 = "1.51.0";
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/index.js
+var version2 = "1.51.1";
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/functionName.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/functionName.js
 var functionName = /* @__PURE__ */ Symbol.for("functionName");
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/components/paths.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/components/paths.js
 var toReferencePath = /* @__PURE__ */ Symbol.for("toReferencePath");
 function extractReferencePath(reference) {
   return reference[toReferencePath] ?? null;
@@ -38385,7 +38387,7 @@ function getFunctionAddress(functionReference) {
   return functionAddress;
 }
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/pagination.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/pagination.js
 var paginationOptsValidator = v.object({
   numItems: v.number(),
   cursor: v.union(v.string(), v.null()),
@@ -38395,7 +38397,7 @@ var paginationOptsValidator = v.object({
   maximumBytesRead: v.optional(v.number())
 });
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/api.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/api.js
 function getFunctionName(functionReference) {
   const address = getFunctionAddress(functionReference);
   if (address.name === void 0) {
@@ -38450,7 +38452,7 @@ function createApi(pathParts = []) {
 }
 var anyApi = createApi();
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/components/index.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/components/index.js
 function createChildComponents(root, pathParts) {
   const handler2 = {
     get(_2, prop) {
@@ -38474,7 +38476,7 @@ function createChildComponents(root, pathParts) {
 }
 var componentsGeneric = () => createChildComponents("components", []);
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/logVars.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/logVars.js
 var REQUEST_ID = /* @__PURE__ */ Symbol("var.requestId");
 var IP = /* @__PURE__ */ Symbol("var.ip");
 var USER_AGENT = /* @__PURE__ */ Symbol("var.userAgent");
@@ -38488,7 +38490,7 @@ var varNames = {
   [CONVEX_ACTOR]: "convexActor"
 };
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/schema.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/schema.js
 var __defProp5 = Object.defineProperty;
 var __defNormalProp3 = (obj, key, value) => key in obj ? __defProp5(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField3 = (obj, key, value) => __defNormalProp3(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -38817,7 +38819,7 @@ var _systemSchema = defineSchema({
 var api = anyApi;
 var components = componentsGeneric();
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/logging.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/logging.js
 var __defProp6 = Object.defineProperty;
 var __defNormalProp4 = (obj, key, value) => key in obj ? __defProp6(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField4 = (obj, key, value) => __defNormalProp4(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -38925,7 +38927,7 @@ function logForFunction(logger2, type, source, udfPath, message) {
   }
 }
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/vendor/long.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/vendor/long.js
 var __defProp7 = Object.defineProperty;
 var __defNormalProp5 = (obj, key, value) => key in obj ? __defProp7(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField5 = (obj, key, value) => __defNormalProp5(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -39002,25 +39004,25 @@ var TWO_PWR_32_DBL = TWO_PWR_16_DBL * TWO_PWR_16_DBL;
 var TWO_PWR_64_DBL = TWO_PWR_32_DBL * TWO_PWR_32_DBL;
 var MAX_UNSIGNED_VALUE = new Long(4294967295 | 0, 4294967295 | 0);
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/vendor/jwt-decode/index.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/vendor/jwt-decode/index.js
 var InvalidTokenError = class extends Error {
 };
 InvalidTokenError.prototype.name = "InvalidTokenError";
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/sync/authentication_manager.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/sync/authentication_manager.js
 var MAXIMUM_REFRESH_DELAY = 20 * 24 * 60 * 60 * 1e3;
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client-node.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client-node.js
 import { createRequire } from "module";
 import { resolve as nodePathResolve } from "path";
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client.js
 var defaultWebSocketConstructor;
 function setDefaultWebSocketConstructor(ws) {
   defaultWebSocketConstructor = ws;
 }
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client-node.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client-node.js
 var require2 = createRequire(nodePathResolve("."));
 var __create2 = Object.create;
 var __defProp8 = Object.defineProperty;
@@ -42922,7 +42924,7 @@ var wrapper_default = import_websocket.default;
 var nodeWebSocket = wrapper_default;
 setDefaultWebSocketConstructor(nodeWebSocket);
 
-// node_modules/.pnpm/convex@1.51.0_@clerk+react@6.19.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/http_client.js
+// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/http_client.js
 var __defProp9 = Object.defineProperty;
 var __defNormalProp6 = (obj, key, value) => key in obj ? __defProp9(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField6 = (obj, key, value) => __defNormalProp6(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -43365,7 +43367,7 @@ function forwardErrorData(errorData, error62) {
   return error62;
 }
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/runtimeEnvironment-CTVGzENl.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/runtimeEnvironment-CTVGzENl.mjs
 var automatedEnvironmentVariables = [
   "CI",
   "CONTINUOUS_INTEGRATION",
@@ -43399,7 +43401,7 @@ var isProductionEnvironment = () => {
   return false;
 };
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/deprecated.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/deprecated.mjs
 var displayedWarnings = /* @__PURE__ */ new Set();
 var deprecated = (fnName, warning, key) => {
   const hideWarning = isTestEnvironment() || isProductionEnvironment();
@@ -43410,7 +43412,7 @@ var deprecated = (fnName, warning, key) => {
 ${warning}`);
 };
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/constants.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/constants.mjs
 var LEGACY_DEV_INSTANCE_SUFFIXES = [
   ".lcl.dev",
   ".lclstage.dev",
@@ -43433,7 +43435,7 @@ var DEV_OR_STAGING_SUFFIXES = [
   "accounts.dev"
 ];
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/keySetupGuidance-NjzfRCzi.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/keySetupGuidance-NjzfRCzi.mjs
 var existingAppSteps = `To use an existing Clerk app, run:
 npx clerk@latest link
 npx clerk@latest env pull
@@ -43453,21 +43455,21 @@ var existingAppKeyGuidance = `${existingAppSteps}
 
 ${dashboardFallback}`;
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/isomorphicAtob.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/isomorphicAtob.mjs
 var isomorphicAtob = (data) => {
   if (typeof atob !== "undefined" && typeof atob === "function") return atob(data);
   else if (typeof globalThis.Buffer !== "undefined") return globalThis.Buffer.from(data, "base64").toString();
   return data;
 };
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/isomorphicBtoa.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/isomorphicBtoa.mjs
 var isomorphicBtoa = (data) => {
   if (typeof btoa !== "undefined" && typeof btoa === "function") return btoa(data);
   else if (typeof globalThis.Buffer !== "undefined") return globalThis.Buffer.from(data).toString("base64");
   return data;
 };
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/keys.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/keys.mjs
 var PUBLISHABLE_KEY_LIVE_PREFIX = "pk_live_";
 var PUBLISHABLE_KEY_TEST_PREFIX = "pk_test_";
 function isValidDecodedPublishableKey(decoded) {
@@ -43559,7 +43561,7 @@ var getSuffixedCookieName = (cookieName, cookieSuffix) => {
   return `${cookieName}_${cookieSuffix}`;
 };
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/retry.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/retry.mjs
 var defaultOptions = {
   initialDelay: 125,
   maxDelayBetweenRetries: 0,
@@ -43610,7 +43612,7 @@ var retry = async (callback, options = {}) => {
   }
 };
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/url.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/url.mjs
 function isLegacyDevAccountPortalOrigin(host) {
   return LEGACY_DEV_INSTANCE_SUFFIXES.some((legacyDevSuffix) => {
     return host.startsWith("accounts.") && host.endsWith(legacyDevSuffix);
@@ -43634,7 +43636,7 @@ var createDynamicParamParser = ({ regex }) => ({ urlWithParam, entity }) => {
 };
 var populateParamFromObject = createDynamicParamParser({ regex: /:(\w+)/ });
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/clerkRuntimeError-DlesLWqO.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/clerkRuntimeError-DlesLWqO.mjs
 function createErrorTypeGuard(ErrorClass) {
   function typeGuard(error62) {
     const target = error62 ?? this;
@@ -43699,7 +43701,7 @@ var ClerkRuntimeError = class ClerkRuntimeError2 extends ClerkError {
 };
 var isClerkRuntimeError = createErrorTypeGuard(ClerkRuntimeError);
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/error-BiKqFvdU.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/error-BN-mVcvZ.mjs
 var ClerkAPIError = class {
   static kind = "ClerkAPIError";
   code;
@@ -43728,7 +43730,9 @@ var ClerkAPIError = class {
         linkUrl: json2.meta?.link_url,
         linkText: json2.meta?.link_text,
         data: json2.meta?.data,
-        providerError: json2.meta?.provider_error
+        providerError: json2.meta?.provider_error,
+        remainingAttempts: json2.meta?.remaining_attempts,
+        lockoutExpiresInSeconds: json2.meta?.lockout_expires_in_seconds
       }
     };
     this.code = parsedError.code;
@@ -43833,11 +43837,11 @@ function buildErrorThrower({ packageName, customMessages }) {
   };
 }
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-YBVFDYDR.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-YBVFDYDR.mjs
 var errorThrower = buildErrorThrower({ packageName: "@clerk/backend" });
 var { isDevOrStagingUrl } = createDevOrStagingUrlCache();
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-LVKCRJUP.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-LVKCRJUP.mjs
 var TokenVerificationErrorCode = {
   InvalidSecretKey: "clerk_key_invalid"
 };
@@ -43927,10 +43931,10 @@ var _OAuthTokenExchangeError = class _OAuthTokenExchangeError2 extends ClerkErro
 _OAuthTokenExchangeError.kind = "OAuthTokenExchangeError";
 var OAuthTokenExchangeError = _OAuthTokenExchangeError;
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/runtime/node/crypto.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/runtime/node/crypto.mjs
 import { webcrypto } from "node:crypto";
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-RO53VTZ6.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-2KIXWX6L.mjs
 var globalFetch = fetch.bind(globalThis);
 var runtime = {
   crypto: webcrypto,
@@ -44018,28 +44022,32 @@ function stringify(data, encoding, opts = {}) {
   }
   return out;
 }
-var algToHash = {
-  RS256: "SHA-256",
-  RS384: "SHA-384",
-  RS512: "SHA-512"
-};
 var RSA_ALGORITHM_NAME = "RSASSA-PKCS1-v1_5";
-var jwksAlgToCryptoAlg = {
-  RS256: RSA_ALGORITHM_NAME,
-  RS384: RSA_ALGORITHM_NAME,
-  RS512: RSA_ALGORITHM_NAME
+function rsa(hash2) {
+  return {
+    importParams: { name: RSA_ALGORITHM_NAME, hash: { name: hash2 } },
+    signatureParams: { name: RSA_ALGORITHM_NAME },
+    kty: "RSA"
+  };
+}
+var signatureAlgorithms = {
+  RS256: rsa("SHA-256"),
+  RS384: rsa("SHA-384"),
+  RS512: rsa("SHA-512")
 };
-var algs = Object.keys(algToHash);
-function getCryptoAlgorithm(algorithmName) {
-  const hash2 = algToHash[algorithmName];
-  const name2 = jwksAlgToCryptoAlg[algorithmName];
-  if (!hash2 || !name2) {
+var algs = Object.keys(signatureAlgorithms);
+function getSignatureAlgorithm(algorithmName) {
+  if (!algs.includes(algorithmName)) {
     throw new Error(`Unsupported algorithm ${algorithmName}, expected one of ${algs.join(",")}.`);
   }
-  return {
-    hash: { name: algToHash[algorithmName] },
-    name: jwksAlgToCryptoAlg[algorithmName]
-  };
+  return signatureAlgorithms[algorithmName];
+}
+function isKeyCompatibleWithAlgorithm(key, algorithmName) {
+  if (!algs.includes(algorithmName)) {
+    return false;
+  }
+  const { kty } = signatureAlgorithms[algorithmName];
+  return key.kty === kty && (key.alg === void 0 || key.alg === algorithmName);
 }
 var isArrayString = (s2) => {
   return Array.isArray(s2) && s2.length > 0 && s2.every((a) => typeof a === "string");
@@ -44236,17 +44244,24 @@ async function hasValidSignature(jwt2, key) {
   const { header: header2, signature, raw } = jwt2;
   const encoder = new TextEncoder();
   const data = encoder.encode([raw.header, raw.payload].join("."));
-  const algorithm = getCryptoAlgorithm(header2.alg);
+  const { importParams, signatureParams } = getSignatureAlgorithm(header2.alg);
+  if (typeof key === "object" && !isKeyCompatibleWithAlgorithm(key, header2.alg)) {
+    return { data: false };
+  }
+  let cryptoKey;
   try {
-    const cryptoKey = await importKey(key, algorithm, "verify");
+    cryptoKey = await importKey(key, importParams, "verify");
     const verified = await runtime.crypto.subtle.verify(
-      algorithm.name,
+      signatureParams,
       cryptoKey,
       signature,
       data
     );
     return { data: verified };
   } catch (error62) {
+    if (typeof key === "string" && !cryptoKey) {
+      return { data: false };
+    }
     return {
       errors: [
         new TokenVerificationError({
@@ -44256,6 +44271,9 @@ async function hasValidSignature(jwt2, key) {
       ]
     };
   }
+}
+function isJsonObject2(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function decodeJwt(token) {
   const tokenParts = (token || "").toString().split(".");
@@ -44282,6 +44300,16 @@ function decodeJwt(token) {
         new TokenVerificationError({
           reason: TokenVerificationErrorReason.TokenInvalid,
           message: `Invalid JWT form. The header, payload, or signature could not be decoded.`
+        })
+      ]
+    };
+  }
+  if (!isJsonObject2(header2) || !isJsonObject2(payload)) {
+    return {
+      errors: [
+        new TokenVerificationError({
+          reason: TokenVerificationErrorReason.TokenInvalid,
+          message: `Invalid JWT form. The header and payload must be JSON objects.`
         })
       ]
     };
@@ -44351,7 +44379,7 @@ async function verifyJwt(token, options) {
   return { data: payload };
 }
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-TOROEX6P.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-TOROEX6P.mjs
 var __create3 = Object.create;
 var __defProp10 = Object.defineProperty;
 var __getOwnPropDesc3 = Object.getOwnPropertyDescriptor;
@@ -44386,13 +44414,13 @@ var __privateAdd = (obj, member, value) => member.has(obj) ? __typeError("Cannot
 var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "write to private field"), setter ? setter.call(obj, value) : member.set(obj, value), value);
 var __privateMethod = (obj, member, method) => (__accessCheck(obj, member, "access private method"), method);
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/buildAccountsBaseUrl.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/buildAccountsBaseUrl.mjs
 function buildAccountsBaseUrl(frontendApi) {
   if (!frontendApi) return "";
   return `https://${frontendApi.replace(/clerk\.accountsstage\./, "accountsstage.").replace(/clerk\.accounts\.|clerk\./, "accounts.")}`;
 }
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/logger.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/logger.mjs
 var loggedMessages = /* @__PURE__ */ new Set();
 var logger = {
   /**
@@ -44411,7 +44439,7 @@ var logger = {
   }
 };
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/underscore.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/underscore.mjs
 function snakeToCamel(str) {
   return str ? str.replace(/([-_][a-z])/g, (match2) => match2.toUpperCase().replace(/-|_/, "")) : "";
 }
@@ -44454,7 +44482,7 @@ function isTruthy(value) {
   return false;
 }
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/proxy.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/proxy.mjs
 var AUTO_PROXY_HOST_SUFFIXES = [".vercel.app"];
 var AUTO_PROXY_PATH = "/__clerk";
 function shouldAutoProxy(hostname3) {
@@ -44483,7 +44511,7 @@ function getAutoProxyUrlFromEnvironment({ publishableKey, hasDomain = false, has
   return AUTO_PROXY_PATH;
 }
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/authorization.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/authorization.mjs
 var TYPES_TO_OBJECTS = {
   strict_mfa: {
     afterMinutes: 10,
@@ -44653,7 +44681,7 @@ var createCheckAuthorization = (options) => {
   };
 };
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/jwtPayloadParser.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/jwtPayloadParser.mjs
 var decimalToBinaryBits = (decimal, minimumLength) => {
   if (!/^\d+$/.test(decimal)) return;
   let remaining = decimal.replace(/^0+/, "") || "0";
@@ -44743,7 +44771,7 @@ var __experimental_JWTPayloadToAuthObjectProperties = (claims) => {
   };
 };
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/pathToRegexp-C-7qTA7_.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/pathToRegexp-C-7qTA7_.mjs
 function _(r) {
   for (var n = [], e = 0; e < r.length; ) {
     var a = r[e];
@@ -44980,7 +45008,7 @@ ${e.message}`);
   }
 }
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-G5S2S32E.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-PHQEV6LX.mjs
 var require_dist2 = __commonJS2({
   "../../node_modules/.pnpm/cookie@1.1.1/node_modules/cookie/dist/index.js"(exports) {
     "use strict";
@@ -45230,7 +45258,7 @@ var require_dist2 = __commonJS2({
 });
 var API_URL = "https://api.clerk.com";
 var API_VERSION = "v1";
-var USER_AGENT2 = `${"@clerk/backend"}@${"3.31.1"}`;
+var USER_AGENT2 = `${"@clerk/backend"}@${"3.36.0"}`;
 var MAX_CACHE_LAST_UPDATED_AT_SECONDS = 5 * 60;
 var SUPPORTED_BAPI_VERSION = "2026-05-12";
 var Attributes = {
@@ -45485,7 +45513,6 @@ var AuthenticateContext = class {
     this.forwardedHost = this.getHeader(constants.Headers.ForwardedHost);
     this.forwardedProto = this.getHeader(constants.Headers.CloudFrontForwardedProto) || this.getHeader(constants.Headers.ForwardedProto);
     this.referrer = this.getHeader(constants.Headers.Referrer);
-    this.userAgent = this.getHeader(constants.Headers.UserAgent);
     this.secFetchDest = this.getHeader(constants.Headers.SecFetchDest);
     this.accept = this.getHeader(constants.Headers.Accept);
   }
@@ -46538,8 +46565,28 @@ function toActor(value, nestedLevels) {
     ...nested ? { act: nested } : {}
   };
 }
+function toOrgId(value) {
+  return typeof value === "string" && value !== "" ? value : void 0;
+}
+function toGrantedOrgs(value) {
+  if (!Array.isArray(value)) {
+    return void 0;
+  }
+  const grantedOrgs = [];
+  for (const entry of value) {
+    if (typeof entry !== "object" || entry === null) {
+      return void 0;
+    }
+    const { id, name: name2 } = entry;
+    if (typeof id !== "string" || id === "" || typeof name2 !== "string") {
+      return void 0;
+    }
+    grantedOrgs.push({ id, name: name2 });
+  }
+  return grantedOrgs.length > 0 ? grantedOrgs : void 0;
+}
 var IdPOAuthAccessToken = class _IdPOAuthAccessToken {
-  constructor(id, clientId, type, subject, scopes, revoked, revocationReason, expired, expiration, createdAt, updatedAt, aud, act) {
+  constructor(id, clientId, type, subject, scopes, revoked, revocationReason, expired, expiration, createdAt, updatedAt, aud, act, orgId, grantedOrgs) {
     this.id = id;
     this.clientId = clientId;
     this.type = type;
@@ -46553,6 +46600,8 @@ var IdPOAuthAccessToken = class _IdPOAuthAccessToken {
     this.updatedAt = updatedAt;
     this.aud = aud;
     this.act = act;
+    this.orgId = orgId;
+    this.grantedOrgs = grantedOrgs;
   }
   static fromJSON(data) {
     return new _IdPOAuthAccessToken(
@@ -46568,7 +46617,9 @@ var IdPOAuthAccessToken = class _IdPOAuthAccessToken {
       data.created_at,
       data.updated_at,
       data.aud,
-      toActor(data.act, 1)
+      toActor(data.act, 1),
+      toOrgId(data.org_id),
+      toGrantedOrgs(data.granted_orgs)
     );
   }
   /**
@@ -46594,7 +46645,9 @@ var IdPOAuthAccessToken = class _IdPOAuthAccessToken {
       payload.iat * 1e3,
       // milliseconds: updatedAt, no JWT equivalent, defaults to iat
       oauthPayload.aud === void 0 ? void 0 : [oauthPayload.aud].flat(),
-      toActor(oauthPayload.act, 1)
+      toActor(oauthPayload.act, 1),
+      toOrgId(oauthPayload.org_id),
+      toGrantedOrgs(oauthPayload.granted_orgs)
     );
   }
 };
@@ -46667,6 +46720,9 @@ function hasNonSessionJwtCategory(token) {
   return !errors && isNonSessionJwtCategory(data?.header?.cat);
 }
 var remoteCaches = /* @__PURE__ */ new Map();
+function emptyKeyCache() {
+  return /* @__PURE__ */ Object.create(null);
+}
 function getRemoteCache(scope) {
   let cache = remoteCaches.get(scope);
   if (!cache) {
@@ -46675,27 +46731,19 @@ function getRemoteCache(scope) {
         remoteCaches.delete(key);
       }
     }
-    cache = { keys: {}, lastUpdatedAt: 0 };
+    cache = { keys: emptyKeyCache(), lastUpdatedAt: 0 };
     remoteCaches.set(scope, cache);
   }
   return cache;
 }
 var PEM_HEADER = "-----BEGIN PUBLIC KEY-----";
 var PEM_TRAILER = "-----END PUBLIC KEY-----";
-var RSA_PREFIX = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA";
-var RSA_SUFFIX = "IDAQAB";
-function loadClerkJwkFromPem(params) {
-  const { kid, pem } = params;
-  if (!pem) {
-    throw new TokenVerificationError({
-      action: TokenVerificationErrorAction.SetClerkJWTKey,
-      message: "Missing local JWK.",
-      reason: TokenVerificationErrorReason.LocalJWKMissing
-    });
-  }
-  const modulus = pem.replace(/\r\n|\n|\r/g, "").replace(PEM_HEADER, "").replace(PEM_TRAILER, "").replace(RSA_PREFIX, "").replace(RSA_SUFFIX, "").replace(/\+/g, "-").replace(/\//g, "_");
-  const jwk = { kid: `local-${kid}`, kty: "RSA", alg: "RS256", n: modulus, e: "AQAB" };
-  return jwk;
+function spkiBodyFromPem(pem) {
+  return pem.replace(PEM_HEADER, "").replace(PEM_TRAILER, "").replace(/\\r|\\n|\s/g, "").replace(/-/g, "+").replace(/_/g, "/").replace(/[^A-Za-z0-9+/=]/g, "");
+}
+async function loadVerificationKey(params) {
+  const { pem, ...remoteOptions } = params;
+  return pem ? spkiBodyFromPem(pem) : loadClerkJWKFromRemote(remoteOptions);
 }
 async function loadClerkJWKFromRemote(params) {
   const { secretKey, apiUrl = API_URL, apiVersion = API_VERSION, kid, skipJwksCache } = params;
@@ -46708,19 +46756,10 @@ async function loadClerkJWKFromRemote(params) {
         reason: TokenVerificationErrorReason.RemoteJWKFailedToLoad
       });
     }
-    const fetcher = () => fetchJWKSFromBAPI(apiUrl, secretKey, apiVersion);
-    const { keys } = await retry(fetcher);
-    if (!keys || !keys.length) {
-      throw new TokenVerificationError({
-        action: TokenVerificationErrorAction.ContactSupport,
-        message: "The JWKS endpoint did not contain any signing keys. Contact support@clerk.com.",
-        reason: TokenVerificationErrorReason.RemoteJWKFailedToLoad
-      });
-    }
-    keys.forEach((key) => {
-      cache.keys[key.kid] = key;
-    });
-    cache.lastUpdatedAt = Date.now();
+    cache.refresh ?? (cache.refresh = refreshRemoteCache(cache, apiUrl, secretKey, apiVersion).finally(() => {
+      cache.refresh = void 0;
+    }));
+    await cache.refresh;
   }
   const jwk = cache.keys[kid];
   if (!jwk) {
@@ -46769,10 +46808,29 @@ async function fetchJWKSFromBAPI(apiUrl, key, apiVersion) {
   }
   return response.json();
 }
+async function refreshRemoteCache(cache, apiUrl, secretKey, apiVersion) {
+  const fetcher = () => fetchJWKSFromBAPI(apiUrl, secretKey, apiVersion);
+  const { keys } = await retry(fetcher);
+  if (!keys || !keys.length) {
+    throw new TokenVerificationError({
+      action: TokenVerificationErrorAction.ContactSupport,
+      message: "The JWKS endpoint did not contain any signing keys. Contact support@clerk.com.",
+      reason: TokenVerificationErrorReason.RemoteJWKFailedToLoad
+    });
+  }
+  const fetchedKeys = emptyKeyCache();
+  for (const key of keys) {
+    if (key.kid) {
+      fetchedKeys[key.kid] = key;
+    }
+  }
+  cache.keys = fetchedKeys;
+  cache.lastUpdatedAt = Date.now();
+}
 function cacheHasExpired(cache) {
   const isExpired = Date.now() - cache.lastUpdatedAt >= MAX_CACHE_LAST_UPDATED_AT_SECONDS * 1e3;
   if (isExpired) {
-    cache.keys = {};
+    cache.keys = emptyKeyCache();
   }
   return isExpired;
 }
@@ -46857,22 +46915,18 @@ function getOAuthAudienceVerificationError(aud, audience) {
   }
   return void 0;
 }
-async function resolveKeyAndVerifyJwt(token, kid, options, headerType) {
+async function resolveKeyAndVerifyJwt(token, { kid }, options, headerType) {
+  if (!options.jwtKey && !options.secretKey) {
+    return {
+      error: new MachineTokenVerificationError({
+        action: TokenVerificationErrorAction.SetClerkJWTKey,
+        message: "Failed to resolve JWK during verification.",
+        code: MachineTokenVerificationErrorCode.TokenVerificationFailed
+      })
+    };
+  }
   try {
-    let key;
-    if (options.jwtKey) {
-      key = loadClerkJwkFromPem({ kid, pem: options.jwtKey });
-    } else if (options.secretKey) {
-      key = await loadClerkJWKFromRemote({ ...options, kid });
-    } else {
-      return {
-        error: new MachineTokenVerificationError({
-          action: TokenVerificationErrorAction.SetClerkJWTKey,
-          message: "Failed to resolve JWK during verification.",
-          code: MachineTokenVerificationErrorCode.TokenVerificationFailed
-        })
-      };
-    }
+    const key = await loadVerificationKey({ ...options, kid, pem: options.jwtKey });
     const { data: payload, errors: verifyErrors } = await verifyJwt(token, {
       key,
       audience: options.audience,
@@ -46911,7 +46965,7 @@ async function verifyM2MJwt(token, decoded, options) {
       ]
     };
   }
-  const result = await resolveKeyAndVerifyJwt(token, decoded.header.kid, options);
+  const result = await resolveKeyAndVerifyJwt(token, decoded.header, options);
   if ("error" in result) {
     return { data: void 0, tokenType: TokenType.M2MToken, errors: [result.error] };
   }
@@ -46923,7 +46977,7 @@ async function verifyM2MJwt(token, decoded, options) {
 }
 async function verifyOAuthJwt(token, decoded, options) {
   const { audience, ...jwtOptions } = options;
-  const result = await resolveKeyAndVerifyJwt(token, decoded.header.kid, jwtOptions, OAUTH_ACCESS_TOKEN_TYPES);
+  const result = await resolveKeyAndVerifyJwt(token, decoded.header, jwtOptions, OAUTH_ACCESS_TOKEN_TYPES);
   if ("error" in result) {
     return { data: void 0, tokenType: TokenType.OAuthToken, errors: [result.error] };
   }
@@ -48090,13 +48144,15 @@ var SessionAPI = class extends AbstractAPI {
   /**
    * Revokes the given session. The user will be signed out from the client the session is associated with.
    * @param sessionId - The ID of the session to revoke.
+   * @param params - The parameters to revoke the session with.
    * @returns The revoked [`Session`](https://clerk.com/docs/reference/backend/types/backend-session).
    */
-  async revokeSession(sessionId) {
+  async revokeSession(sessionId, params = {}) {
     this.requireId(sessionId);
     return this.request({
       method: "POST",
-      path: joinPaths(basePath29, sessionId, "revoke")
+      path: joinPaths(basePath29, sessionId, "revoke"),
+      bodyParams: params
     });
   }
   async verifySession(sessionId, token) {
@@ -48513,13 +48569,57 @@ var UserAPI = class extends AbstractAPI {
     const countRequest = this.getCount(userCountParams);
     countRequest.catch(() => {
     });
+    const { data } = await this.getUserListWithoutCount(params);
+    const totalCount = totalCountFromLastPage(data.length, { limit, offset, startingAfter }) ?? await countRequest;
+    return { data, totalCount };
+  }
+  /**
+   * Retrieves the list of users in your instance without their total count. It takes the same parameters as `getUserList()` and returns the same users, but makes no request to count them, which can be slow for a search over many users. By default, the list is returned in descending order by creation date (newest first).
+   *
+   * There is no total, so page until a page holds fewer users than its `limit`.
+   * @returns An object with a `data` property that contains an array of [`User`](https://clerk.com/docs/reference/backend/types/backend-user) objects.
+   */
+  async getUserListWithoutCount(params = {}) {
     const data = await this.request({
       method: "GET",
       path: basePath33,
       queryParams: params
     });
-    const totalCount = totalCountFromLastPage(data.length, { limit, offset, startingAfter }) ?? await countRequest;
-    return { data, totalCount };
+    return { data };
+  }
+  /**
+   * Retrieves one page of the users in your instance that match the given filters, or of all users when none are given. By default, the page is returned in descending order by creation date (newest first).
+   *
+   * Pages are linked by the `cursor` in the response. Pass `cursor.startingAfter` as `startingAfter` to get the next page, until it is `null`, or `cursor.endingBefore` as `endingBefore` to get the previous page. Paging by cursor works with every `orderBy` and does not slow down on later pages.
+   *
+   * Results are eventually consistent: a user created, updated, or deleted a short time ago may not yet be reflected in which users are returned, in their order, or in any count. To read a user right after you change them, get them by ID with `getUser()`.
+   * @returns A `data` property that contains an array of [`User`](https://clerk.com/docs/reference/backend/types/backend-user) objects, and a `cursor` property with the position of the adjacent pages. There is no `totalCount`; pass `remainingCount` to get a count in the `cursor`.
+   */
+  async searchUsers(params = {}) {
+    const { metadata, banned, deprovisioned, ...queryParams } = params;
+    const { data, cursor } = await this.request({
+      method: "GET",
+      path: basePath33,
+      queryParams: {
+        ...queryParams,
+        // The request drops falsy query params, so `false` is sent as a string.
+        banned: banned?.toString(),
+        deprovisioned: deprovisioned?.toString(),
+        metadata: metadata?.map((filter) => JSON.stringify(filter)),
+        // GET /v1/users returns a cursor only in this mode.
+        pagination: "cursor"
+      }
+    });
+    return {
+      data,
+      cursor: {
+        startingAfter: cursor.starting_after,
+        endingBefore: cursor.ending_before,
+        hasNextPage: cursor.has_next_page,
+        remainingCountExact: cursor.remaining_count_exact,
+        remainingCountAtLeast: cursor.remaining_count_at_least
+      }
+    };
   }
   /**
    * Gets a [`User`](https://clerk.com/docs/reference/backend/types/backend-user) for the specified user ID.
@@ -48807,7 +48907,7 @@ var UserAPI = class extends AbstractAPI {
     });
   }
   /**
-   * Locks the given [`User`](https://clerk.com/docs/reference/backend/types/backend-user), which means that they are not allowed to sign in again until the lock expires or is manually unlocked. By default, lockout duration is 1 hour, but it can be configured on the application's [**Protections**](https://dashboard.clerk.com/~/protect/protections) page under **Protect**. See the [guide on user locks](https://clerk.com/docs/guides/protect/user-lockout).
+   * Locks the given [`User`](https://clerk.com/docs/reference/backend/types/backend-user), which means that they are not allowed to sign in again until the lock expires or is manually unlocked. By default, lockout duration is 1 hour, but it can be configured on the application's [**Sign-in security**](https://dashboard.clerk.com/~/protect/sign-in-security) page under **Protect**. See the [guide on user locks](https://clerk.com/docs/guides/protect/user-lockout).
    * @param userId - The ID of the user to lock.
    */
   async lockUser(userId) {
@@ -48898,7 +48998,7 @@ var UserAPI = class extends AbstractAPI {
     });
   }
   /**
-   * Sets the given user's password as compromised. The user will be prompted to reset their password on their next sign-in. See the [guide on password protection and rules](/docs/guides/secure/password-protection-and-rules#reject-compromised-passwords) for more information.
+   * Sets the given user's password as compromised. The user will be prompted to reset their password on their next sign-in. Clerk also marks all of the user's devices as untrusted, unless the password was already compromised and `revokeAllSessions` is `false`. On instances with Device Trust enabled, the next password sign-in on any of those devices can require a Device Trust challenge. See the [guide on password protection and rules](/docs/guides/secure/password-protection-and-rules#reject-compromised-passwords) for more information.
    * @param userId - The ID of the user to set the password as compromised for.
    * @param params - Other parameters for the request.
    * @returns The updated [`User`](https://clerk.com/docs/reference/backend/types/backend-user).
@@ -50761,6 +50861,9 @@ function deserialize(payload) {
   } else if (isPaginated(payload)) {
     data = payload.data.map((item) => jsonToObject(item));
     totalCount = payload.total_count;
+    if (payload.cursor) {
+      return { data, cursor: payload.cursor };
+    }
     return { data, totalCount };
   } else {
     return { data: jsonToObject(payload) };
@@ -51026,7 +51129,7 @@ function parseErrors2(data) {
 }
 function withLegacyRequestReturn(cb) {
   return async (...args) => {
-    const { data, errors, totalCount, status, statusText, clerkTraceId, retryAfter } = await cb(...args);
+    const { data, errors, totalCount, cursor, status, statusText, clerkTraceId, retryAfter } = await cb(...args);
     if (errors) {
       const error62 = new ClerkAPIResponseError(statusText || "", {
         data: [],
@@ -51036,6 +51139,9 @@ function withLegacyRequestReturn(cb) {
       });
       error62.errors = errors;
       throw error62;
+    }
+    if (typeof cursor !== "undefined") {
+      return { data, cursor };
     }
     if (typeof totalCount !== "undefined") {
       return { data, totalCount };
@@ -51138,6 +51244,7 @@ var createDebug = (data) => {
   return () => {
     const res = { ...data };
     res.secretKey = (res.secretKey || "").substring(0, 7);
+    res.machineSecretKey = (res.machineSecretKey || "").substring(0, 7);
     res.jwtKey = (res.jwtKey || "").substring(0, 7);
     res.sessionToken = (res.sessionToken || "").substring(0, 7);
     res.tokenInHeader = (res.tokenInHeader || "").substring(0, 7);
@@ -51242,7 +51349,9 @@ function authenticatedMachineObject(tokenType, token, verificationResult, debugD
         tokenType,
         scopes: result.scopes,
         userId: result.subject,
-        clientId: result.clientId
+        clientId: result.clientId,
+        orgId: result.orgId ?? null,
+        grantedOrgs: result.grantedOrgs ?? null
       };
     }
     default:
@@ -51286,7 +51395,9 @@ function unauthenticatedMachineObject(tokenType, debugData) {
         tokenType,
         scopes: null,
         userId: null,
-        clientId: null
+        clientId: null,
+        orgId: null,
+        grantedOrgs: null
       };
     }
     default:
@@ -51332,6 +51443,7 @@ var AuthErrorReason = {
   SessionTokenIATBeforeClientUAT: "session-token-iat-before-client-uat",
   SessionTokenNBF: "session-token-nbf",
   SessionTokenIatInTheFuture: "session-token-iat-in-the-future",
+  SessionTokenKidMismatch: "session-token-kid-mismatch",
   SessionTokenWithoutClientUAT: "session-token-but-no-client-uat",
   ActiveOrganizationMismatch: "active-organization-mismatch",
   TokenTypeMismatch: "token-type-mismatch",
@@ -51561,23 +51673,19 @@ async function verifyToken(token, options) {
       ]
     };
   }
+  if (!options.jwtKey && !options.secretKey) {
+    return {
+      errors: [
+        new TokenVerificationError({
+          action: TokenVerificationErrorAction.SetClerkJWTKey,
+          message: "Failed to resolve JWK during verification.",
+          reason: TokenVerificationErrorReason.JWKFailedToResolve
+        })
+      ]
+    };
+  }
   try {
-    let key;
-    if (options.jwtKey) {
-      key = loadClerkJwkFromPem({ kid, pem: options.jwtKey });
-    } else if (options.secretKey) {
-      key = await loadClerkJWKFromRemote({ ...options, kid });
-    } else {
-      return {
-        errors: [
-          new TokenVerificationError({
-            action: TokenVerificationErrorAction.SetClerkJWTKey,
-            message: "Failed to resolve JWK during verification.",
-            reason: TokenVerificationErrorReason.JWKFailedToResolve
-          })
-        ]
-      };
-    }
+    const key = await loadVerificationKey({ ...options, kid, pem: options.jwtKey });
     return await verifyJwt(token, { ...options, key });
   } catch (error62) {
     return { errors: [error62] };
@@ -51598,7 +51706,7 @@ function handleClerkAPIError(tokenType, err, notFoundMessage) {
         break;
       default:
         code2 = MachineTokenVerificationErrorCode.UnexpectedError;
-        message = "Unexpected error";
+        message = err.errors[0]?.message || "Unexpected error";
     }
     return {
       data: void 0,
@@ -51744,24 +51852,20 @@ async function verifyHandshakeJwt(token, { key }) {
   return payload;
 }
 async function verifyHandshakeToken(token, options) {
-  const { secretKey, apiUrl, apiVersion, jwksCacheTtlInMs, jwtKey, skipJwksCache } = options;
+  const { secretKey, jwtKey } = options;
   const { data, errors } = decodeJwt(token);
   if (errors) {
     throw errors[0];
   }
   const { kid } = data.header;
-  let key;
-  if (jwtKey) {
-    key = loadClerkJwkFromPem({ kid, pem: jwtKey });
-  } else if (secretKey) {
-    key = await loadClerkJWKFromRemote({ secretKey, apiUrl, apiVersion, kid, jwksCacheTtlInMs, skipJwksCache });
-  } else {
+  if (!jwtKey && !secretKey) {
     throw new TokenVerificationError({
       action: TokenVerificationErrorAction.SetClerkJWTKey,
       message: "Failed to resolve JWK during handshake verification.",
       reason: TokenVerificationErrorReason.JWKFailedToResolve
     });
   }
+  const key = await loadVerificationKey({ ...options, kid, pem: jwtKey });
   return verifyHandshakeJwt(token, { key });
 }
 var HandshakeService = class {
@@ -52084,6 +52188,15 @@ function assertMachineSecretOrSecretKey(authenticateContext) {
     );
   }
 }
+var TOKEN_TYPES = Object.values(TokenType);
+function warnOnInvalidAcceptsToken(acceptsToken) {
+  const isValid = acceptsToken === "any" || TOKEN_TYPES.includes(acceptsToken) || Array.isArray(acceptsToken) && acceptsToken.every((tokenType) => TOKEN_TYPES.includes(tokenType));
+  if (!isValid) {
+    logger.warnOnce(
+      `Clerk: Invalid acceptsToken: ${JSON.stringify(acceptsToken)}. Use 'any', one of ${TOKEN_TYPES.map((tokenType) => `'${tokenType}'`).join(", ")}, or an array of them. In a future version of Clerk, this will throw an error.`
+    );
+  }
+}
 function isRequestEligibleForRefresh(err, authenticateContext, request) {
   return err.reason === TokenVerificationErrorReason.TokenExpired && !!authenticateContext.refreshTokenInCookie && request.method === "GET";
 }
@@ -52115,6 +52228,7 @@ function isTokenTypeInAcceptedArray(acceptsToken, authenticateContext) {
 var authenticateRequest = (async (request, options) => {
   const authenticateContext = await createAuthenticateContext(createClerkRequest(request), options);
   const acceptsToken = options.acceptsToken ?? TokenType.SessionToken;
+  warnOnInvalidAcceptsToken(acceptsToken);
   if (acceptsToken !== TokenType.M2MToken) {
     assertValidSecretKey(authenticateContext.secretKey);
     if (authenticateContext.isSatellite) {
@@ -52541,7 +52655,8 @@ var authenticateRequest = (async (request, options) => {
       TokenVerificationErrorReason.TokenExpired,
       TokenVerificationErrorReason.TokenNotActiveYet,
       TokenVerificationErrorReason.TokenIatInTheFuture
-    ].includes(err.reason);
+    ].includes(err.reason) || // A cookie signed by a key since removed from the JWKS is replaced by the handshake instead of signing the user out.
+    tokenCarrier === "cookie" && err.reason === TokenVerificationErrorReason.JWKKidMismatch;
     if (reasonToHandshake) {
       return handleMaybeHandshakeStatus(
         authenticateContext,
@@ -52679,6 +52794,8 @@ var convertTokenVerificationErrorReasonToAuthErrorReason = ({
       return AuthErrorReason.SessionTokenNBF;
     case TokenVerificationErrorReason.TokenIatInTheFuture:
       return AuthErrorReason.SessionTokenIatInTheFuture;
+    case TokenVerificationErrorReason.JWKKidMismatch:
+      return AuthErrorReason.SessionTokenKidMismatch;
     default:
       return AuthErrorReason.UnexpectedError;
   }
@@ -52689,6 +52806,7 @@ var defaultOptions2 = {
   jwtKey: "",
   apiUrl: void 0,
   apiVersion: void 0,
+  userAgent: void 0,
   proxyUrl: "",
   publishableKey: "",
   isSatellite: false,
@@ -52699,7 +52817,7 @@ function createAuthenticateRequest(params) {
   const buildTimeOptions = mergePreDefinedOptions(defaultOptions2, params.options);
   const apiClient = params.apiClient;
   const authenticateRequest2 = (request, options = {}) => {
-    const { apiUrl, apiVersion } = buildTimeOptions;
+    const { apiUrl, apiVersion, userAgent } = buildTimeOptions;
     const runTimeOptions = mergePreDefinedOptions(buildTimeOptions, options);
     return authenticateRequest(request, {
       ...options,
@@ -52708,6 +52826,7 @@ function createAuthenticateRequest(params) {
       // to avoid runtime options override them.
       apiUrl,
       apiVersion,
+      userAgent,
       apiClient
     });
   };
@@ -52717,7 +52836,7 @@ function createAuthenticateRequest(params) {
   };
 }
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-P263NW7Z.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-P263NW7Z.mjs
 function withLegacyReturn(cb) {
   return async (...args) => {
     const { data, errors } = await cb(...args);
@@ -52728,7 +52847,7 @@ function withLegacyReturn(cb) {
   };
 }
 
-// node_modules/.pnpm/@clerk+shared@4.48.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/telemetry-9C6N5ppw.mjs
+// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/telemetry-9C6N5ppw.mjs
 var PROCESS_FLAG = /* @__PURE__ */ Symbol.for("@clerk/shared.telemetryNoticeShown");
 var NOTICE_LINES = [
   "Attention: Clerk collects telemetry data from its SDKs when connected to development instances.",
@@ -53089,7 +53208,7 @@ var TelemetryCollector = class {
   }
 };
 
-// node_modules/.pnpm/@clerk+backend@3.31.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/index.mjs
+// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/index.mjs
 var verifyToken2 = withLegacyReturn(verifyToken);
 function createClerkClient(options) {
   const opts = { ...options };
@@ -53109,7 +53228,7 @@ function createClerkClient(options) {
   };
 }
 
-// node_modules/.pnpm/@clerk+mcp-tools@0.9.0_express@5.3.0_hono@4.13.19_zod@4.6.7/node_modules/@clerk/mcp-tools/dist/server-DAtaDxxc.mjs
+// node_modules/.pnpm/@clerk+mcp-tools@0.9.0_express@5.3.0_hono@4.13.23_zod@4.6.7/node_modules/@clerk/mcp-tools/dist/server-DAtaDxxc.mjs
 function verifyClerkToken(auth, token) {
   if (!token) return void 0;
   if (!auth.isAuthenticated) {
