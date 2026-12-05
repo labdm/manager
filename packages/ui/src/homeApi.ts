@@ -78,6 +78,12 @@ export const removeTaskRef = makeFunctionReference<
   unknown
 >("tasks:remove");
 
+export const archiveTaskRef = makeFunctionReference<
+  "mutation",
+  { id: string },
+  unknown
+>("tasks:archive");
+
 export const createTaskRef = makeFunctionReference<
   "mutation",
   TaskCreatePayload,

@@ -2,10 +2,14 @@ import {
   MenuButton,
   ProductRow,
   SectionMeter,
+  SwipeSettings,
   playCompleteSound,
   prefersReducedMotion,
+  swipeOffer,
+  useSwipeActions,
   vibrateComplete,
   type FeedRow,
+  type SwipeAction,
 } from "@manager/ui";
 import { useState } from "react";
 import "../../../packages/ui/src/styles.css";
@@ -51,6 +55,8 @@ export function PreviewPage() {
   const [burst, setBurst] = useState<string | null>(null);
   const [xp, setXp] = useState<number | null>(null);
   const [undo, setUndo] = useState<FeedRow | null>(null);
+  const [revealed, setRevealed] = useState<{ id: string; side: "left" | "right" } | null>(null);
+  const swipeActions = useSwipeActions();
 
   if (!import.meta.env.DEV) {
     return (
@@ -124,11 +130,19 @@ export function PreviewPage() {
                 row={row}
                 selected={false}
                 celebrating={burst === row.id}
+                swipe={swipeOffer(row, swipeActions)}
+                revealed={revealed?.id === row.id ? revealed.side : null}
+                onReveal={(side) => setRevealed(side ? { id: row.id, side } : null)}
+                onSwipeAction={(action: SwipeAction) => {
+                  setRevealed(null);
+                  if (action === "complete") complete(row);
+                }}
                 onOpen={() => undefined}
                 onAction={() => complete(row)}
               />
             ))}
           </ul>
+          <SwipeSettings />
         </div>
         {xp ? <div className="xp-float">+{xp} XP</div> : null}
         {undo ? (

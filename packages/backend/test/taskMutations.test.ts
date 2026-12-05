@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Id } from "../convex/_generated/dataModel";
 import type { DatabaseWriter } from "../convex/_generated/server";
 import {
+  archiveTask,
   createTask,
   deleteTask,
   listTasks,
@@ -214,6 +215,18 @@ describe("explicit task mutations", () => {
     });
     expect(rows.has("tasks/d" as Id<"tasks">)).toBe(true);
     expect(rows.get("tasks/d" as Id<"tasks">)?.deletedAt).toBeDefined();
+  });
+
+  it("archives an owned task off the open board without deleting it", async () => {
+    const { db, rows } = fakeDb([task("tasks/archived")]);
+    expect(await archiveTask(db, OWNER, "tasks/archived" as Id<"tasks">)).toEqual({
+      success: true,
+      id: "tasks/archived",
+    });
+    expect(rows.get("tasks/archived" as Id<"tasks">)?.deletedAt).toBeUndefined();
+    expect(rows.get("tasks/archived" as Id<"tasks">)?.outcome).toBe("archived");
+    const list = await listTasks(db, OWNER);
+    expect(list.map((item) => item.id)).not.toContain("tasks/archived");
   });
 });
 

@@ -190,3 +190,12 @@ export const remove = mutation({
     return await taskService.deleteTask(ctx.db, user._id, args.id);
   },
 });
+
+/** Leaves the open board. Unlike remove, this does not set deletedAt. */
+export const archive = mutation({
+  args: { id: v.id("tasks") },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    return await taskService.archiveTask(ctx.db, user._id, args.id);
+  },
+});
