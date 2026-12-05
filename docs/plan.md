@@ -262,8 +262,8 @@ The menu is a button on every width. It is not a tab. Nothing in the menu is als
 
 | Destination | Role |
 |---|---|
-| Tasks | Default mixed feed. Open tasks, unseen messages, unanswered questions, and pending invites. Activity rows on this page follow a setting. The default shows activity from other people and from agents, and hides your own. Your own tasks still show. Filters: All, Daily, Weekly, Monthly, Events, plus saved filters New, High priority, and Today. |
-| Messages | Composer, people, agents, and History. History lists every activity record, including your own. The Tasks-page setting does not apply here. |
+| Tasks | Mixed feed. Open tasks, unseen messages, unanswered questions, and pending invites. Activity rows on this page follow a setting. The default shows activity from other people and from agents, and hides your own. Your own tasks still show. Filters: All, Daily, Weekly, Monthly, Events, plus saved filters New, High priority, and Today. |
+| Messages | The shell opens on Messages. Composer, people, agents, and History. History lists every activity record, including your own. The Tasks-page setting does not apply here. |
 | Groups | One organization: members, invites, and the items that belong to it. Hidden until groups ship. The switcher then lists the person's groups, with the default group selected. |
 | Categories | Life slices, topics, icons, colors, templates, and custom views. Find more lives here. |
 | Resources | The resource ledger and effects. |
@@ -308,7 +308,7 @@ The sketch is the guidance for what is on screen. Each platform uses its own nav
 
 ### Shell
 
-**Phone.** One screen. Tasks is the default. The header has the menu button, the group switcher, and a create button. Filter chips sit under the header and swipe sideways. Any chip can wear a badge. Tapping a row opens its detail. Create opens the new-task flow, a pushed screen on the phone. A message is composed on Messages. An invite is sent from Groups. A question comes from a quest flow.
+**Phone.** One screen. The shell opens on Messages. The header has the menu button, the group switcher, and a create button. Filter chips sit under the header and swipe sideways. Any chip can wear a badge. Tapping a row opens its detail. Create opens the new-task flow, a pushed screen on the phone. A message is composed on Messages. An invite is sent from Groups. A question comes from a quest flow.
 
 **Medium (foldable, iPad).** List plus detail, using the platform split. The detail starts empty: "Select an item." Nothing is preselected on load or after a filter change. Selection is the act that marks a row seen.
 
