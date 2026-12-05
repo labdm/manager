@@ -9,10 +9,8 @@ import { webConfigError } from "./config";
 import { PreviewPage } from "./preview";
 import { router } from "./router";
 import { installSafeArea } from "./safeArea";
-import { installZoomLock } from "./zoomLock";
 
 installSafeArea();
-installZoomLock();
 
 const convexUrl = import.meta.env.VITE_CONVEX_URL;
 const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;

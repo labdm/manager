@@ -160,7 +160,7 @@ The web app is an installable standalone app. The manifest name is Manager, disp
 
 `installSafeArea` measures `safe-area-inset-top`, caps it at 48px, and writes `--shell-safe-top`. The shell pads its top with that value. The destination bar sits above `safe-area-inset-bottom`.
 
-On a touch device, pinch, gesture, and double-tap zoom are cancelled so the fixed shell does not scale under an accidental gesture. Text and layout stay sized for the default scale.
+Pinch and double-tap zoom stay available. `touch-action: manipulation` stays on controls so a second tap is not cancelled. Destination labels are at least 12px. Header icon buttons are at least 44px.
 
 ### Splash
 

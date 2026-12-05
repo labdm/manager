@@ -22,6 +22,20 @@ describe("mobile web shell", () => {
     }
   });
 
+  it("allows pinch and double-tap zoom", () => {
+    const html = read("index.html");
+    const viewport = html.match(/<meta name="viewport" content="([^"]*)"/)?.[1] ?? "";
+    expect(viewport).toContain("width=device-width");
+    expect(viewport).toContain("viewport-fit=cover");
+    expect(viewport).not.toContain("maximum-scale");
+    expect(viewport).not.toContain("user-scalable");
+    expect(read("src/main.tsx")).not.toContain("zoomLock");
+    expect(existsSync(resolve(process.cwd(), "src/zoomLock.ts"))).toBe(false);
+    expect(read("../../packages/ui/src/styles.css")).toContain("touch-action: manipulation");
+    expect(read("../../packages/ui/src/shell.css")).toContain("touch-action: manipulation");
+    expect(read("src/safeArea.ts")).toContain("const MAX_TOP_INSET = 48");
+  });
+
   it("has an animated first-paint splash that React dismisses", () => {
     expect(read("index.html")).toContain('id="boot-splash"');
     expect(read("src/index.css")).toContain("html.boot-done #boot-splash");

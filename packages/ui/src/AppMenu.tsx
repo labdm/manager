@@ -75,7 +75,7 @@ export function MenuButton({
           type="button"
           variant="outline"
           size="icon"
-          className={cn("size-10 shrink-0 p-0", className)}
+          className={cn("size-11 shrink-0 p-0", className)}
           aria-label="Menu"
         >
           <MenuIcon className="size-5" aria-hidden="true" />

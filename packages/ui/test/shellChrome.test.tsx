@@ -9,6 +9,7 @@ const shellCss = read("src/shell.css");
 const shellSource = read("src/Shell.tsx");
 const shellTypesSource = read("src/shellTypes.ts");
 const appMenuSource = read("src/AppMenu.tsx");
+const buttonSource = read("src/components/ui/button.tsx");
 
 const rule = (css: string, selector: string): string =>
   css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{[^}]*\\}`))?.[0] ?? "";
@@ -73,5 +74,16 @@ describe("shell chrome", () => {
     expect(clearanceRule).toContain("padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px))");
     expect(shellSource).toContain('className={cn(\n                      "nav-clearance"');
     expect(shellSource).not.toContain('shrink-0 lg:hidden');
+  });
+
+  it("keeps destination labels at least 12px and header icon buttons at least 44px", () => {
+    const label = rule(shellCss, ".destination-button");
+    expect(label).toContain("font-size: 0.75rem");
+    expect(label).not.toContain("font-size: 0.625rem");
+    expect(buttonSource).toContain('icon: "size-11"');
+    expect(buttonSource).not.toContain('icon: "size-9"');
+    expect(appMenuSource).toContain("size-11");
+    expect(appMenuSource).not.toContain('className={cn("size-10 shrink-0 p-0"');
+    expect(shellSource).toContain('size="icon"');
   });
 });
