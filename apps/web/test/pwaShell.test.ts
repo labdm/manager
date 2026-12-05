@@ -12,11 +12,14 @@ describe("mobile web shell", () => {
     expect(html).toContain('<meta name="apple-mobile-web-app-title" content="Manager" />');
     expect(html).toContain('<meta name="apple-mobile-web-app-status-bar-style" content="default" />');
     expect(html).toContain('<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />');
-    expect(html.match(/rel="apple-touch-startup-image"/g)?.length).toBe(24);
+    expect(html.match(/rel="apple-touch-startup-image"/g)?.length).toBe(30);
+    expect(html).toContain('(orientation: landscape) and (prefers-color-scheme: light)" href="/splash/splash-2732x2048.png"');
+    expect(html).toContain('(orientation: landscape) and (prefers-color-scheme: dark)" href="/splash/splash-dark-2048x1536.png"');
+    expect(html).not.toContain("(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)");
   });
 
   it("ships both light and dark launch images", () => {
-    for (const [width, height] of [[1284, 2778], [1179, 2556], [2048, 2732]] as const) {
+    for (const [width, height] of [[1284, 2778], [1179, 2556], [2048, 2732], [2732, 2048]] as const) {
       expect(existsSync(resolve(process.cwd(), `public/splash/splash-${width}x${height}.png`))).toBe(true);
       expect(existsSync(resolve(process.cwd(), `public/splash/splash-dark-${width}x${height}.png`))).toBe(true);
     }
@@ -40,6 +43,7 @@ describe("mobile web shell", () => {
     expect(manifest.short_name).toBe("Manager");
     expect(manifest.display).toBe("standalone");
     expect(manifest.theme_color).toBe("#fcfbf8");
+    expect(manifest).not.toHaveProperty("orientation");
     expect(manifest.icons.some((icon) => icon.purpose === "maskable")).toBe(true);
   });
 

@@ -7,9 +7,12 @@ import {
   ListChecks,
   Menu as MenuIcon,
   MessageCircle,
+  Package,
   ScrollText,
   Settings,
+  Shapes,
   Trophy,
+  Users,
 } from "lucide-react";
 import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
@@ -26,13 +29,16 @@ export type ShellProfile = {
 };
 
 const GO: ReadonlyArray<{
-  id: "messages" | "tasks" | "achievements";
+  id: Destination | "achievements";
   label: string;
   icon: typeof ListChecks;
   count?: "messages" | "tasks";
 }> = [
   { id: "messages", label: "Messages", icon: MessageCircle, count: "messages" },
   { id: "tasks", label: "Tasks", icon: ListChecks, count: "tasks" },
+  { id: "groups", label: "Groups", icon: Users },
+  { id: "categories", label: "Categories", icon: Shapes },
+  { id: "resources", label: "Resources", icon: Package },
   { id: "achievements", label: "Achievements", icon: Trophy },
 ];
 
