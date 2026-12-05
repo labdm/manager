@@ -1,9 +1,10 @@
 name: Desktop
 
+# Manual only. pull_request and push are omitted so these native builds
+# do not run on pull requests or on pushes to main. Dispatch this when
+# a desktop build is needed; add those triggers back to restore them.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
