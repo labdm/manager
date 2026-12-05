@@ -37,6 +37,7 @@ import {
   resolvePlannedDates,
   resolvePriorityAndRank,
 } from "./taskFields";
+import { assertCheckableTaskTitle } from "./calendarKind";
 import { resetMinuteFor } from "./userSettings";
 
 export type TaskView = {
@@ -326,6 +327,7 @@ export async function createTask(
   input: CreateTaskInput,
 ): Promise<TaskView> {
   const title = normalizeTitle(input.title);
+  assertCheckableTaskTitle(title);
   const { dueAt, plannedOn } = resolvePlannedDates({
     dueAt: input.dueAt,
     plannedOn: input.plannedOn,
@@ -496,6 +498,7 @@ export async function updateTask(
 
   if (input.title !== undefined) {
     patch.title = normalizeTitle(input.title);
+    assertCheckableTaskTitle(patch.title);
   }
 
   if (input.notes !== undefined) {

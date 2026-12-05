@@ -23,6 +23,7 @@ import {
   normalizeOverduePolicy,
   resolvePriorityAndRank,
 } from "./taskFields";
+import { assertCheckableTaskTitle, calendarKindFromTitle } from "./calendarKind";
 import * as taskService from "./taskService";
 
 export type RecurrenceInput = {
@@ -60,6 +61,7 @@ export async function createRecurrence(
   if (!isCadence(cadence)) throw new Error("Unsupported cadence");
   assertTimezone(input.timezone);
   const title = normalizeTitle(input.title);
+  assertCheckableTaskTitle(title);
   assertPlannedTime(input.plannedTime);
   assertEpoch(input.anchorOn, "anchorOn");
   const { priority, priorityRank } = resolvePriorityAndRank(
@@ -144,6 +146,9 @@ async function mint(
   recurrence: Doc<"recurrences">,
   periodStart: number,
 ): Promise<void> {
+  // An older series titled as a visit, lesson, meeting, or appointment must
+  // not mint a task, and must not throw out of reconcile.
+  if (calendarKindFromTitle(recurrence.title)) return;
   await taskService.createTask(
     db,
     recurrence.ownerId,

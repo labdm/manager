@@ -49,7 +49,7 @@ export function ManagePage({
       </TabsList>
       <TabsContent value="events" className="flex flex-col gap-2">
         <p className="text-sm text-muted-foreground">
-          Day, week and month rhythms are created as you use the board. Named events are listed here.
+          Visits, lessons, meetings, and appointments are listed here. Day, week, and month rhythms appear as you use the board.
         </p>
         <ul className="flex flex-col gap-2 text-sm">
           {events.map((event) => (

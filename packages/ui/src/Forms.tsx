@@ -1,4 +1,5 @@
 import { useDeferredValue, useState, type FormEvent, type ReactNode } from "react";
+import { calendarKindFromTitle, resolveCalendarKind } from "@manager/backend/convex/lib/calendarKind";
 import { ArrowLeft, Search } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
@@ -133,10 +134,21 @@ function CategoryField({
   );
 }
 
+const ITEM_KIND_OPTIONS = [
+  { id: "task", label: "Task" },
+  { id: "visit", label: "Visit" },
+  { id: "lesson", label: "Lesson" },
+  { id: "meeting", label: "Meeting" },
+  { id: "appointment", label: "Appointment" },
+] as const;
+
 export function emptyTaskDraft(): TaskFormDraft {
   return {
     title: "",
+    itemKind: "task",
     plannedDay: "",
+    startsAt: "",
+    endsAt: "",
     series: "none",
     cadence: "daily",
     routine: "none",
@@ -166,8 +178,14 @@ export function TaskForm({
   onDelete?: () => void;
   categories?: ReadonlyArray<CategoryRecord>;
 }) {
-  const [draft, setDraft] = useState<TaskFormDraft>(initialDraft ?? emptyTaskDraft());
+  const [draft, setDraft] = useState<TaskFormDraft>({
+    ...emptyTaskDraft(),
+    ...initialDraft,
+  });
   const [pending, setPending] = useState(false);
+  const detected = calendarKindFromTitle(draft.title);
+  const selectedKind = resolveCalendarKind(draft) ?? "task";
+  const calendar = selectedKind !== "task";
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -181,113 +199,173 @@ export function TaskForm({
   }
 
   return (
-    <FormFrame title={editing ? "Edit task" : "New task"} onCancel={onCancel} error={error}>
+    <FormFrame
+      title={calendar ? (editing ? "Edit event" : "New event") : editing ? "Edit task" : "New task"}
+      onCancel={onCancel}
+      error={error}
+    >
       <form onSubmit={(event) => void submit(event)} className="flex min-h-0 flex-1 flex-col gap-4">
         <Field label="Title">
           <Input
             value={draft.title}
             onChange={(event) => setDraft({ ...draft, title: event.target.value })}
-            placeholder="What needs doing?"
+            placeholder={calendar ? "Piano lesson" : "What needs doing?"}
           />
         </Field>
-        <CategoryField
-          categories={categories}
-          value={draft.categoryId}
-          onChange={(categoryId) => setDraft({ ...draft, categoryId: categoryId ?? undefined })}
-        />
-        <Field label="Notes">
-          <Input
-            value={draft.notes ?? ""}
-            onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
-            placeholder="Optional detail"
-          />
-        </Field>
-        <Field label="Planned day">
-          <Input
-            type="date"
-            value={draft.plannedDay}
-            onChange={(event) => setDraft({ ...draft, plannedDay: event.target.value })}
-          />
-        </Field>
-        <Field label="Reset">
+        <Field label="Kind">
           <select
             className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
-            value={draft.routine}
+            value={selectedKind}
             onChange={(event) =>
-              setDraft({ ...draft, routine: event.target.value as TaskFormDraft["routine"] })
+              setDraft({
+                ...draft,
+                itemKind: event.target.value as TaskFormDraft["itemKind"],
+              })
             }
           >
-            <option value="none">Never — stays until done</option>
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-            <option value="monthly">Monthly</option>
-            <option value="interval">Every N days or weeks</option>
+            {ITEM_KIND_OPTIONS.map((option) => (
+              <option
+                key={option.id}
+                value={option.id}
+                disabled={option.id === "task" && detected != null}
+              >
+                {option.label}
+              </option>
+            ))}
           </select>
-          <p className="text-xs text-muted-foreground">
-            A finished repeating task stays visible as done until its next reset.
-          </p>
         </Field>
-        {draft.routine === "interval" ? (
-          <div className="flex gap-2">
-            <Field label="Every">
+        {calendar ? (
+          <>
+            <Field label="Starts">
               <Input
-                type="number"
-                min={1}
-                max={366}
-                value={draft.every}
-                onChange={(event) => setDraft({ ...draft, every: Number(event.target.value) })}
+                type="datetime-local"
+                value={draft.startsAt}
+                onChange={(event) => setDraft({ ...draft, startsAt: event.target.value })}
               />
             </Field>
-            <Field label="Unit">
+            <Field label="Ends">
+              <Input
+                type="datetime-local"
+                value={draft.endsAt}
+                onChange={(event) => setDraft({ ...draft, endsAt: event.target.value })}
+              />
+            </Field>
+          </>
+        ) : (
+          <CategoryField
+            categories={categories}
+            value={draft.categoryId}
+            onChange={(categoryId) => setDraft({ ...draft, categoryId: categoryId ?? undefined })}
+          />
+        )}
+        {calendar ? null : (
+          <>
+            <Field label="Notes">
+              <Input
+                value={draft.notes ?? ""}
+                onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
+                placeholder="Optional detail"
+              />
+            </Field>
+            <Field label="Planned day">
+              <Input
+                type="date"
+                value={draft.plannedDay}
+                onChange={(event) => setDraft({ ...draft, plannedDay: event.target.value })}
+              />
+            </Field>
+            <Field label="Reset">
               <select
                 className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
-                value={draft.everyUnit}
+                value={draft.routine}
                 onChange={(event) =>
-                  setDraft({ ...draft, everyUnit: event.target.value as TaskFormDraft["everyUnit"] })
+                  setDraft({ ...draft, routine: event.target.value as TaskFormDraft["routine"] })
                 }
               >
-                <option value="days">days</option>
-                <option value="weeks">weeks</option>
+                <option value="none">Never — stays until done</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+                <option value="interval">Every N days or weeks</option>
               </select>
+              <p className="text-xs text-muted-foreground">
+                A finished repeating task stays visible as done until its next reset.
+              </p>
             </Field>
-          </div>
-        ) : null}
-        <label className="flex shrink-0 items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={draft.waiting}
-            onChange={(event) => setDraft({ ...draft, waiting: event.target.checked })}
-          />
-          Waiting until unblocked
-        </label>
-        {draft.waiting ? (
-          <Field label="Waiting reason">
-            <Input
-              value={draft.waitingReason}
-              onChange={(event) => setDraft({ ...draft, waitingReason: event.target.value })}
-              placeholder="Waiting for the accountant"
-            />
-          </Field>
-        ) : null}
-        {draft.routine === "none" ? (
-          <Field label="Remind at">
-            <Input
-              type="datetime-local"
-              value={draft.remindAt}
-              onChange={(event) => setDraft({ ...draft, remindAt: event.target.value })}
-            />
-          </Field>
-        ) : (
-          <Field label="Remind at">
-            <Input
-              type="time"
-              value={draft.remindTime}
-              onChange={(event) => setDraft({ ...draft, remindTime: event.target.value })}
-            />
-          </Field>
+            {draft.routine === "interval" ? (
+              <div className="flex gap-2">
+                <Field label="Every">
+                  <Input
+                    type="number"
+                    min={1}
+                    max={366}
+                    value={draft.every}
+                    onChange={(event) => setDraft({ ...draft, every: Number(event.target.value) })}
+                  />
+                </Field>
+                <Field label="Unit">
+                  <select
+                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
+                    value={draft.everyUnit}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        everyUnit: event.target.value as TaskFormDraft["everyUnit"],
+                      })
+                    }
+                  >
+                    <option value="days">days</option>
+                    <option value="weeks">weeks</option>
+                  </select>
+                </Field>
+              </div>
+            ) : null}
+            <label className="flex shrink-0 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={draft.waiting}
+                onChange={(event) => setDraft({ ...draft, waiting: event.target.checked })}
+              />
+              Waiting until unblocked
+            </label>
+            {draft.waiting ? (
+              <Field label="Waiting reason">
+                <Input
+                  value={draft.waitingReason}
+                  onChange={(event) => setDraft({ ...draft, waitingReason: event.target.value })}
+                  placeholder="Waiting for the accountant"
+                />
+              </Field>
+            ) : null}
+            {draft.routine === "none" ? (
+              <Field label="Remind at">
+                <Input
+                  type="datetime-local"
+                  value={draft.remindAt}
+                  onChange={(event) => setDraft({ ...draft, remindAt: event.target.value })}
+                />
+              </Field>
+            ) : (
+              <Field label="Remind at">
+                <Input
+                  type="time"
+                  value={draft.remindTime}
+                  onChange={(event) => setDraft({ ...draft, remindTime: event.target.value })}
+                />
+              </Field>
+            )}
+          </>
         )}
         <FormActions
-          primaryLabel={editing ? "Save task" : "Create task"}
+          primaryLabel={
+            calendar
+              ? editing
+                ? "Save event"
+                : "Add to calendar"
+              : editing
+                ? "Save task"
+                : "Create task"
+          }
           disabled={pending}
           onDelete={onDelete}
           deleteLabel="Delete task"

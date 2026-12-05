@@ -8,6 +8,11 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import {
+  calendarKindFromTitle,
+  calendarTaskRefusal,
+  resolveCalendarKind,
+} from "@manager/backend/convex/lib/calendarKind";
 import { useConvex } from "convex/react";
 import {
   ArrowLeft,
@@ -75,6 +80,7 @@ import {
   boardSliceRef,
   createAlertRef,
   createCategoryRef,
+  createEventRef,
   createGroupRef,
   createInviteRef,
   createProgressionRef,
@@ -117,6 +123,7 @@ import {
   chipBadge,
   colorClass,
   chipTab,
+  eventSpanFromDraft,
   progressionToRow,
   questToRow,
   questionToRow,
@@ -589,6 +596,7 @@ export function Shell({
   const declineInviteMutation = useOnlineMutation(declineInviteRef);
   const markInviteSeen = useOnlineMutation(markInviteSeenRef);
   const createTask = useOnlineMutation(createTaskRef);
+  const createEvent = useOnlineMutation(createEventRef);
   const updateTask = useOnlineMutation(updateTaskRef);
   const createAlert = useOnlineMutation(createAlertRef);
   const updateAlert = useOnlineMutation(updateAlertRef);
@@ -1143,7 +1151,53 @@ export function Shell({
     await respondToInvite(String(row.inviteId), false);
   }
 
+  async function saveCalendarEvent(draft: TaskFormDraft, taskId?: string) {
+    const kind = resolveCalendarKind(draft);
+    if (!kind) return;
+    const span = eventSpanFromDraft(draft);
+    if (span.endsAt < span.startsAt) {
+      setError("The event has to end after it starts.");
+      return;
+    }
+    const title = draft.title.trim();
+    try {
+      triggerFeedback(taskId ? "navigation" : "create-task");
+      await createEvent({
+        title,
+        kind,
+        startsAt: span.startsAt,
+        endsAt: span.endsAt,
+      });
+    } catch (caught) {
+      setError(friendlyError(caught, "Could not add the calendar event"));
+      return;
+    }
+    if (taskId) {
+      try {
+        await removeTask({ id: taskId });
+      } catch (caught) {
+        setError(friendlyError(caught, "Saved on the calendar, but the task is still open."));
+        return;
+      }
+    }
+    setForm(null);
+    setEditingRow(null);
+    setSelected(null);
+    await loadQueries();
+    await loadBoard();
+    setEvents((previous) =>
+      previous.some((event) => event.title === title && event.kind === kind)
+        ? previous
+        : [...previous, { id: `local-${Date.now()}`, title, kind }],
+    );
+    openMenuPage("manage");
+  }
+
   async function submitTask(draft: TaskFormDraft) {
+    if (resolveCalendarKind(draft)) {
+      await saveCalendarEvent(draft);
+      return;
+    }
     try {
       triggerFeedback("create-task");
       await createTask(taskPayloadFromForm(draft, TIMEZONE));
@@ -1161,8 +1215,15 @@ export function Shell({
       kind === "daily" || kind === "weekly" || kind === "monthly" || kind === "interval"
         ? kind
         : "none";
+    const plannedStart =
+      task?.plannedOn != null && task.plannedTime != null
+        ? task.plannedOn + task.plannedTime * 60_000
+        : null;
     return {
       title: row.title,
+      itemKind: calendarKindFromTitle(row.title) ?? "task",
+      startsAt: timestampToDateTimeLocal(plannedStart ?? task?.remindAt ?? null),
+      endsAt: "",
       categoryId: task?.categoryId ?? row.categoryId ?? undefined,
       notes: row.body ?? task?.notes ?? "",
       location: task?.location ?? "",
@@ -1184,6 +1245,10 @@ export function Shell({
   async function submitTaskEdit(draft: TaskFormDraft) {
     const row = editingRow;
     if (!row?.taskId) return;
+    if (resolveCalendarKind(draft)) {
+      await saveCalendarEvent(draft, String(row.taskId));
+      return;
+    }
     try {
       triggerFeedback("navigation");
       await updateTask(taskUpdatePayloadFromForm(String(row.taskId), draft));
@@ -1386,6 +1451,11 @@ export function Shell({
   }
 
   async function submitRouting(name: string, cadence: "daily" | "weekly" | "monthly", title: string) {
+    const kind = calendarKindFromTitle(title);
+    if (kind) {
+      setError(calendarTaskRefusal(kind));
+      return;
+    }
     try {
       await createRouting({
         name,

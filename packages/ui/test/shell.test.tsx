@@ -27,10 +27,13 @@ vi.mock("convex/react", () => ({
 import {
   boardSliceRef,
   createAlertRef,
+  createEventRef,
   createGroupRef,
   createTaskRef,
   listAlertsRef,
   listGroupsRef,
+  removeTaskRef,
+  updateTaskRef,
 } from "../src/homeApi";
 import type { BoardSlice } from "../src/homeTypes";
 import { activityVisible } from "../src/shellFacts";
@@ -72,6 +75,9 @@ beforeEach(() => {
   state.queries.clear();
   state.mutations.set(boardSliceRef, vi.fn(async () => board));
   state.mutations.set(createTaskRef, vi.fn(async () => ({ id: "created" })));
+  state.mutations.set(createEventRef, vi.fn(async () => ({ id: "event-1" })));
+  state.mutations.set(removeTaskRef, vi.fn(async () => ({ success: true })));
+  state.mutations.set(updateTaskRef, vi.fn(async () => ({ id: "task-1" })));
   state.mutations.set(createGroupRef, vi.fn(async () => ({ id: "group-2" })));
   state.mutations.set(createAlertRef, vi.fn(async () => ({ id: "alert-1" })));
 });
@@ -239,6 +245,45 @@ describe("signed-in shell", () => {
         expect.objectContaining({ title: "Take the bins out" })
       )
     );
+  });
+
+  it("files a lesson as an event and does not create a task", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState({}, "", "/?view=tasks");
+    render(<Shell />);
+
+    await user.click(await screen.findByRole("button", { name: "Create task" }));
+    const form = screen.getByLabelText("New task");
+    await user.type(within(form).getByLabelText("Title"), "Piano lesson");
+    await user.click(within(form).getByRole("button", { name: "Add to calendar" }));
+
+    await waitFor(() =>
+      expect(mutation(createEventRef)).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "Piano lesson", kind: "lesson" }),
+      ),
+    );
+    expect(mutation(createTaskRef)).not.toHaveBeenCalled();
+  });
+
+  it("moves an edited task onto the calendar when it becomes a lesson", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState({}, "", "/?view=tasks");
+    render(<Shell />);
+
+    await user.click(await screen.findByLabelText("Open Water the plants"));
+    await user.click(within(screen.getByLabelText("Row detail")).getByRole("button", { name: "Edit" }));
+    const form = screen.getByLabelText("Edit task");
+    await user.clear(within(form).getByLabelText("Title"));
+    await user.type(within(form).getByLabelText("Title"), "Piano lesson");
+    await user.click(within(form).getByRole("button", { name: "Save event" }));
+
+    await waitFor(() =>
+      expect(mutation(createEventRef)).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "Piano lesson", kind: "lesson" }),
+      ),
+    );
+    expect(mutation(removeTaskRef)).toHaveBeenCalledWith({ id: String(taskId) });
+    expect(mutation(updateTaskRef)).not.toHaveBeenCalled();
   });
 
   it("submits a group name on Groups", async () => {
