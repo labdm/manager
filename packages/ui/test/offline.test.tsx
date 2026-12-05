@@ -48,14 +48,28 @@ describe("offline state", () => {
     expect(result.current).toBe(false);
   });
 
-  it("reports a lost Convex connection after the first successful connect", () => {
+  it("does not treat the first connection attempt as offline", () => {
     setOnline(true);
+    state.connection = { hasEverConnected: false, isWebSocketConnected: false };
     const { result } = renderHook(() => useOffline());
+    expect(result.current).toBe(false);
+  });
+
+  it("blocks mutations when the websocket drops after the first connect", async () => {
+    setOnline(true);
+    const { result } = renderHook(() => ({
+      offline: useOffline(),
+      mutate: useOnlineMutation({} as never),
+    }));
+    expect(result.current.offline).toBe(false);
+
     state.connection = { hasEverConnected: true, isWebSocketConnected: false };
     act(() => {
       for (const listener of state.listeners) listener(state.connection);
     });
-    expect(result.current).toBe(true);
+    expect(result.current.offline).toBe(true);
+    await expect(result.current.mutate({} as never)).rejects.toThrow(OFFLINE_MESSAGE);
+    expect(state.mutate).not.toHaveBeenCalled();
   });
 
   it("blocks mutations before Convex can queue them for replay", async () => {

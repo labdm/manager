@@ -584,7 +584,6 @@ export function Shell({
   const theme = useThemePreference();
   const badgePolicy = useBadgePolicy();
   const offline = useOffline();
-  const shellRef = useRef<HTMLDivElement>(null);
   const convex = useConvex();
   const ensureUser = useOnlineMutation(ensureUserRef);
   const sliceBoard = useOnlineMutation(boardSliceRef);
@@ -824,12 +823,6 @@ export function Shell({
   useEffect(() => {
     void syncAppBadge({ tasks: taskCount, messages: messageCount }, badgePolicy.policy);
   }, [badgePolicy.policy, messageCount, taskCount]);
-
-  useEffect(() => {
-    const root = shellRef.current;
-    if (!root) return;
-    for (const child of Array.from(root.children)) (child as HTMLElement).inert = offline;
-  }, [offline]);
 
   // Invites to groups the viewer is not in yet are theirs to answer.
   const incomingInvites = useMemo(
@@ -1737,7 +1730,6 @@ export function Shell({
     <>
       <OfflineBanner offline={offline} />
       <div
-        ref={shellRef}
         className="shell-frame bg-background text-foreground"
         data-offline={offline}
         style={shellStyle}
@@ -2002,6 +1994,7 @@ export function Shell({
                 next.delete(`task:${pending.id}`);
                 return next;
               });
+              if (offline) return;
               void toggleTask({ id: pending.id }).then(() => loadBoard());
             }}
           >

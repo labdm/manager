@@ -74,4 +74,10 @@ describe("shell chrome", () => {
     expect(shellSource).toContain('className={cn(\n                      "nav-clearance"');
     expect(shellSource).not.toContain('shrink-0 lg:hidden');
   });
+
+  it("does not freeze the shell when the connection drops", () => {
+    expect(shellSource).not.toContain(".inert = offline");
+    expect(shellCss).not.toContain('.shell-frame[data-offline="true"]');
+    expect(shellCss).toContain(".offline-banner");
+  });
 });

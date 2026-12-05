@@ -38,15 +38,6 @@
   color: var(--foreground);
 }
 
-.shell-frame[data-offline="true"] > .sidebar,
-.shell-frame[data-offline="true"] > .shell-main,
-.shell-frame[data-offline="true"] > .xp-float,
-.shell-frame[data-offline="true"] > .undo-toast {
-  pointer-events: none;
-  opacity: 0.5;
-  filter: grayscale(0.7) saturate(0.7);
-}
-
 .sidebar {
   width: 16rem;
   height: 100%;
