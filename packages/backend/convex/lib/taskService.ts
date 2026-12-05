@@ -822,3 +822,14 @@ export async function deleteTask(
   });
   return { success: true, id: taskId };
 }
+
+/** Hides a task from the open board without treating it as trash. */
+export async function archiveTask(
+  db: DatabaseWriter,
+  ownerId: Id<"users">,
+  taskId: Id<"tasks">,
+): Promise<{ success: true; id: Id<"tasks"> }> {
+  const task = await liveTaskForWrite(db, ownerId, taskId);
+  await db.patch(task._id, { outcome: "archived", open: false });
+  return { success: true, id: taskId };
+}

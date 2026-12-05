@@ -120,6 +120,55 @@
   100% { opacity: 1; transform: rotate(-6deg) scale(1); }
 }
 
+/* The row slides over a revealed action. Horizontal panning stays on the page. */
+.row-swipe {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  touch-action: pan-y;
+  overscroll-behavior-x: none;
+}
+
+.row-swipe-face {
+  touch-action: pan-y;
+  transition: transform 180ms cubic-bezier(0.2, 0.85, 0.2, 1);
+}
+
+.row-swipe-face[data-dragging="true"] {
+  transition: none;
+}
+
+.row-swipe-action {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+}
+
+.row-swipe-action-right {
+  justify-content: flex-start;
+}
+
+.row-swipe-action-left {
+  justify-content: flex-end;
+}
+
+.row-swipe-button {
+  width: 96px;
+  border: 0;
+  color: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.row-swipe-complete { background: var(--primary); color: var(--primary-foreground); }
+.row-swipe-waiting { background: #b45309; }
+.row-swipe-edit { background: #3f4a63; }
+.row-swipe-archive { background: #1d4ed8; }
+.row-swipe-delete { background: var(--destructive); color: var(--destructive-foreground, #fff); }
+
 @media (prefers-reduced-motion: reduce) {
   .task-claim:active {
     transform: none;

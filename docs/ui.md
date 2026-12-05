@@ -46,7 +46,7 @@ The shell remembers its place in the query string, and a refresh returns there. 
 
 ## Tasks and the filter chips
 
-The chips are a tab row on Tasks only. A horizontal swipe on the list moves to the next or previous chip. A mostly vertical gesture scrolls.
+The chips are a tab row on Tasks only. A horizontal swipe on the list background moves to the next or previous chip. A swipe that starts on a row reveals that row's action instead, and the page does not scroll sideways. A mostly vertical gesture scrolls.
 
 | Chip | Stored id | What it shows |
 |---|---|---|
@@ -94,6 +94,8 @@ NEW means someone else made it and it has not been opened. A task is NEW when it
 
 A waiting task is muted and shows its waiting reason in the body. Its row claim reads Unblock and does not fire. The detail action is Unblock, which calls `tasks:setWaiting`.
 
+A horizontal swipe on a row follows the finger and snaps open or closed. The revealed action is the one chosen in Settings for that direction: complete, waiting, edit, archive, or delete. Delete asks before `tasks:remove`. Archive calls `tasks:archive`, which sets `outcome` to `archived` and leaves the open board without setting `deletedAt`. Waiting sets the task waiting with the reason "Waiting", or clears that block. Complete uses the same toggle as Done, and says Reopen when the task is already done. A waiting task does not offer Complete. A message only offers Edit. A question, an invite, a progression, and a quest do not reveal a swipe action. The choice is stored on this device as `manager.swipeActions`. The default is swipe right to complete and swipe left to archive.
+
 Completing a task plays a short chime (unless sound is muted), floats **+10 XP**, and offers Undo for six seconds. When that completion leaves no open task and no waiting task in the visible list, the float is **+25 XP**. Undo calls `tasks:toggle` again.
 
 ## Detail
@@ -138,7 +140,7 @@ The menu is a left sheet, opened from the menu button. Its pages sit beside the 
 |---|---|
 | Achievements | Counts from the board: completed, missed, and superseded tasks; progression current and target; quests active and completed. Missing counts are zero. |
 | Manage | Tabs: Events, Resources, Categories, Contacts, Routines, Tracks. Events lists named events from `events:list` and explains that day, week, and month rhythms appear as you use the board. Resources and Categories can create, and they list what exists. Contacts tells you to choose a group before inviting, and lists invites. Routines lists automations and holds the new-routing form. Tracks creates a quest or a progression, and says those tracks are separate from the Quests chip and do not fill the section meter. |
-| Settings | Activity on Tasks, theme (system, light, dark), the app-icon badge when the device supports one, reset time, sound, haptics on devices that vibrate, notifications, and sign out. |
+| Settings | Activity on Tasks, swipe actions, theme (system, light, dark), the app-icon badge when the device supports one, reset time, sound, haptics on devices that vibrate, notifications, and sign out. |
 | About | Version, commit, and build time. A check for a newer build, and Update now when one is waiting. Links to the site, the source, Downloads, and Support. |
 | Changelog | The version list shipped in the client. |
 

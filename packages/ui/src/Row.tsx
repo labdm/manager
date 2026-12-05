@@ -1,3 +1,4 @@
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   AlertCircle,
   CalendarDays,
@@ -19,6 +20,14 @@ import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
 import { resolveLucideIcon } from "./iconCatalog";
 import { cn } from "./lib/utils";
+import {
+  dragOffset,
+  offsetForSide,
+  settledSide,
+  swipeActionLabel,
+  type SwipeAction,
+  type SwipeSide,
+} from "./rowSwipe";
 import { colorClass } from "./shellFacts";
 import type { FeedRow, RowType } from "./shellTypes";
 import "./rowGame.css";
@@ -47,10 +56,26 @@ export interface ProductRowProps {
   onAction: () => void;
   onSecondary?: () => void;
   celebrating?: boolean;
+  /** Actions this row may reveal. A null side does not move. */
+  swipe?: { left: SwipeAction | null; right: SwipeAction | null };
+  revealed?: SwipeSide | null;
+  onReveal?: (side: SwipeSide | null) => void;
+  onSwipeAction?: (action: SwipeAction) => void;
 }
 
 /** The only board row. A stored `card` hint is ignored. */
-export function ProductRow({ row, selected, onOpen, onAction, onSecondary, celebrating }: ProductRowProps) {
+export function ProductRow({
+  row,
+  selected,
+  onOpen,
+  onAction,
+  onSecondary,
+  celebrating,
+  swipe,
+  revealed = null,
+  onReveal,
+  onSwipeAction,
+}: ProductRowProps) {
   const TypeIcon = TYPE_ICONS[row.type];
   const RoutineIcon =
     row.type === "task"
@@ -59,23 +84,136 @@ export function ProductRow({ row, selected, onOpen, onAction, onSecondary, celeb
   const CategoryIcon = row.categoryIcon ? resolveLucideIcon(row.categoryIcon) : null;
   const settled = row.type === "task" && row.done && !row.waiting;
   const activeTask = row.type === "task" && !row.done && !row.waiting;
+  const canRight = Boolean(swipe?.right);
+  const canLeft = Boolean(swipe?.left);
+  const swipeEnabled = canRight || canLeft;
+  const [drag, setDrag] = useState<number | null>(null);
+  const dragRef = useRef<number | null>(null);
+  const gesture = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    origin: number;
+    locked: boolean | null;
+  } | null>(null);
+  const suppressClick = useRef(false);
+  const shown = drag ?? offsetForSide(revealed);
+
+  function setDragOffset(next: number | null) {
+    dragRef.current = next;
+    setDrag(next);
+  }
+
+  function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!swipeEnabled) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("button, a, input, textarea, select")) return;
+    gesture.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      origin: shown,
+      locked: null,
+    };
+    event.stopPropagation();
+  }
+
+  function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const active = gesture.current;
+    if (!active || event.pointerId !== active.pointerId) return;
+    const dx = event.clientX - active.x;
+    const dy = event.clientY - active.y;
+    if (active.locked === null) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      active.locked = Math.abs(dx) > Math.abs(dy);
+      if (!active.locked) {
+        gesture.current = null;
+        return;
+      }
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    setDragOffset(dragOffset(active.origin + dx, canRight, canLeft));
+  }
+
+  function finishPointer(event: ReactPointerEvent<HTMLDivElement>) {
+    const active = gesture.current;
+    if (!active || event.pointerId !== active.pointerId) return;
+    const locked = active.locked;
+    gesture.current = null;
+    event.stopPropagation();
+    if (locked !== true) {
+      setDragOffset(null);
+      return;
+    }
+    suppressClick.current = true;
+    const side = settledSide(dragRef.current ?? shown, canRight, canLeft);
+    setDragOffset(null);
+    onReveal?.(side);
+  }
+
+  function onRowClick() {
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
+    if (revealed) {
+      onReveal?.(null);
+      return;
+    }
+    onOpen();
+  }
+
+  function revealButton(side: SwipeSide, action: SwipeAction | null) {
+    if (!action) return null;
+    const exposed = side === "right" ? shown > 8 : shown < -8;
+    // Keep the other action out of the row. The card fill is translucent, so a
+    // button left underneath shows through the title.
+    if (!exposed) return null;
+    const label = swipeActionLabel(action, row);
+    return (
+      <div className={cn("row-swipe-action", side === "right" ? "row-swipe-action-right" : "row-swipe-action-left")}>
+        <button
+          type="button"
+          className={cn("row-swipe-button", `row-swipe-${action}`)}
+          aria-label={`${label} ${row.title}`}
+          aria-hidden={exposed ? undefined : true}
+          tabIndex={exposed ? 0 : -1}
+          style={{ pointerEvents: exposed ? "auto" : "none" }}
+          onClick={(event) => {
+            event.stopPropagation();
+            onSwipeAction?.(action);
+          }}
+        >
+          {label}
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <li className="list-none min-w-0">
+    <li className={cn("row-swipe list-none min-w-0", swipeEnabled && "row-swipe-enabled")} data-revealed={revealed ?? "closed"}>
+      {revealButton("right", swipe?.right ?? null)}
+      {revealButton("left", swipe?.left ?? null)}
       <div
         role="button"
         tabIndex={0}
         aria-label={`Open ${row.title}`}
         aria-current={selected ? "true" : undefined}
-        onClick={onOpen}
+        data-dragging={drag !== null ? "true" : undefined}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={finishPointer}
+        onPointerCancel={finishPointer}
+        onClick={onRowClick}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
             onOpen();
           }
         }}
+        style={{ transform: `translate3d(${shown}px, 0, 0)` }}
         className={cn(
-          "relative flex min-w-0 w-full items-start gap-2 overflow-hidden rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "row-swipe-face relative z-[1] flex min-w-0 w-full items-start gap-2 overflow-hidden rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           !settled && "hover:bg-accent/40",
           selected && "border-primary bg-accent/50",
           row.waiting && "bg-muted/70 text-muted-foreground",

@@ -102,6 +102,7 @@ import {
   markSeenRef,
   meRef,
   readAlertRef,
+  archiveTaskRef,
   removeGroupRef,
   removeTaskRef,
   renameGroupRef,
@@ -154,6 +155,7 @@ import {
   type TaskFormDraft,
   type UpdateControl,
 } from "./shellTypes";
+import { swipeOffer, useSwipeActions, type SwipeAction } from "./rowSwipe";
 import { resetCountdown } from "./resetCountdown";
 import { minutesToTimeStr, timestampToCivilDay, timestampToDateTimeLocal } from "./taskFacts";
 import "./styles.css";
@@ -583,6 +585,7 @@ export function Shell({
 } = {}) {
   const theme = useThemePreference();
   const badgePolicy = useBadgePolicy();
+  const swipeActions = useSwipeActions();
   const offline = useOffline();
   const convex = useConvex();
   const ensureUser = useOnlineMutation(ensureUserRef);
@@ -607,6 +610,7 @@ export function Shell({
   const saveActivity = useOnlineMutation(setActivityRef);
   const saveResetMinute = useOnlineMutation(setResetMinuteRef);
   const removeTask = useOnlineMutation(removeTaskRef);
+  const archiveTask = useOnlineMutation(archiveTaskRef);
   const createProgression = useOnlineMutation(createProgressionRef);
   const logProgression = useOnlineMutation(logProgressionRef);
   const createQuest = useOnlineMutation(createQuestRef);
@@ -654,6 +658,7 @@ export function Shell({
   const openedFromUrl = useRef(false);
   const visibleViewportHeight = useVisibleViewportHeight();
   const [clock, setClock] = useState(() => Date.now());
+  const [revealed, setRevealed] = useState<{ id: string; side: "left" | "right" } | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 60_000);
@@ -904,6 +909,7 @@ export function Shell({
     setForm(null);
     setMenuPage(null);
     setError(null);
+    setRevealed(null);
   }
 
   function openGroup(group: GroupItem) {
@@ -942,6 +948,11 @@ export function Shell({
   }
 
   function onListPointerUp(event: ReactPointerEvent) {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest(".row-swipe-enabled")) {
+      swipe.current = null;
+      return;
+    }
     if (!swipe.current || destination !== "tasks") return;
     const dx = event.clientX - swipe.current.x;
     const dy = event.clientY - swipe.current.y;
@@ -1120,6 +1131,47 @@ export function Shell({
       }
     } catch (caught) {
       setError(friendlyError(caught, `Could not ${row.action?.toLowerCase() ?? "act"}`));
+    }
+  }
+
+  async function runSwipe(row: FeedRow, action: SwipeAction) {
+    setRevealed(null);
+    if (action === "delete") {
+      if (row.type === "task" && row.taskId) setConfirmDelete(row);
+      return;
+    }
+    if (action === "edit") {
+      if (row.type === "task" || row.type === "message") openEditor(row);
+      return;
+    }
+    if (action === "complete") {
+      await rowAction(row);
+      return;
+    }
+    if (action === "waiting" && row.taskId) {
+      try {
+        if (row.waiting) {
+          triggerFeedback("unblock");
+          await setWaiting({ id: String(row.taskId), waiting: false });
+        } else {
+          triggerFeedback("navigation");
+          await setWaiting({ id: String(row.taskId), waiting: true, reason: "Waiting" });
+        }
+        await loadBoard();
+      } catch (caught) {
+        setError(friendlyError(caught, "Could not update waiting"));
+      }
+      return;
+    }
+    if (action === "archive" && row.taskId) {
+      try {
+        triggerFeedback("navigation");
+        await archiveTask({ id: String(row.taskId) });
+        setSelected((current) => (current?.id === row.id ? null : current));
+        await loadBoard();
+      } catch (caught) {
+        setError(friendlyError(caught, "Could not archive the task"));
+      }
     }
   }
 
@@ -1700,19 +1752,24 @@ export function Shell({
         ) : null}
         {rows.length ? (
           <ul className="flex flex-col gap-2">
-            {rows.map((row) => (
+            {rows.map((row) => {
+              const shown = justDone.has(row.id) ? { ...row, done: true, waiting: false, action: null } : row;
+              return (
               <ProductRow
                 key={row.id}
-                  row={justDone.has(row.id) ? { ...row, done: true, action: null } : row}
+                  row={shown}
                   selected={selected?.id === row.id}
                   celebrating={burst?.id === row.id}
+                  swipe={swipeOffer(shown, swipeActions)}
+                  revealed={revealed?.id === row.id ? revealed.side : null}
+                  onReveal={(side) => setRevealed(side ? { id: row.id, side } : null)}
+                  onSwipeAction={(action) => void runSwipe(shown, action)}
                   onOpen={() => openRow(row)}
-                  onAction={() =>
-                    void rowAction(justDone.has(row.id) ? { ...row, done: true } : row)
-                  }
+                  onAction={() => void rowAction(shown)}
                   onSecondary={row.type === "invite" ? () => void declineInvite(row) : undefined}
                 />
-            ))}
+              );
+            })}
           </ul>
         ) : (
           <p className="p-3 text-sm text-muted-foreground">Nothing here yet.</p>

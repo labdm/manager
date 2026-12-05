@@ -8,6 +8,7 @@ import { ActivityControl } from "./Forms";
 import { BadgeSettings } from "./BadgeSettings";
 import type { BadgeCounts, BadgePolicy } from "./appBadge";
 import { HapticsSettings } from "./HapticsSettings";
+import { SwipeSettings } from "./SwipeSettings";
 import { Input } from "./components/ui/input";
 import { ManagePage } from "./ManagePage";
 import { achievementCounts } from "./shellFacts";
@@ -331,6 +332,7 @@ export function MenuPageView({
       {page === "settings" ? (
         <div className="flex flex-col gap-3">
           <ActivityControl value={activity} onChange={onActivityChange} />
+          <SwipeSettings />
           <ThemeSettings
             preference={themePreference}
             resolved={themeResolved}
