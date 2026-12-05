@@ -193,8 +193,6 @@ export interface TaskFormDraft {
   startsAt: string;
   /** datetime-local. Used when itemKind is a calendar event. */
   endsAt: string;
-  series: "none" | "replace" | "stack";
-  cadence: "daily" | "weekly" | "monthly" | "every 14 days";
   routine: "none" | "daily" | "weekly" | "monthly" | "interval";
   every: number;
   everyUnit: "days" | "weeks";

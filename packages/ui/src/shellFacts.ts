@@ -292,6 +292,7 @@ export function achievementCounts(board: BoardSlice | null): AchievementCounts {
 export function taskPayloadFromForm(draft: TaskFormDraft, timezone?: string) {
   const base = mapDraftToCreatePayload({
     title: draft.title,
+    notes: draft.notes,
     plannedDay: draft.plannedDay,
     remindAt: draft.remindAt,
   });
@@ -337,12 +338,3 @@ export function taskUpdatePayloadFromForm(id: string, draft: TaskFormDraft) {
   };
 }
 
-export function recurrenceArgsFromForm(draft: TaskFormDraft, timezone: string) {
-  return {
-    behavior: draft.series as "replace" | "stack",
-    cadence: draft.cadence === "every 14 days" ? "biweekly" : draft.cadence,
-    timezone: timezone || "UTC",
-    title: draft.title.trim(),
-    anchorOn: mapDraftToCreatePayload({ title: draft.title, plannedDay: draft.plannedDay }).plannedOn,
-  };
-}

@@ -1,6 +1,7 @@
 import type { Id } from "@manager/backend/convex/_generated/dataModel";
 import { describe, expect, it } from "vitest";
-import { alertToRow, answerableInvites, eventSpanFromDraft, taskToRow } from "../src/shellFacts";
+import { alertToRow, answerableInvites, eventSpanFromDraft, taskPayloadFromForm, taskToRow } from "../src/shellFacts";
+import { emptyTaskDraft } from "../src/Forms";
 import type { BoardTask } from "../src/homeTypes";
 import type { GroupItem, InviteItem } from "../src/shellTypes";
 
@@ -56,6 +57,29 @@ describe("message rows", () => {
     expect(row.categoryId).toBe("cat-2");
     expect(row.categoryIcon).toBe("mail");
     expect(row.categoryColor).toBe("blue");
+  });
+});
+
+describe("create payload", () => {
+  it("sends trimmed notes and does not invent a recurrence series", () => {
+    const payload = taskPayloadFromForm({
+      ...emptyTaskDraft(),
+      title: "Water plants",
+      notes: "  Use the blue can  ",
+    });
+    expect(payload.notes).toBe("Use the blue can");
+    expect(payload).not.toHaveProperty("series");
+    expect(payload).not.toHaveProperty("behavior");
+    expect(payload).not.toHaveProperty("cadence");
+  });
+
+  it("omits blank notes", () => {
+    const payload = taskPayloadFromForm({
+      ...emptyTaskDraft(),
+      title: "Water plants",
+      notes: "   ",
+    });
+    expect(payload.notes).toBeUndefined();
   });
 });
 

@@ -59,10 +59,13 @@ describe("entity forms", () => {
     render(<TaskForm categories={categories} onSubmit={onSubmit} onCancel={noop} />);
 
     await user.type(screen.getByLabelText("Title"), "Water plants");
+    await user.type(screen.getByLabelText("Notes"), "Use the blue can");
     await user.selectOptions(screen.getByLabelText("Category"), "cat-1");
     await user.click(screen.getByRole("button", { name: "Create task" }));
 
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ categoryId: "cat-1" }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ categoryId: "cat-1", notes: "Use the blue can" }),
+    );
   });
 
   it("files a lesson on the calendar", async () => {
@@ -136,8 +139,6 @@ describe("entity forms", () => {
           plannedDay: "",
           startsAt: "",
           endsAt: "",
-          series: "none",
-          cadence: "daily",
           routine: "none",
           every: 2,
           everyUnit: "weeks",

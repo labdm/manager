@@ -1230,8 +1230,6 @@ export function Shell({
       deadline: timestampToDateTimeLocal(task?.deadlineAt ?? null),
       priority: task?.priority ?? "normal",
       plannedDay: timestampToCivilDay(task?.plannedOn ?? task?.dueAt ?? null),
-      series: "none",
-      cadence: "daily",
       routine,
       every: task?.intervalEvery ?? 2,
       everyUnit: task?.intervalUnit === "days" ? "days" : "weeks",

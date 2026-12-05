@@ -240,6 +240,15 @@ describe("M1 task facts contract tests", () => {
     expect(created.deadlineAt).toBeUndefined();
   });
 
+  it("stores notes typed on create", async () => {
+    const { db } = fakeDb();
+    const created = await createTask(db, OWNER, {
+      title: "Water plants",
+      notes: "Use the blue can",
+    });
+    expect(created.notes).toBe("Use the blue can");
+  });
+
   it("a self create has seenAt and origin self", async () => {
     const { db } = fakeDb();
     const created = await createTask(db, OWNER, {
