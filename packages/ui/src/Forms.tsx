@@ -149,8 +149,6 @@ export function emptyTaskDraft(): TaskFormDraft {
     plannedDay: "",
     startsAt: "",
     endsAt: "",
-    series: "none",
-    cadence: "daily",
     routine: "none",
     every: 2,
     everyUnit: "weeks",

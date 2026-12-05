@@ -238,11 +238,12 @@ describe("signed-in shell", () => {
     await user.click(await screen.findByRole("button", { name: "Create task" }));
     const form = screen.getByLabelText("New task");
     await user.type(within(form).getByLabelText("Title"), "Take the bins out");
+    await user.type(within(form).getByLabelText("Notes"), "Before the truck");
     await user.click(within(form).getByRole("button", { name: "Create task" }));
 
     await waitFor(() =>
       expect(mutation(createTaskRef)).toHaveBeenCalledWith(
-        expect.objectContaining({ title: "Take the bins out" })
+        expect.objectContaining({ title: "Take the bins out", notes: "Before the truck" })
       )
     );
   });
