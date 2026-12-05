@@ -2,6 +2,20 @@ import { useDeferredValue, useState, type FormEvent, type ReactNode } from "reac
 import { calendarKindFromTitle, resolveCalendarKind } from "@manager/backend/convex/lib/calendarKind";
 import { ArrowLeft, Search } from "lucide-react";
 import { Button } from "./components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "./components/ui/dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "./components/ui/sheet";
 import { Input } from "./components/ui/input";
 import { iconChoices, resolveLucideIcon } from "./iconCatalog";
 import { cn } from "./lib/utils";
@@ -43,48 +57,99 @@ export function FormFrame({
 }
 
 /**
- * Every form ends the same way: destructive text on the left, primary action
- * on the right. The back arrow at the top remains the cancel path.
+ * Delete is never the primary button. Edit screens use this text link, then
+ * ask before anything is removed. The back arrow remains the way out.
  */
-export function FormActions({
-  primaryLabel,
-  onDelete,
-  deleteLabel = "Delete",
+export function DeleteLink({
+  label,
+  onClick,
   disabled,
-  destructive,
+  type = "button",
 }: {
-  primaryLabel: string;
-  onDelete?: () => void;
-  deleteLabel?: string;
+  label: string;
+  onClick?: () => void;
   disabled?: boolean;
-  destructive?: boolean;
+  type?: "button" | "submit";
 }) {
   return (
-    <div className="sticky bottom-0 mt-auto flex items-center justify-between gap-3 border-t bg-background py-3">
-      <span className="min-w-0">
-        {onDelete ? (
-          <button
-            type="button"
-            onClick={onDelete}
-            className="rounded text-left text-sm font-medium text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {deleteLabel}
-          </button>
-        ) : null}
-      </span>
-      {destructive ? (
-        <button
-          type="submit"
-          disabled={disabled}
-          className="shrink-0 rounded text-sm font-medium text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
-        >
-          {primaryLabel}
-        </button>
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className="w-fit rounded text-sm text-muted-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+    >
+      {label}
+    </button>
+  );
+}
+
+/** Asks before a delete link removes a record. Cancel stays the button. */
+export function DeleteConfirm({
+  title,
+  description,
+  confirmLabel,
+  onCancel,
+  onConfirm,
+}: {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const isPhone =
+    typeof window !== "undefined" && window.matchMedia?.("(max-width: 767px)").matches;
+  const body = (
+    <>
+      {isPhone ? (
+        <SheetHeader>
+          <SheetTitle>{title}</SheetTitle>
+          <SheetDescription>{description}</SheetDescription>
+        </SheetHeader>
       ) : (
-        <Button type="submit" disabled={disabled} className="shrink-0">
-          {primaryLabel}
-        </Button>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
       )}
+      <div className="flex items-center justify-end gap-4">
+        <DeleteLink label={confirmLabel} onClick={onConfirm} />
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </>
+  );
+
+  if (isPhone) {
+    return (
+      <Sheet open onOpenChange={(open) => (!open ? onCancel() : undefined)}>
+        <SheetContent side="bottom" aria-label={title}>
+          {body}
+        </SheetContent>
+      </Sheet>
+    );
+  }
+  return (
+    <Dialog open onOpenChange={(open) => (!open ? onCancel() : undefined)}>
+      <DialogContent aria-label={title}>{body}</DialogContent>
+    </Dialog>
+  );
+}
+
+/** The primary action stays on the right. Delete is not part of this row. */
+export function FormActions({
+  primaryLabel,
+  disabled,
+}: {
+  primaryLabel: string;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="sticky bottom-0 mt-auto flex items-center justify-end gap-3 border-t bg-background py-3">
+      <Button type="submit" disabled={disabled} className="shrink-0">
+        {primaryLabel}
+      </Button>
     </div>
   );
 }
@@ -354,6 +419,9 @@ export function TaskForm({
             )}
           </>
         )}
+        {onDelete ? (
+          <DeleteLink label={calendar ? "Delete event" : "Delete task"} onClick={onDelete} />
+        ) : null}
         <FormActions
           primaryLabel={
             calendar
@@ -365,8 +433,6 @@ export function TaskForm({
                 : "Create task"
           }
           disabled={pending}
-          onDelete={onDelete}
-          deleteLabel="Delete task"
         />
       </form>
     </FormFrame>
@@ -624,11 +690,8 @@ export function AppearanceForm({
             setColor(next.color);
           }}
         />
-        <FormActions
-          primaryLabel={buttonLabel}
-          onDelete={onDelete}
-          deleteLabel="Delete group"
-        />
+        {onDelete ? <DeleteLink label="Delete group" onClick={onDelete} /> : null}
+        <FormActions primaryLabel={buttonLabel} />
       </form>
     </FormFrame>
   );
@@ -671,7 +734,7 @@ export function DeleteGroupForm({
             placeholder="DELETE"
           />
         </Field>
-        <FormActions primaryLabel="Delete group" disabled={!ready} destructive />
+        <DeleteLink label="Delete group" type="submit" disabled={!ready} />
       </form>
     </FormFrame>
   );

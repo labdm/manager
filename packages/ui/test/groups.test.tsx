@@ -263,6 +263,8 @@ describe("Groups screen", () => {
     const form = screen.getByLabelText("Delete group");
     const confirmation = within(form).getByLabelText("Type DELETE to confirm");
     const button = within(form).getByRole("button", { name: "Delete group" }) as HTMLButtonElement;
+    expect(button.className).toContain("text-muted-foreground");
+    expect(button.className).not.toContain("bg-destructive");
     expect(button.disabled).toBe(true);
 
     await user.type(confirmation, "delete");

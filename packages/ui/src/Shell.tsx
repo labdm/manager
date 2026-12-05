@@ -29,26 +29,12 @@ import {
 import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "./components/ui/dialog";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "./components/ui/dropdown-menu";
 import { ScrollArea } from "./components/ui/scroll-area";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "./components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "./components/ui/tabs";
 import {
   AppearanceForm,
@@ -63,6 +49,7 @@ import {
   QuestStepForm,
   ResourceForm,
   RoutingForm,
+  DeleteConfirm,
   TaskForm,
 } from "./Forms";
 import { MenuButton, type ShellProfile } from "./AppMenu";
@@ -193,61 +180,6 @@ const DESTINATION_ICONS: Record<Destination, typeof ListChecks> = {
   categories: Shapes,
   resources: Package,
 };
-
-function Confirmation({
-  title,
-  description,
-  confirmLabel,
-  onCancel,
-  onConfirm,
-}: {
-  title: string;
-  description: string;
-  confirmLabel: string;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  const isPhone =
-    typeof window !== "undefined" && window.matchMedia?.("(max-width: 767px)").matches;
-  const body = (
-    <>
-      {isPhone ? (
-        <SheetHeader>
-          <SheetTitle>{title}</SheetTitle>
-          <SheetDescription>{description}</SheetDescription>
-        </SheetHeader>
-      ) : (
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-      )}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button type="button" variant="destructive" onClick={onConfirm}>
-          {confirmLabel}
-        </Button>
-      </div>
-    </>
-  );
-
-  if (isPhone) {
-    return (
-      <Sheet open onOpenChange={(open) => (!open ? onCancel() : undefined)}>
-        <SheetContent side="bottom" aria-label={title}>
-          {body}
-        </SheetContent>
-      </Sheet>
-    );
-  }
-  return (
-    <Dialog open onOpenChange={(open) => (!open ? onCancel() : undefined)}>
-      <DialogContent aria-label={title}>{body}</DialogContent>
-    </Dialog>
-  );
-}
 
 /** Every detail screen shares the same top line: Back on the left, Edit on the right. */
 function DetailHeader({ onBack, onEdit }: { onBack: () => void; onEdit?: () => void }) {
@@ -2011,7 +1943,7 @@ export function Shell({
       ) : null}
 
       {confirmDelete ? (
-        <Confirmation
+        <DeleteConfirm
           title="Delete task?"
           description="This removes the task from the board."
           confirmLabel="Delete"
