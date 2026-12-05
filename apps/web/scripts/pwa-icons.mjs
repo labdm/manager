@@ -102,6 +102,11 @@ const launchSizes = [
   [2048, 2732],
   [1668, 2388],
   [1536, 2048],
+  // Landscape counterparts for the three iPad sizes. Phones stay portrait-only
+  // so a phone home-screen app does not rotate. iPad can, once these exist.
+  [2732, 2048],
+  [2388, 1668],
+  [2048, 1536],
 ];
 for (const [width, height] of launchSizes) {
   writeFileSync(
