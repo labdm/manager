@@ -14,7 +14,7 @@ GitHub Actions checks the code. Vercel ships `main`. Nothing in Actions deploys 
 
 CI, Apple, Desktop, and the audit each cancel an older run of the same workflow and event on that ref. The release workflow does not cancel an in-progress publish.
 
-CI and audit install with pnpm 12.26.0, Node 26.14.0, and the pnpm lockfile cache (`.github/actions/setup-pnpm`). Apple and Desktop pin the same versions. Release pins Node 26.14.0 and still requests pnpm 12.21.0. `lint`, `typecheck`, `test`, and `build` run the whole JS workspace (`apps/*` and `packages/*`). They do not use path filters. A skipped required check blocks the pull request, which is what happened when `version` was required and the Release workflow did not run.
+CI and audit install with pnpm 12.26.0, Node 26.14.0, and the pnpm lockfile cache (`.github/actions/setup-pnpm`). Apple, Desktop, and Release pin the same versions. `lint`, `typecheck`, `test`, and `build` run the whole JS workspace (`apps/*` and `packages/*`). They do not use path filters. A skipped required check blocks the pull request, which is what happened when `version` was required and the Release workflow did not run.
 
 `build` also checks that `packages/backend/convex/pushNode.ts` bundles `web-push`, builds every JS package, verifies the `api/` bundles, and uploads `apps/web/dist`. Desktop's package `build` is the Vite bundle. The Tauri installers stay in the Desktop workflow.
 
