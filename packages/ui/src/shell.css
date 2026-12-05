@@ -10,9 +10,13 @@
   flex-direction: row;
   height: var(--shell-height, 100dvh);
   overflow: hidden;
-  /* The web app measures the real top inset so iOS can avoid a double or missing inset. */
+  /* viewport-fit=cover paints under the notch. Use the measured top inset
+     with no cap, and the real side insets. The bottom inset stays on the
+     floating bar so it is not added twice. */
   padding-top: var(--shell-safe-top, env(safe-area-inset-top, 0px));
+  padding-right: env(safe-area-inset-right, 0px);
   padding-bottom: var(--shell-keyboard, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
   transform: translateY(var(--shell-offset, 0px));
 }
 
@@ -91,6 +95,55 @@
 .destination-row .destination-button,
 .destination-row > button {
   flex-shrink: 0;
+}
+
+/* Sheets and dialogs portal to document.body, outside .shell-frame, so the
+   shell padding does not reach them. Full-height sheets occupy the safe
+   rectangle. A bottom sheet keeps its background on the screen edge and pads
+   its content clear of the home indicator. These rules are unlayered so a
+   utility such as p-0 or h-full cannot pull the sheet back under the notch. */
+[data-sheet-side="left"],
+[data-sheet-side="right"] {
+  top: var(--shell-safe-top, env(safe-area-inset-top, 0px));
+  bottom: env(safe-area-inset-bottom, 0px);
+  height: auto;
+}
+
+[data-sheet-side="left"] {
+  left: env(safe-area-inset-left, 0px);
+}
+
+[data-sheet-side="right"] {
+  right: env(safe-area-inset-right, 0px);
+}
+
+[data-sheet-side="bottom"] {
+  right: env(safe-area-inset-right, 0px);
+  bottom: 0;
+  left: env(safe-area-inset-left, 0px);
+  max-height: calc(100dvh - var(--shell-safe-top, env(safe-area-inset-top, 0px)));
+  padding-right: calc(1.5rem + env(safe-area-inset-right, 0px));
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(1.5rem + env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+}
+
+[data-dialog-content] {
+  max-height: calc(
+    100dvh
+    - var(--shell-safe-top, env(safe-area-inset-top, 0px))
+    - env(safe-area-inset-bottom, 0px)
+    - 2rem
+  );
+  overflow-y: auto;
+}
+
+/* Signed-out home. The download page sets the same insets in downloads.css. */
+.safe-page {
+  padding-top: calc(1.5rem + var(--shell-safe-top, env(safe-area-inset-top, 0px)));
+  padding-right: calc(1.5rem + env(safe-area-inset-right, 0px));
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(1.5rem + env(safe-area-inset-left, 0px));
 }
 
 /* The nav floats above the list and clear of the PWA's bottom edge. The strip is

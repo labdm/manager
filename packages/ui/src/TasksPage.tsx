@@ -44,7 +44,7 @@ export function TasksPage({
   }
 
   return (
-    <main className="flex min-h-dvh flex-col gap-4 bg-background p-6 text-foreground">
+    <main className="safe-page flex min-h-dvh flex-col gap-4 bg-background text-foreground">
       <div className="flex items-center justify-between">
         <p className="text-lg font-semibold">Manager</p>
         {showDownloadsLink ? <a href="/download">Downloads</a> : null}

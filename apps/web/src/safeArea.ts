@@ -1,12 +1,16 @@
 /**
- * Fallback top inset for clients that paint under the status bar.
- *
- * The web app does not request `viewport-fit=cover`, so Safari reserves the
- * status bar area natively and this resolves to 0. We keep the measurement for
- * embedded/desktop shells that may still expose an inset, and cap it so a
- * notch-heavy client cannot push the header far down the screen.
+ * The installed app uses viewport-fit=cover, so the page paints under the
+ * status bar. Measure the real top inset and publish it as --shell-safe-top.
+ * There is no cap: a Dynamic Island is taller than a plain status bar, and a
+ * cap lets the header sit underneath it. Portaled sheets read the same
+ * variable. Left, right, and bottom stay on env() because nothing clamps them.
  */
-const MAX_TOP_INSET = 48;
+
+/** Pixel length of a measured top inset. Zero when the probe has no inset. */
+export function safeTopPx(measuredHeight: number): number {
+  if (!Number.isFinite(measuredHeight) || measuredHeight <= 0) return 0;
+  return Math.round(measuredHeight);
+}
 
 export function installSafeArea(): void {
   if (typeof document === "undefined" || typeof window === "undefined") return;
@@ -19,12 +23,11 @@ export function installSafeArea(): void {
     document.documentElement.appendChild(probe);
     const height = probe.getBoundingClientRect().height;
     probe.remove();
-    return Math.max(0, Math.round(height));
+    return safeTopPx(height);
   };
 
   const apply = (): void => {
-    const safeTop = Math.min(readEnvTop(), MAX_TOP_INSET);
-    document.documentElement.style.setProperty("--shell-safe-top", `${safeTop}px`);
+    document.documentElement.style.setProperty("--shell-safe-top", `${readEnvTop()}px`);
   };
 
   apply();
