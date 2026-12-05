@@ -1,7 +1,7 @@
 const BUILD = "__MANAGER_VERSION__";
 const SHA = "__MANAGER_SHA__";
 const CACHE = `manager-shell-${BUILD}-${SHA}`;
-const SPLASH_SIZES = [[1284,2778],[1179,2556],[1290,2796],[1320,2868],[1170,2532],[1125,2436],[1242,2688],[828,1792],[750,1624],[2048,2732],[1668,2388],[1536,2048]];
+const SPLASH_SIZES = [[1284,2778],[1179,2556],[1290,2796],[1320,2868],[1170,2532],[1125,2436],[1242,2688],[828,1792],[750,1624],[2048,2732],[1668,2388],[1536,2048],[2732,2048],[2388,1668],[2048,1536]];
 const SHELL = [
   "/", "/index.html", "/manifest.webmanifest",
   "/icons/icon-192.png", "/icons/icon-maskable-512.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png",
