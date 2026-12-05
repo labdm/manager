@@ -1,87 +1,191 @@
-# Web UI: sheets, bottom tabs, and the category dashboard
+# Web UI
 
-This is the **shipped** layout contract for the shared React UI in `packages/ui`, used by the web app and the desktop client. The mechanics it exposes are described in [plan.md](plan.md); this file is about where they are drawn and which mutation a sheet calls.
+This is the shipped web shell. The signed-in screen is `Shell` in `packages/ui`, mounted by the web app at `/`. Domain mechanics live in [plan.md](plan.md). This file is the chrome, the forms, and the mobile behaviour that are on screen today.
 
-The next shell is the Layout evolution section of [plan.md](plan.md). It replaces this bottom bar, the grid dashboard, and the card look. Web adopts Tailwind and shadcn/ui in `packages/ui` as the first step of that shell. Apple uses system tab and split views. Android uses the Material 3 navigation bar and rail. Do not extend this hand-written chrome. Implement that section only after it is accepted. Until that work is merged, the checks below still apply to this build.
+The shell is Tailwind and shadcn/ui. Writes go through the `makeFunctionReference` refs in `packages/ui/src/homeApi.ts`. A failed mutation stays in the open form as an error, with the values still there.
 
-## Chrome
+A signed-out visit is a short Home page: a Sign in button (Clerk modal) and a link to `/download`. `/profile` redirects to `/`. The account control in the signed-in menu is the Clerk user button.
 
-There is no side rail at any width. The Home board is one column: alerts, questions, tasks, progressions, then quests. Navigation lives in a fixed **bottom glass bar** with six buttons:
+## What belongs in Tasks
 
-| Button | Behavior |
-|---|---|
-| Tasks | Selects the unfiltered Tasks slice |
-| Daily | Selects the Daily slice |
-| Weekly | Selects the Weekly slice |
-| Monthly | Selects the Monthly slice |
-| Grid | Opens the full-screen dashboard, not a drawer |
-| + | Opens the task creation sheet |
+Only checkable action items belong in Tasks. Visits, lessons, meetings, and other calendar events stay on the calendar.
 
-The bottom bar is translucent with a blur and stays fixed at the bottom. Navigation, the dashboard, and sheets are overlays, so the board never reflows when a sheet opens.
+A task is something a person can mark done. A calendar event is a span on the calendar. Filing a visit, a lesson, or a meeting as a task puts it on the wrong surface.
 
-## Sheet shapes
+## Destinations
 
-Every create and every edit uses the same overlay component.
+Messages is the home screen. The shell opens there, then Tasks, Groups, Categories, and Resources, in that order.
 
-- **Wide screens (≥800px):** a centered modal dialog.
-- **Narrow screens (<800px):** a fixed bottom sheet anchored to the bottom edge.
-
-There is no inline composer and no inline task editor. A failed mutation is shown in the sheet as an error; the form stays open with its values. If a function is not deployed, that rejection is displayed in the sheet too. There is no fallback inline form.
-
-## Task sheet
-
-Opened by the `+` button or by a task row. It has:
-
-- **Look** — `check` (checkbox row), `row` (a plain line with no checkbox), or `card` (a card). An absent `presentation` renders as `check`.
-- **Series** — `none`, `replace`, or `stack`. This is chosen explicitly; a cadence never implies a behavior. `replace` keeps one open occurrence and supersedes a missed period. `stack` keeps one open occurrence per period.
-- **Cadence** — `daily`, `weekly`, `monthly`, or `every 14 days`. The stored id for the last one is `biweekly`; the UI only says `every 14 days`.
-- Planned day, planned time, deadline, remind at, location, priority, overdue policy, and notes.
-- An optional resource and delta. A standalone task writes it with `tasks.setResourceEffect`; a series writes the nested `resourceEffect` on `recurrences:create`.
-
-The overview row follows the chosen look. A task created by an agent or another person wears **NEW** until it is opened; opening it calls `tasks.markSeen` and the badge leaves. A self-created task is never NEW.
-
-## Entity sheets
-
-The dashboard has an add tile and an edit action for each of these. Each writes through one mutation chosen by the sheet target.
-
-| Sheet | Fields | Create / update |
+| Destination | What it shows | Header + |
 |---|---|---|
-| Category | name, icon, color | `categories:create` / `categories:update` |
-| Event | title, kind, start, end, icon, color | `events:create` / `events:update` |
-| View | title, icon, color | `views:createCustom` / `views:update` |
-| Progression | title, mode (`steps` or `meter`), target, unit | `progressions:create` / `progressions:update` |
-| Resource | title, quantity, unit, low-at, icon, color | `resources:create` / `resources:update` |
+| Messages | Every alert. Opening one marks it read. | Compose message |
+| Tasks | Tasks, questions, answerable invites, progressions, and quests, under the filter chips | Create task |
+| Groups | Groups the person belongs to, plus invitations waiting on them | Create group |
+| Categories | Categories, with icon and color | Create category |
+| Resources | Resources, with quantity and unit when the record has one | Create resource |
 
-Some update functions may not be deployed yet. Calling one still goes through `makeFunctionReference`; the rejection appears in that sheet rather than being hidden behind a local-only edit.
+Messages and Tasks show a count of unseen items. On the phone bar that count sits on the icon. In the sidebar and the menu it is a badge.
 
-All sheet calls use `makeFunctionReference` in `src/homeApi.ts`, the same pattern `board.slice` uses. `tasks.create`, `tasks.update`, `recurrences.create`, `categories.create`, `events.create`, `resources.create`, `resources.list`, and `tasks.setResourceEffect` are called this way. Arguments match the Convex handlers: the series resource effect is the nested `{ resourceId, delta }` object even when older drafts used the flat `resourceId` / `resourceDelta` vocabulary.
+The header, on every destination, is the menu button, a group switcher, and **+**. The switcher filters the board to All or one group, and marks the default group. **+** opens the create form for the destination that is showing.
 
-## Icon picker
+Choosing a destination clears the open row, the form, and any menu page.
 
-No appearance field accepts a typed icon name. Every sheet that edits appearance uses the same picker:
+### Widths
 
-- a searchable grid of Lucide icons, chosen from the installed `lucide-react` registry;
-- palette swatches for the appearance color token;
-- a live preview showing the selected icon in the selected color.
+| Width | Navigation | Panes |
+|---|---|---|
+| Under 768px | A floating bar of the five destinations, centered above the bottom safe area. The panel is frosted glass; the strip around it lets taps through to the list. The menu button stays in the header. | One pane. The list, or the detail. The last row keeps clearance so it can scroll out from under the bar. |
+| 768px to 1099px | The destination bar is hidden and the sidebar is hidden. The header menu reaches Messages, Tasks, Achievements, and Manage. Manage → Contacts opens Groups. | List and detail side by side. An empty detail pane says "Select an item." |
+| 1100px and up | A left sidebar of the five destinations. The menu button sits at the bottom of that sidebar, and the header copy of it is hidden. | The same two panes. From 1100px the list column is the narrower of the two. |
 
-Stored values are strings. An unknown icon draws as `circle` and an unknown color draws as `gray`.
+The sidebar appears at Tailwind's `lg`, which this package sets to 1100px. The destination bar is hidden from 768px up by the shell layout, so the two controls do not show together.
 
-## Dashboard
+A menu page replaces the header, the chips, the list, the detail, and the destination bar. Back returns to the list.
 
-The grid button replaces the board with a full-screen page of tiles. Views open their slice; category, event, progression, and resource tiles open their edit sheet; add tiles open the corresponding create sheet. A "Find more" section lists computed views and templates. Closing the dashboard returns to the board, and the bottom bar stays reachable.
+The shell remembers its place in the query string, and a refresh returns there. `view` is the destination (omitted on Messages). `tab` is the chip (omitted on Quests). `group` is the switcher filter. `open` is the open group. `page` is the menu page. `item` is the selected row. `form` is the open form. A `task` parameter opens that task once the board has loaded. Unknown keys are left in place. The visible height follows the visual viewport, so iOS browser chrome can grow and shrink the shell without leaving a gap.
 
-The dashboard is not a place to invent a new kind of record. Category, event, view, progression, and resource are the five entity sheets; everything else stays a planned mechanic until its sheet and mutation exist.
+## Tasks and the filter chips
 
-## Mobile web shell
+The chips are a tab row on Tasks only. A horizontal swipe on the list moves to the next or previous chip. A mostly vertical gesture scrolls.
 
-The web app is installable on Android and iOS Home Screen. iOS Web Push and the icon badge work only from the Home Screen icon; permission is requested only from the Settings tap, never on launch. Settings shows the real state (`On`, `Off`, `Blocked`, `Install required`, `Not supported`, `Not configured`) and can turn notifications off again. A single device icon carries one number, so the badge policy chooses messages, new tasks, both, or off; the two counts stay separate in the app.
+| Chip | Stored id | What it shows |
+|---|---|---|
+| Quests | `all` | The Tasks feed with repeating tasks removed. A daily, weekly, monthly, or interval task stays on its own chip. |
+| Daily | `daily` | The daily slice from `board:slice` |
+| Weekly | `weekly` | The weekly slice |
+| Monthly | `monthly` | The monthly slice |
+| Events | `events` | The product's event slice: a day, a week, a month, or a named run. A rejected call is an empty list, with no board error. A visit, a lesson, or a meeting still stays on the calendar. |
 
-Offline is a visible state, not a queue. The shell blocks every mutation while the browser is offline or Convex has disconnected after its first successful connection, dims the app, and shows a top banner. The service worker pre-caches the built hashed assets and launch images so a reload paints before the network returns. An animated first-paint splash covers boot on all platforms; iOS also gets static light and dark `apple-touch-startup-image` assets. `prefers-reduced-motion` and Android Save Data / slow connections disable the animations globally.
+A chip badge counts unseen items in that slice. Daily, Weekly, and Monthly also show a reset countdown ("reset in 4d") from the reset time in Settings. Quests and Events do not.
+
+Above the rows, the section meter counts tasks in the visible list: done, then waiting, then open. Milestones sit at 25, 50, and 75 percent. Filling the meter unlocks the trophy. Messages, questions, invites, progressions, and quests do not move the meter.
+
+The Tasks list, after the chip filter, is tasks, questions, answerable invites, progressions, and quests. Alerts stay on Messages. Settings stores Activity on Tasks (Others, All, None) with `users:setActivityOnTasks`, which filters message rows when a feed contains them.
+
+## The shared row
+
+`ProductRow` is the only board row. A stored card presentation is ignored. Empty slots are omitted.
+
+Each row carries, when the record has them:
+
+- a **NEW** badge
+- the category icon, drawn in the category color
+- a type icon, or a routine icon on a task (one-shot, daily, weekly, monthly, interval)
+- a progress fraction on a progression, or on a task that has one
+- the title, an optional one-line body, and an optional hint such as a streak
+- a deadline countdown when the task has a deadline: normal, soon, or overdue
+- a due line when a deadline date should be read as text
+- a group mark when the item sits in a group other than the default
+- a resource delta badge
+- the row action
+
+A planned day is a label for organizing the task. The row does not print it.
+
+| Row | Action on the row | Opening it |
+|---|---|---|
+| Task | **Done** completes it (`tasks:toggle`). A finished task shows a check stamp and drops the button. | Marks a NEW task seen (`tasks:markSeen`). Edit is available. |
+| Message | None. Opening is the read action. | Marks it read (`alerts:read`). An invitation message sends you to Groups. Edit is available. |
+| Question | **Answer** | Options in the detail pane (`questions:answer`) |
+| Invite | **Accept**, with **Decline** beside it | `invites:accept` / `invites:decline`. A NEW invite is marked seen. |
+| Progression | **Log** (one unit) | An amount field (`progressions:log`) |
+| Quest | **Add step** | The step list, and a picker of existing tasks (`quests:addStep`) |
+
+NEW means someone else made it and it has not been opened. A task is NEW when its origin is an agent or another member and it has not been seen. A message or invite is NEW when its origin is not self and it has not been seen. A thing you created yourself is never NEW. Opening clears the badge immediately; if the mutation fails, the badge returns.
+
+A waiting task is muted and shows its waiting reason in the body. Its row claim reads Unblock and does not fire. The detail action is Unblock, which calls `tasks:setWaiting`.
+
+Completing a task plays a short chime (unless sound is muted), floats **+10 XP**, and offers Undo for six seconds. When that completion leaves no open task and no waiting task in the visible list, the float is **+25 XP**. Undo calls `tasks:toggle` again.
+
+## Detail
+
+Every detail screen puts Back on the left. Edit sits on the right at the same height for a task, a message, and a group. A question, an invite, a progression, and a quest have Back and no Edit. Destructive actions live on the edit form. Opening a message is what marks it read.
+
+The detail pane shows the title, the body, quest steps, progress, due text, a resource delta, and the group mark. The action for that row sits under the facts.
+
+Deleting a task asks first. On a phone that confirmation is a bottom sheet; from 768px up it is a centered dialog. Confirming calls `tasks:remove`.
+
+## Create and edit
+
+Create and edit open in the detail pane, with Back on the left and the title beside it. Under 768px that pane replaces the list. From 768px up the list stays put. The primary action sits at the bottom right of the form. When a form can destroy its record, that control is text on the bottom left. Categories and Resources also put a create button at the top of their lists; it opens the same form as **+**.
+
+A group or category appearance uses one picker: a search field, a live preview, color swatches, and a grid of Lucide icons from the installed registry. Stored values are strings. An unknown icon draws as a circle. An unknown color draws as gray.
+
+| Form | Fields | Mutation |
+|---|---|---|
+| New task / Edit task | Title, category, notes, planned day, reset (never, daily, weekly, monthly, or every N days or weeks), waiting and a reason, remind at (a date and time for a one-shot, a time of day for a repeating task) | `tasks:create` / `tasks:update`. Delete on the edit form calls `tasks:remove` after the confirmation. |
+| New message / Edit message | Title, body, category | `alerts:create` / `alerts:update` |
+| New group / Edit group | Name, icon, color | `groups:create` / `groups:rename`. Delete, on a group that is not the default, asks you to type DELETE and calls `groups:remove`. Tasks and messages stay where they are. The Personal group cannot be deleted. |
+| Invite | Email, shown against the open group | `invites:create`. The default group is private; its detail offers Create group instead. A member who cannot invite sees that, and the form refuses the send. |
+| New category | Name, icon, color | `categories:create` |
+| New resource | Title, quantity | `resources:create` |
+| New quest | Title | `quests:create` |
+| New progression | Title, target, unit | `progressions:create` |
+| New routing | Name, cadence (daily, weekly, monthly), task title | `routings:create`, as a cron that creates a task. The form sits on Manage → Routines. |
+
+Reset is the repeating schedule of that task. A finished repeating task stays visible as done until the next reset. The reset clock is the time in Settings (`users:setResetMinute`), in the person's local zone.
+
+## Menu
+
+The menu is a left sheet, opened from the menu button. Its pages sit beside the five destinations, which stay on the bar and the sidebar.
+
+**Go:** Messages, Tasks, Achievements. Messages and Tasks carry the same unseen counts as the bar.
+
+**Library:** Manage.
+
+**Footer:** Settings, About, Changelog, Support, then the account button. Support opens https://donate.labdm.dev in a new tab.
+
+| Page | What it shows |
+|---|---|
+| Achievements | Counts from the board: completed, missed, and superseded tasks; progression current and target; quests active and completed. Missing counts are zero. |
+| Manage | Tabs: Events, Resources, Categories, Contacts, Routines, Tracks. Events lists named events from `events:list` and explains that day, week, and month rhythms appear as you use the board. Resources and Categories can create, and they list what exists. Contacts tells you to choose a group before inviting, and lists invites. Routines lists automations and holds the new-routing form. Tracks creates a quest or a progression, and says those tracks are separate from the Quests chip and do not fill the section meter. |
+| Settings | Activity on Tasks, theme (system, light, dark), the app-icon badge when the device supports one, reset time, sound, haptics on devices that vibrate, notifications, and sign out. |
+| About | Version, commit, and build time. A check for a newer build, and Update now when one is waiting. Links to the site, the source, Downloads, and Support. |
+| Changelog | The version list shipped in the client. |
+
+Theme is applied before first paint from `manager.theme`, and the browser theme color follows light (`#fcfbf8`) or dark (`#2a2833`).
+
+## Groups
+
+A group row shows its icon and color, its name, a Default badge on the personal group, the viewer's role, whether they can invite, an avatar stack (up to seven), the member count, and how many people are invited.
+
+The detail lists members (you are marked You) and pending invites. An owner or admin of a shared group sees Invite people. The personal group tells you to create a group. Anyone else is told that only an owner or admin can invite.
+
+Invitations addressed to you, for a group you are not in yet, sit above the list with Accept and Decline. They also appear in the Tasks feed.
+
+## Mobile and PWA
+
+The web app is an installable standalone app. The manifest name is Manager, display is standalone, orientation is portrait, and the icon set includes a maskable icon. The viewport uses `viewport-fit=cover`. The page background, the manifest, and the theme color are the same paper color so the browser chrome matches the canvas. Thin fixed slivers at the top and bottom edges give Safari a color to sample.
+
+### Safe area and zoom
+
+`installSafeArea` measures `safe-area-inset-top`, caps it at 48px, and writes `--shell-safe-top`. The shell pads its top with that value. The destination bar sits above `safe-area-inset-bottom`.
+
+On a touch device, pinch, gesture, and double-tap zoom are cancelled so the fixed shell does not scale under an accidental gesture. Text and layout stay sized for the default scale.
+
+### Splash
+
+An animated first-paint splash (`#boot-splash`) covers boot on every platform. React adds `boot-done` on the first frame and the overlay fades. iOS also has static light and dark `apple-touch-startup-image` assets for the phone and tablet sizes the app ships. `prefers-reduced-motion` and a Save Data or 2g connection (`html[data-saver="true"]`) collapse animations and transitions, including the splash and the completion motion.
+
+### Offline
+
+Offline blocks every write until the connection returns. The shell treats the browser as offline, or Convex as disconnected after it has connected once, as offline. A banner says changes are disabled. The shell is dimmed, desaturated, and `inert`, and every mutation throws before it is sent. Coming back online lifts the block. Nothing is stored to replay later.
+
+The service worker precaches the shell, the icons, the launch images, and the hashed build assets, so a reload can paint before the network returns. A navigation that fails falls back to the cached `/index.html`. Later successful `/assets/` responses are added to that cache.
+
+### Push and the icon badge
+
+Permission is requested from Settings → Notifications, on Turn on. It is not requested at launch. The badge reads the real state: **On**, **Off**, **Blocked**, **Install required**, **Not supported**, or **Not configured**.
+
+iPhone and iPad Web Push requires the Home Screen app. Until Manager is launched from that icon, the state is Install required and Turn on stays hidden. A missing VAPID key is Not configured. A browser without Web Push is Not supported. A denied permission is Blocked, and the hint points at system notification settings. On can be turned off for this device (`push:unsubscribe`) and can send a test (`push:sendTest`). A test that arrives reports queue, network, and display time on that screen.
+
+The app keeps the message count and the new-task count separate. A device icon can show one number, so Settings offers Both, Messages, Tasks, or Off when the Badging API exists. The default is Both. iOS can hide badges in system Settings; the page cannot see that.
+
+### Updates
+
+The service worker registers at `/sw.js`. When a new build is waiting, a toast at the top offers Update for about twelve seconds, and it can be dismissed. About keeps the durable status: checking, up to date, a ready update, or unavailable in this browser.
 
 ## Checking an interface change
 
-An interface change is not done until it has been looked at in screenshots, and the author has written what is wrong with the picture.
+An interface change is not done until it has been looked at, and the author has written what is wrong with the picture.
 
-For this shipped shell, take screenshots of the signed-in board, the create sheet, the bottom bar at a phone width (about 390px), and the category dashboard. Cover a wide window and a narrow one when the change touches chrome, sheets, or the dashboard. A green test run does not replace that pass. If the picture still shows an inline form, a typed icon name, a sheet that pushes the board, or a bar that cannot be used on a phone, fix it before calling the change done.
-
-For a change that implements the layout evolution, screenshot the phone inbox (chips, menu, create), a pushed detail screen, the empty "Select an item" pane at medium width, and the icon rail at a wide width. Write the same critique. The grid dashboard is not the target of that pass.
+For this shell, cover a signed-in Messages screen, Tasks with the chips and the section meter, a create form, the menu, a phone width (about 390px) with the destination bar, and a wide window (about 1200px) with the sidebar and the empty "Select an item" pane. A green test run does not replace that pass. If the picture shows a typed icon name, a form that pushes the list sideways on a phone, a destination that cannot be reached on a phone, or a calendar event filed as a task, fix it before calling the change done.
