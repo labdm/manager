@@ -158,7 +158,7 @@ The web app is an installable standalone app. The manifest name is Manager, disp
 
 ### Safe area and zoom
 
-`installSafeArea` measures `safe-area-inset-top`, caps it at 48px, and writes `--shell-safe-top`. The shell pads its top with that value. The destination bar sits above `safe-area-inset-bottom`.
+`installSafeArea` measures `safe-area-inset-top` and writes `--shell-safe-top` with no cap, so a Dynamic Island keeps the header below it. The shell also pads the left and right insets. Full-height sheets sit inside the top, bottom, and side insets. A bottom sheet keeps its background on the screen edge and pads its content clear of the home indicator. The signed-out page and the download page use the same insets. The destination bar sits above `safe-area-inset-bottom`.
 
 On a touch device, pinch, gesture, and double-tap zoom are cancelled so the fixed shell does not scale under an accidental gesture. Text and layout stay sized for the default scale.
 

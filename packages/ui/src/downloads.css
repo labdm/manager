@@ -10,7 +10,11 @@
   color-scheme: light;
   max-width: 64rem;
   margin: 0 auto;
-  padding: 3rem 1.5rem 4.5rem;
+  padding:
+    calc(3rem + var(--shell-safe-top, env(safe-area-inset-top, 0px)))
+    calc(1.5rem + env(safe-area-inset-right, 0px))
+    calc(4.5rem + env(safe-area-inset-bottom, 0px))
+    calc(1.5rem + env(safe-area-inset-left, 0px));
   color: var(--ink);
   font-family: "Avenir Next", "Segoe UI", sans-serif;
 }
@@ -367,7 +371,11 @@
 
 @media (max-width: 720px) {
   .download-shell {
-    padding: 2rem 1.15rem 3.5rem;
+    padding:
+      calc(2rem + var(--shell-safe-top, env(safe-area-inset-top, 0px)))
+      calc(1.15rem + env(safe-area-inset-right, 0px))
+      calc(3.5rem + env(safe-area-inset-bottom, 0px))
+      calc(1.15rem + env(safe-area-inset-left, 0px));
   }
 
   .download-header {
