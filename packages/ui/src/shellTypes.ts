@@ -1,4 +1,5 @@
 import type { Id } from "@manager/backend/convex/_generated/dataModel";
+import type { CalendarKind } from "@manager/backend/convex/lib/calendarKind";
 
 export type Destination = "tasks" | "messages" | "groups" | "categories" | "resources";
 
@@ -180,12 +181,18 @@ export type FormKind = (typeof FORM_KINDS)[number];
 
 export interface TaskFormDraft {
   title: string;
+  /** Task, or a calendar kind that must be stored as an event. */
+  itemKind: "task" | CalendarKind;
   categoryId?: string;
   notes?: string;
   location?: string;
   deadline?: string;
   priority?: string;
   plannedDay: string;
+  /** datetime-local. Used when itemKind is a calendar event. */
+  startsAt: string;
+  /** datetime-local. Used when itemKind is a calendar event. */
+  endsAt: string;
   series: "none" | "replace" | "stack";
   cadence: "daily" | "weekly" | "monthly" | "every 14 days";
   routine: "none" | "daily" | "weekly" | "monthly" | "interval";

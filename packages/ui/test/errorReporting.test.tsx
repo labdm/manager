@@ -1,11 +1,19 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { AppErrorBoundary, GlobalErrorReporter, reportError } from "../src/ErrorReporting";
+import { AppErrorBoundary, friendlyError, GlobalErrorReporter, reportError } from "../src/ErrorReporting";
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+it("keeps a calendar refusal that arrived inside a Convex error", () => {
+  const wrapped =
+    "[CONVEX M(tasks:create)] [Request ID: abc] Server Error Uncaught Error: A lesson belongs on the calendar, not in tasks.";
+  expect(friendlyError(new Error(wrapped), "Could not create the task")).toBe(
+    "A lesson belongs on the calendar, not in tasks.",
+  );
 });
 
 it("shows a render error and recovers on retry", async () => {

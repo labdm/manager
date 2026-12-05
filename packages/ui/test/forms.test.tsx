@@ -65,6 +65,52 @@ describe("entity forms", () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ categoryId: "cat-1" }));
   });
 
+  it("files a lesson on the calendar", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<TaskForm onSubmit={onSubmit} onCancel={noop} />);
+
+    await user.type(screen.getByLabelText("Title"), "Piano lesson");
+    expect((screen.getByLabelText("Kind") as HTMLSelectElement).value).toBe("lesson");
+    expect(screen.getByLabelText("Starts")).toBeTruthy();
+    expect(screen.queryByLabelText("Planned day")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Add to calendar" }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ title: "Piano lesson" }));
+  });
+
+  it("keeps a timed chore as a task", async () => {
+    const user = userEvent.setup();
+    render(<TaskForm onSubmit={noop} onCancel={noop} />);
+
+    await user.type(screen.getByLabelText("Title"), "Do the dishes at 19:00");
+    expect((screen.getByLabelText("Kind") as HTMLSelectElement).value).toBe("task");
+    expect(screen.getByRole("button", { name: "Create task" })).toBeTruthy();
+    expect(screen.getByLabelText("Planned day")).toBeTruthy();
+  });
+
+  it("keeps booking an appointment as a task", async () => {
+    const user = userEvent.setup();
+    render(<TaskForm onSubmit={noop} onCancel={noop} />);
+
+    await user.type(screen.getByLabelText("Title"), "Book a dentist appointment");
+    expect((screen.getByLabelText("Kind") as HTMLSelectElement).value).toBe("task");
+    expect(screen.getByRole("button", { name: "Create task" })).toBeTruthy();
+  });
+
+  it("lets a dentist be marked as an appointment", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<TaskForm onSubmit={onSubmit} onCancel={noop} />);
+
+    await user.type(screen.getByLabelText("Title"), "Dentist");
+    await user.selectOptions(screen.getByLabelText("Kind"), "appointment");
+    expect(screen.getByLabelText("Ends")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Add to calendar" }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Dentist", itemKind: "appointment" }),
+    );
+  });
+
   it("lets a message carry a category into its payload", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
@@ -86,7 +132,10 @@ describe("entity forms", () => {
         onDelete={noop}
         initialDraft={{
           title: "Water plants",
+          itemKind: "task",
           plannedDay: "",
+          startsAt: "",
+          endsAt: "",
           series: "none",
           cadence: "daily",
           routine: "none",

@@ -10,6 +10,7 @@ import {
 import { assertTimezone, periodStartFor } from "./civilDates";
 import { addQuestStep, createAlert, logProgress } from "./phase2Service";
 import { applyResourceDelta } from "./resourceService";
+import { assertCheckableTaskTitle } from "./calendarKind";
 import * as taskService from "./taskService";
 
 export type StateEvent = "completed" | "reopened" | "deleted" | "low";
@@ -36,6 +37,7 @@ const EXECUTION_GATES = new Set(["available", "locked"]);
 function assertExecutionPayload(execution: Doc<"routings">["execution"]): void {
   if (execution.type === "createTask" || execution.type === "createMessage") {
     if (!execution.title.trim()) throw new Error("Name is required");
+    if (execution.type === "createTask") assertCheckableTaskTitle(execution.title);
     return;
   }
   if (execution.type === "logProgress") {

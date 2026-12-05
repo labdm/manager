@@ -3,6 +3,8 @@ import type { AchievementCounts, AlertItem, BoardSlice, BoardTask, QuestItem, Qu
 import { ZERO_ACHIEVEMENTS } from "./homeApi";
 import type { Chip, FeedRow, GroupItem, InviteItem, ActivityValue, TaskFormDraft } from "./shellTypes";
 import {
+  civilDayToTimestamp,
+  dateTimeLocalToTimestamp,
   formatCountdown,
   formatShortDay,
   isOverdue,
@@ -11,6 +13,31 @@ import {
   mapDraftToUpdatePayload,
   timeStrToMinutes,
 } from "./taskFacts";
+
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+/**
+ * A calendar event needs a span. An explicit start and end win. A start alone
+ * lasts an hour. A planned day with no clock is that civil day. Otherwise the
+ * span is today.
+ */
+export function eventSpanFromDraft(
+  draft: Pick<TaskFormDraft, "startsAt" | "endsAt" | "remindAt" | "plannedDay">,
+  now = Date.now(),
+): { startsAt: number; endsAt: number } {
+  const start = dateTimeLocalToTimestamp(draft.startsAt);
+  const end = dateTimeLocalToTimestamp(draft.endsAt);
+  if (start != null && end != null) return { startsAt: start, endsAt: end };
+  if (start != null) return { startsAt: start, endsAt: start + HOUR_MS };
+  const remind = dateTimeLocalToTimestamp(draft.remindAt);
+  if (remind != null) return { startsAt: remind, endsAt: remind + HOUR_MS };
+  const day = civilDayToTimestamp(draft.plannedDay);
+  if (day != null) return { startsAt: day, endsAt: day + DAY_MS };
+  const today = new Date(now);
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  return { startsAt: startOfToday, endsAt: startOfToday + DAY_MS };
+}
 
 export function resolvedTimezone(): string {
   try {

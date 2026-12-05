@@ -1,6 +1,7 @@
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { z } from "zod";
 import { api } from "@manager/backend/convex/_generated/api";
+import { CALENDAR_TASK_REFUSALS } from "@manager/backend/convex/lib/calendarKind";
 import type { Id } from "@manager/backend/convex/_generated/dataModel";
 import { ConvexHttpClient } from "convex/browser";
 import {
@@ -81,6 +82,7 @@ const KNOWN_TOOL_ERRORS = [
   "Invalid remindMinutes",
   "No push subscription",
   "Invalid push subscription",
+  ...CALENDAR_TASK_REFUSALS,
 ] as const;
 
 function misconfigured(message: string): Response {
@@ -282,7 +284,7 @@ function mcpHandler(resourceUrl: string) {
         {
           title: "Create task",
           description:
-            "Creates a task for the signed-in user. recurrence is none (a quest), daily, weekly, monthly, or interval. For interval pass every and everyUnit (days or weeks); every 2 weeks is every=2, everyUnit=weeks. waiting with waitingReason blocks the checkbox. remindAt is an absolute instant; remindMinutes is a time of day for a routine. A planned day is not a deadline. Do not create a task for a summary.",
+            "Creates a checkable task for the signed-in user. A visit, lesson, meeting, or appointment is a calendar event, not a task: do not call this for one. A planned time does not make a chore into an event; dishes at 19:00 stay a task. Booking, preparing, or paying for an event is still a task. recurrence is none (a quest), daily, weekly, monthly, or interval. For interval pass every and everyUnit (days or weeks); every 2 weeks is every=2, everyUnit=weeks. waiting with waitingReason blocks the checkbox. remindAt is an absolute instant; remindMinutes is a time of day for a routine. A planned day is not a deadline. Do not create a task for a summary.",
           inputSchema: z.object({
             title: z.string(),
             notes: z.string().optional(),
@@ -332,7 +334,7 @@ function mcpHandler(resourceUrl: string) {
         {
           title: "Update task",
           description:
-            "Updates one of the signed-in user's tasks. A planned day is not a deadline; never copy one into deadlineAt. Do not create a task for a summary.",
+            "Updates one of the signed-in user's tasks. Refuses a title that is a visit, lesson, meeting, or appointment; those belong on the calendar. A planned day is not a deadline; never copy one into deadlineAt. Do not create a task for a summary.",
           inputSchema: z.object({
             id: z.string(),
             title: z.string().optional(),
@@ -519,7 +521,7 @@ function mcpHandler(resourceUrl: string) {
         {
           title: "Create recurrence",
           description:
-            "Creates a recurring series. behavior is required: replace keeps one open occurrence (dishes), stack leaves every period open (journal). The planned day is never a deadline.",
+            "Creates a recurring series of checkable tasks. behavior is required: replace keeps one open occurrence (dishes), stack leaves every period open (journal). Do not use this for a repeating visit, lesson, meeting, or appointment. The planned day is never a deadline.",
           inputSchema: z.object({
             behavior: z.enum(["replace", "stack"]),
             cadence: z.string(),
@@ -848,7 +850,8 @@ function mcpHandler(resourceUrl: string) {
         "create_quest",
         {
           title: "Create quest",
-          description: "Creates a chain of tasks. Steps are added with add_quest_step.",
+          description:
+            "Creates a chain of checkable tasks. Steps are added with add_quest_step. A visit, lesson, meeting, or appointment is not a step.",
           inputSchema: z.object({
             title: z.string(),
             status: z.string().optional(),
@@ -1135,7 +1138,7 @@ function mcpHandler(resourceUrl: string) {
         {
           title: "Create routing",
           description:
-            "Creates a cron or state-change routing with a typed execution. Cron keys are idempotent per period; state keys use the caller's revision.",
+            "Creates a cron or state-change routing with a typed execution. A createTask execution is refused when the title is a visit, lesson, meeting, or appointment. Cron keys are idempotent per period; state keys use the caller's revision.",
           inputSchema: z.object({
             name: z.string(),
             groupId: z.string().optional(),
@@ -1188,7 +1191,7 @@ function mcpHandler(resourceUrl: string) {
     {
       serverInfo: { name: "manager", version: "0.1.0" },
       instructions:
-        "Manager user MCP. Sign in once with Clerk OAuth; the client refreshes the access token. whoami reads users.role in Convex. create_task, update_task, list_tasks, complete_task, reopen_task, and delete_task use the tasks table; a task may render as check, row or card. create_recurrence is real: choose replace for dishes (one open occurrence, older ones superseded) or stack for a journal (every period stays open), with daily, weekly, biweekly (14 days) or monthly cadence; behavior is required. Resources track stock: create_resource and list_resources read it, set_task_resource_effect attaches an effect to a task, and completing that task applies the delta once while reopening reverses it. Low stock becomes an alert, never a task. Views, attachments, pins, include/exclude, progressions, quests, questions and alerts are available through get_slice and the matching create tools. Groups and invites use create_group and invite; automations use create_routing and list_routings. Never copy a planned day into a deadline, never copy a deadline into a planned day, and do not create a task for a summary: write an alert instead.",
+        "Manager user MCP. Sign in once with Clerk OAuth; the client refreshes the access token. whoami reads users.role in Convex. create_task, update_task, list_tasks, complete_task, reopen_task, and delete_task use the tasks table; a task may render as check, row or card. create_recurrence is real: choose replace for dishes (one open occurrence, older ones superseded) or stack for a journal (every period stays open), with daily, weekly, biweekly (14 days) or monthly cadence; behavior is required. Resources track stock: create_resource and list_resources read it, set_task_resource_effect attaches an effect to a task, and completing that task applies the delta once while reopening reverses it. Low stock becomes an alert, never a task. Views, attachments, pins, include/exclude, progressions, quests, questions and alerts are available through get_slice and the matching create tools. Groups and invites use create_group and invite; automations use create_routing and list_routings. Never copy a planned day into a deadline, never copy a deadline into a planned day, and do not create a task for a summary: write an alert instead. A visit, lesson, meeting, or appointment is a calendar event, not a task. A planned time does not make a chore into an event.",
       maxSubscriptions: 0,
     },
   );

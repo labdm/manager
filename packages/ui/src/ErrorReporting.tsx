@@ -53,6 +53,10 @@ export function friendlyError(caught: unknown, fallback: string): string {
     for (const [needle, friendly] of FRIENDLY_ERRORS) {
       if (message.includes(needle)) return friendly;
     }
+    const calendar = message.match(
+      /An? (?:visit|lesson|meeting|appointment) belongs on the calendar, not in tasks\./,
+    );
+    if (calendar) return calendar[0];
   }
 
   const clean = messages.at(-1) ?? fallback;

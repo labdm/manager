@@ -1,6 +1,6 @@
 import type { Id } from "@manager/backend/convex/_generated/dataModel";
 import { describe, expect, it } from "vitest";
-import { alertToRow, answerableInvites, taskToRow } from "../src/shellFacts";
+import { alertToRow, answerableInvites, eventSpanFromDraft, taskToRow } from "../src/shellFacts";
 import type { BoardTask } from "../src/homeTypes";
 import type { GroupItem, InviteItem } from "../src/shellTypes";
 
@@ -56,6 +56,32 @@ describe("message rows", () => {
     expect(row.categoryId).toBe("cat-2");
     expect(row.categoryIcon).toBe("mail");
     expect(row.categoryColor).toBe("blue");
+  });
+});
+
+describe("calendar event span", () => {
+  const draft = {
+    startsAt: "",
+    endsAt: "",
+    remindAt: "",
+    plannedDay: "",
+  };
+
+  it("uses an explicit start and end, and an hour when only the start is set", () => {
+    const both = eventSpanFromDraft({
+      ...draft,
+      startsAt: "2026-12-05T14:00",
+      endsAt: "2026-12-05T15:30",
+    });
+    expect(both.endsAt - both.startsAt).toBe(90 * 60 * 1000);
+
+    const startOnly = eventSpanFromDraft({ ...draft, startsAt: "2026-12-05T14:00" });
+    expect(startOnly.endsAt - startOnly.startsAt).toBe(60 * 60 * 1000);
+  });
+
+  it("treats a planned day with no clock as that civil day", () => {
+    const span = eventSpanFromDraft({ ...draft, plannedDay: "2026-12-05" });
+    expect(span.endsAt - span.startsAt).toBe(24 * 60 * 60 * 1000);
   });
 });
 

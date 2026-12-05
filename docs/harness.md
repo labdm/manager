@@ -11,7 +11,7 @@ Never confuse when an action is planned with when an opportunity ends. They are 
 - **Planned Day (`plannedOn` / legacy `dueAt`)**:
   - The civil day you or the user intend to act.
   - Stored as Unix milliseconds at the local start of that civil day.
-  - Accompanied by optional `plannedTime` (minutes from midnight, integer `0`–`1439`) only when there is a specific clock time (e.g. an appointment at 14:30 = `870`).
+  - Accompanied by optional `plannedTime` (minutes from midnight, integer `0`–`1439`) only when a checkable action has a specific clock time (e.g. dishes at 19:00 = `1140`). A clock time does not make the item a calendar event.
   - **A planned day is NOT a deadline.** Missing a planned day does not expire the task; it simply rolls over on the user's board.
 - **Deadline (`deadlineAt`)**:
   - The exact instant the task's overdue policy runs.
@@ -54,6 +54,17 @@ New series default their anchor to the current period, so creation mints one row
 - A task is an atomic unit of work that a human can complete and check off. If there is no specific action required from the user, do not write a task.
 - Informational notes, travel notifications ("Flight is Thursday"), and background summaries are **messages**. Use `create_alert`. The stored table is `alerts`. The screen says Message. History shows every activity record. The Tasks page shows the subset from Settings, which defaults to other people and agents. There is no checkbox, and it is never written to the `tasks` table.
 
-## 5. Resources and Stock
+## 5. Calendar events are not tasks
+
+A task is a checkable action a person can mark done. A visit, lesson, meeting, or appointment is a calendar event (`events`: `title`, `kind`, `startsAt`, `endsAt`). It does not belong in `tasks`.
+
+Judge by kind, not by the clock.
+
+- **Stays a task.** A timed chore (`Do the dishes at 19:00`, with `plannedTime`). Work about an occasion: book a dentist appointment, prepare for the meeting, pay for the lesson, take the dog to the vet appointment. A bare name plus a clock with no kind in the title (`Dentist at 14:30`). A 1:1, standup, or coffee that is not called a meeting. Meeting notes and recaps stay messages (`create_alert`), not events and not tasks.
+- **Belongs on the calendar.** The title names the occasion: visit, lesson, class, meeting, session, conference, rehearsal, interview (except "interview the …", which is the action), appointment, appt, checkup, or consultation. `Piano lesson` is an event even with no clock. `Doctor's appointment at 14:30` is an appointment; the time is not what makes it one.
+- **Do not call** `create_task`, `update_task`, or `create_recurrence` for those occasions. The mutations reject the title. A repeating lesson is still not a task series. A `createTask` routing is refused the same way.
+- **Web kind.** The create form can mark a row as a visit, lesson, meeting, or appointment. That choice wins even when the title has no kind word, and the row is stored as an event.
+
+## 6. Resources and Stock
 
 A resource is a stock level, not a task. `create_resource` and `list_resources` work with its title, unit, quantity and low-at threshold. Attach one effect with `set_task_resource_effect`: completing the task applies the delta once (negative uses stock, positive adds it) and reopening reverses it once. When a quantity falls to low-at or below, the core raises one unread alert sourced from that resource; it does not create a task. An agent may read that alert and create a buy-task for the user, but the core never invents one.

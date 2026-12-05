@@ -7,7 +7,8 @@
     "./convex/_generated/api": "./convex/_generated/api.js",
     "./convex/_generated/dataModel": "./convex/_generated/dataModel.js",
     "./convex/lib/mcpRoleSignature": "./convex/lib/mcpRoleSignature.ts",
-    "./convex/lib/downloadAssets": "./convex/lib/downloadAssets.ts"
+    "./convex/lib/downloadAssets": "./convex/lib/downloadAssets.ts",
+    "./convex/lib/calendarKind": "./convex/lib/calendarKind.ts"
   },
   "scripts": {
     "dev": "convex dev",

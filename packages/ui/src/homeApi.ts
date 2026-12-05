@@ -254,6 +254,12 @@ export const listEventsRef = makeFunctionReference<
   unknown[]
 >("events:list");
 
+export const createEventRef = makeFunctionReference<
+  "mutation",
+  { title: string; kind: string; startsAt: number; endsAt: number },
+  unknown
+>("events:create");
+
 export const createProgressionRef = makeFunctionReference<
   "mutation",
   { title: string; target: number; unit?: string },
