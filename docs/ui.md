@@ -35,10 +35,10 @@ Choosing a destination clears the open row, the form, and any menu page.
 | Width | Navigation | Panes |
 |---|---|---|
 | Under 768px | A floating bar of the five destinations, centered above the bottom safe area. The panel is frosted glass; the strip around it lets taps through to the list. The menu button stays in the header. | One pane. The list, or the detail. The last row keeps clearance so it can scroll out from under the bar. |
-| 768px to 1099px | The destination bar is hidden and the sidebar is hidden. The header menu reaches Messages, Tasks, Achievements, and Manage. Manage → Contacts opens Groups. | List and detail side by side. An empty detail pane says "Select an item." |
-| 1100px and up | A left sidebar of the five destinations. The menu button sits at the bottom of that sidebar, and the header copy of it is hidden. | The same two panes. From 1100px the list column is the narrower of the two. |
+| 768px to 1099px | The same floating bar as the phone. The sidebar is still hidden, so the bar stays. The header menu lists all five destinations, plus Achievements and Manage. | List and detail side by side. An empty detail pane says "Select an item." The last row keeps clearance under the bar. |
+| 1100px and up | A left sidebar of the five destinations. The menu button sits at the bottom of that sidebar, and the header copy of it is hidden. The destination bar is hidden once this sidebar is on screen. | The same two panes. From 1100px the list column is the narrower of the two. |
 
-The sidebar appears at Tailwind's `lg`, which this package sets to 1100px. The destination bar is hidden from 768px up by the shell layout, so the two controls do not show together.
+The sidebar appears at Tailwind's `lg`, which this package sets to 1100px. The destination bar stays until that width, so the two controls do not show together.
 
 A menu page replaces the header, the chips, the list, the detail, and the destination bar. Back returns to the list.
 
@@ -128,9 +128,9 @@ Reset is the repeating schedule of that task. A finished repeating task stays vi
 
 ## Menu
 
-The menu is a left sheet, opened from the menu button. Its pages sit beside the five destinations, which stay on the bar and the sidebar.
+The menu is a left sheet, opened from the menu button. Its pages sit beside the five destinations. Those destinations stay on the bar until the sidebar takes over, and they are listed here as well.
 
-**Go:** Messages, Tasks, Achievements. Messages and Tasks carry the same unseen counts as the bar.
+**Go:** Messages, Tasks, Groups, Categories, Resources, Achievements. Messages and Tasks carry the same unseen counts as the bar.
 
 **Library:** Manage.
 
@@ -156,7 +156,7 @@ Invitations addressed to you, for a group you are not in yet, sit above the list
 
 ## Mobile and PWA
 
-The web app is an installable standalone app. The manifest name is Manager, display is standalone, orientation is portrait, and the icon set includes a maskable icon. The viewport uses `viewport-fit=cover`. The page background, the manifest, and the theme color are the same paper color so the browser chrome matches the canvas. Thin fixed slivers at the top and bottom edges give Safari a color to sample.
+The web app is an installable standalone app. The manifest name is Manager, display is standalone, and the icon set includes a maskable icon. The manifest does not lock orientation. Phone launch images are portrait only, so a phone home-screen app stays portrait. iPad launch images include landscape, so an installed iPad can rotate. The viewport uses `viewport-fit=cover`. The page background, the manifest, and the theme color are the same paper color so the browser chrome matches the canvas. Thin fixed slivers at the top and bottom edges give Safari a color to sample.
 
 ### Safe area and zoom
 

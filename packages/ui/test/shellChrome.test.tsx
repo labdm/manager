@@ -80,4 +80,15 @@ describe("shell chrome", () => {
     expect(shellCss).not.toContain('.shell-frame[data-offline="true"]');
     expect(shellCss).toContain(".offline-banner");
   });
+
+  it("keeps the destination bar until the sidebar is on screen", () => {
+    const midAt = shellCss.indexOf("@media (min-width: 768px)");
+    const wideAt = shellCss.indexOf("@media (min-width: 1100px)");
+    const hideAt = shellCss.indexOf(".shell-main > .destination-bar {\n    display: none;");
+    expect(midAt).toBeGreaterThan(-1);
+    expect(wideAt).toBeGreaterThan(midAt);
+    expect(hideAt).toBeGreaterThan(wideAt);
+    expect(shellCss.slice(midAt, wideAt)).not.toContain("display: none");
+    expect(shellCss).toContain("@media (max-width: 1099px)");
+  });
 });

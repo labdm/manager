@@ -277,6 +277,22 @@ describe("shell navigation", () => {
     const drawer = await screen.findByRole("dialog", { name: "Menu" });
     expect(within(drawer).getByRole("button", { name: "Messages, 1 new" })).toBeTruthy();
     expect(within(drawer).getByRole("button", { name: "Tasks, 3 new" })).toBeTruthy();
+    for (const label of ["Groups", "Categories", "Resources"] as const) {
+      expect(within(drawer).getByRole("button", { name: label })).toBeTruthy();
+    }
+  });
+
+  it("opens Groups, Categories, and Resources from the menu", async () => {
+    const user = userEvent.setup();
+    renderShell("tasks");
+    await screen.findByRole("region", { name: "Tasks" });
+
+    for (const label of ["Groups", "Categories", "Resources"] as const) {
+      await user.click(screen.getAllByRole("button", { name: "Menu" })[0]);
+      const drawer = await screen.findByRole("dialog", { name: "Menu" });
+      await user.click(within(drawer).getByRole("button", { name: label }));
+      expect(await screen.findByRole("region", { name: label })).toBeTruthy();
+    }
   });
 
   it("opens every destination from the sidebar and the phone bar", async () => {
