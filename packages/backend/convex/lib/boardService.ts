@@ -1,4 +1,4 @@
-import type { DatabaseWriter } from "../_generated/server";
+import type { DatabaseReader, DatabaseWriter } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   addPeriods,
@@ -173,12 +173,7 @@ function unseenCount(tasks: TaskView[]): number {
   return tasks.filter(isUnseen).length;
 }
 
-export async function boardSlice(
-  db: DatabaseWriter,
-  ownerId: Id<"users">,
-  input: SliceInput,
-  now = Date.now(),
-): Promise<BoardSlice> {
+function assertSliceInput(input: SliceInput): void {
   assertTimezone(input.timezone);
   if (
     input.tab !== "tasks" &&
@@ -189,26 +184,67 @@ export async function boardSlice(
   ) {
     throw new Error("Invalid tab");
   }
+}
+
+function emptySlice(tab: SliceTab, defaultGroupId: string): BoardSlice {
+  return {
+    rail: [],
+    activeViewId: "",
+    tab,
+    activeEventId: null,
+    unseen: { tasks: 0, daily: 0, weekly: 0, monthly: 0, events: 0 },
+    tasks: [],
+    resources: [],
+    progressions: [],
+    quests: [],
+    alerts: [],
+    questions: [],
+    defaultGroupId,
+  };
+}
+
+/** Mints occurrences and rhythm rows, then returns the board. Not subscribable. */
+export async function boardSlice(
+  db: DatabaseWriter,
+  ownerId: Id<"users">,
+  input: SliceInput,
+  now = Date.now(),
+): Promise<BoardSlice> {
+  assertSliceInput(input);
+  const homeGroup = await defaultGroupForUser(db, ownerId);
+  await reconcileOwner(db, ownerId, now);
+  await syncRoutineDoneFlags(db, ownerId, now);
+  await ensureHome(db, ownerId, homeGroup._id);
+  await ensureRhythmEvents(db, ownerId, input.timezone, now, homeGroup._id);
+  return readBoard(db, ownerId, input, now);
+}
+
+/** The board without writes, so a client can subscribe to it. */
+export async function readBoard(
+  db: DatabaseReader,
+  ownerId: Id<"users">,
+  input: SliceInput,
+  now = Date.now(),
+): Promise<BoardSlice> {
+  assertSliceInput(input);
 
   const selectedGroup = input.groupId
     ? await resolveGroupId(db, ownerId, input.groupId)
     : undefined;
   if (selectedGroup) await assertCanReadGroup(db, ownerId, selectedGroup);
   const homeGroup = await defaultGroupForUser(db, ownerId);
-
-  await reconcileOwner(db, ownerId, now);
-  await syncRoutineDoneFlags(db, ownerId, now);
-  const home = await ensureHome(db, ownerId, homeGroup._id);
   const allViews = await ownerViews(db, ownerId);
+  const home = allViews.find(
+    (view) => view.kind === "home" && view.groupId === homeGroup._id,
+  );
+  if (!home) return emptySlice(input.tab, String(homeGroup._id));
   const views = selectedGroup
     ? allViews.filter((view) => view.groupId === selectedGroup)
     : allViews;
-  const events = await ensureRhythmEvents(
-    db,
-    ownerId,
-    input.timezone,
-    now,
-    homeGroup._id,
+  const events = (await readableDocs(db, ownerId, "events")).filter(
+    (event) =>
+      event.deletedAt === undefined &&
+      (event.kind === "day" || event.kind === "week" || event.kind === "month"),
   );
 
   const activeView =

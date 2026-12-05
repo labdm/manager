@@ -5,26 +5,48 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   mutations: new Map<unknown, (...args: never[]) => Promise<unknown>>(),
   queries: new Map<unknown, unknown>(),
+  listeners: new Set<() => void>(),
 }));
 
-vi.mock("convex/react", () => ({
-  useConvex: () => ({
-    query: (ref: unknown) => {
-      const result = state.queries.get(ref);
-      if (result instanceof Error) return Promise.reject(result);
-      return result === undefined ? Promise.reject(new Error("function not deployed")) : Promise.resolve(result);
+vi.mock("convex/react", async () => {
+  const React = await import("react");
+  return {
+    useConvex: () => ({
+      query: (ref: unknown) => {
+        const result = state.queries.get(ref);
+        if (result instanceof Error) return Promise.reject(result);
+        return result === undefined ? Promise.reject(new Error("function not deployed")) : Promise.resolve(result);
+      },
+    }),
+    useMutation: (ref: unknown) => {
+      return async (args: unknown) => {
+        const fn = state.mutations.get(ref) ?? (async () => ({}));
+        const result = await fn(args as never);
+        for (const listener of state.listeners) listener();
+        return result;
+      };
     },
-  }),
-  useMutation: (ref: unknown) => {
-    return (args: unknown) => {
-      const fn = state.mutations.get(ref) ?? (async () => ({}));
-      return fn(args as never);
-    };
-  },
-}));
+    useQuery_experimental: ({ query, args }: { query: unknown; args: unknown }) => {
+      const [, setVersion] = React.useState(0);
+      React.useEffect(() => {
+        const listener = () => setVersion((version) => version + 1);
+        state.listeners.add(listener);
+        return () => {
+          state.listeners.delete(listener);
+        };
+      }, []);
+      if (args === "skip") return { status: "pending" };
+      const result = state.queries.get(query);
+      if (result instanceof Error) return { status: "error", error: result };
+      if (result === undefined) return { status: "error", error: new Error("function not deployed") };
+      return { status: "success", data: result };
+    },
+  };
+});
 
 import {
   acceptInviteRef,
+  boardReadRef,
   boardSliceRef,
   declineInviteRef,
   listAlertsRef,
@@ -49,6 +71,14 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/");
   state.mutations.clear();
   state.queries.clear();
+  state.listeners.clear();
+  state.queries.set(boardReadRef, {
+    tasks: [],
+    progressions: [],
+    quests: [],
+    alerts: [],
+    questions: [],
+  });
   state.mutations.set(boardSliceRef, vi.fn(async () => ({
     tasks: [],
     progressions: [],
@@ -117,7 +147,7 @@ describe("invitation delivery", () => {
   });
 
   it("navigates an invitation message to Groups and marks it read", async () => {
-    state.mutations.set(boardSliceRef, vi.fn(async () => ({
+    const invitationBoard = {
       tasks: [],
       progressions: [],
       quests: [],
@@ -130,7 +160,9 @@ describe("invitation delivery", () => {
         seenAt: null,
       }],
       questions: [],
-    })));
+    };
+    state.queries.set(boardReadRef, invitationBoard);
+    state.mutations.set(boardSliceRef, vi.fn(async () => invitationBoard));
     state.queries.set(listAlertsRef, [
       {
         id: "alert-inv",

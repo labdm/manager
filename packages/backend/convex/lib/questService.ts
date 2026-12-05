@@ -1,4 +1,4 @@
-import type { DatabaseWriter } from "../_generated/server";
+import type { DatabaseReader, DatabaseWriter } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { readableDocs } from "./groupService";
 
@@ -56,7 +56,7 @@ export type QuestView = {
 };
 
 export async function questViews(
-  db: DatabaseWriter,
+  db: DatabaseReader,
   ownerId: Id<"users">,
 ): Promise<QuestView[]> {
   const quests = await readableDocs(db, ownerId, "quests");

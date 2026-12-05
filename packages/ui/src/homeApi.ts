@@ -30,6 +30,13 @@ export const boardSliceRef = makeFunctionReference<
   BoardSlice
 >("board:slice");
 
+/** Subscribable board. `board:slice` still reconciles on an explicit refresh. */
+export const boardReadRef = makeFunctionReference<
+  "query",
+  BoardSliceArgs,
+  BoardSlice | null
+>("board:read");
+
 export const markSeenRef = makeFunctionReference<
   "mutation",
   { id: string },
@@ -215,6 +222,7 @@ export const meRef = makeFunctionReference<
     name?: string;
     email?: string;
     resetMinute?: number | null;
+    activityOnTasks?: ActivityValue | null;
   } | null
 >("users:me");
 

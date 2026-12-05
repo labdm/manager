@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Id } from "../convex/_generated/dataModel";
-import { boardSlice } from "../convex/lib/boardService";
+import { boardSlice, readBoard } from "../convex/lib/boardService";
 import { civilDayStart } from "../convex/lib/civilDates";
 import { attach, clearOverride, detach, pin, setOverride } from "../convex/lib/linkService";
 import {
@@ -36,6 +36,24 @@ function slice(db: ReturnType<typeof fakeDb>, tab: "tasks" | "daily" | "weekly" 
 }
 
 describe("Home shell", () => {
+  it("reads the board without minting home or rhythm events", async () => {
+    const db = fakeDb();
+    await seedUser(db, OWNER);
+    const result = await readBoard(
+      db.asReader(),
+      OWNER,
+      { tab: "tasks", timezone: TZ },
+      NOW,
+    );
+
+    expect(db.all("views")).toHaveLength(0);
+    expect(db.all("events")).toHaveLength(0);
+    expect(result.tasks).toEqual([]);
+    expect(result.tab).toBe("tasks");
+    const defaultGroup = db.all("spaces").find((row) => row.isDefault);
+    expect(result.defaultGroupId).toBe(String(defaultGroup?._id));
+  });
+
   it("ensures Home and previous/current/next day, week and month events", async () => {
     const db = fakeDb();
     await seedUser(db, OWNER);

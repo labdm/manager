@@ -6,25 +6,49 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   mutations: new Map<unknown, (...args: never[]) => Promise<unknown>>(),
   queries: new Map<unknown, unknown>(),
+  subscriptions: [] as Array<{ query: unknown; args: unknown }>,
+  listeners: new Set<() => void>(),
 }));
 
-vi.mock("convex/react", () => ({
-  useConvex: () => ({
-    query: (ref: unknown) => {
-      const result = state.queries.get(ref);
-      if (result instanceof Error) return Promise.reject(result);
-      return result === undefined ? Promise.reject(new Error("function not deployed")) : Promise.resolve(result);
+vi.mock("convex/react", async () => {
+  const React = await import("react");
+  return {
+    useConvex: () => ({
+      query: (ref: unknown) => {
+        const result = state.queries.get(ref);
+        if (result instanceof Error) return Promise.reject(result);
+        return result === undefined ? Promise.reject(new Error("function not deployed")) : Promise.resolve(result);
+      },
+    }),
+    useMutation: (ref: unknown) => {
+      return async (args: unknown) => {
+        const fn = state.mutations.get(ref) ?? (async () => ({}));
+        const result = await fn(args as never);
+        for (const listener of state.listeners) listener();
+        return result;
+      };
     },
-  }),
-  useMutation: (ref: unknown) => {
-    return (args: unknown) => {
-      const fn = state.mutations.get(ref) ?? (async () => ({}));
-      return fn(args as never);
-    };
-  },
-}));
+    useQuery_experimental: ({ query, args }: { query: unknown; args: unknown }) => {
+      const [, setVersion] = React.useState(0);
+      React.useEffect(() => {
+        const listener = () => setVersion((version) => version + 1);
+        state.listeners.add(listener);
+        return () => {
+          state.listeners.delete(listener);
+        };
+      }, []);
+      state.subscriptions.push({ query, args });
+      if (args === "skip") return { status: "pending" };
+      const result = state.queries.get(query);
+      if (result instanceof Error) return { status: "error", error: result };
+      if (result === undefined) return { status: "error", error: new Error("function not deployed") };
+      return { status: "success", data: result };
+    },
+  };
+});
 
 import {
+  boardReadRef,
   boardSliceRef,
   createAlertRef,
   createGroupRef,
@@ -70,7 +94,10 @@ function destinationButton(name: string) {
 beforeEach(() => {
   state.mutations.clear();
   state.queries.clear();
+  state.subscriptions.length = 0;
+  state.listeners.clear();
   state.mutations.set(boardSliceRef, vi.fn(async () => board));
+  state.queries.set(boardReadRef, board);
   state.mutations.set(createTaskRef, vi.fn(async () => ({ id: "created" })));
   state.mutations.set(createGroupRef, vi.fn(async () => ({ id: "group-2" })));
   state.mutations.set(createAlertRef, vi.fn(async () => ({ id: "alert-1" })));
@@ -118,9 +145,14 @@ describe("signed-in shell", () => {
     await user.click(screen.getByRole("tab", { name: /^Quests/ }));
     await user.click(screen.getByRole("tab", { name: "Daily" }));
     await waitFor(() => expect(screen.getByText("Select an item.")).toBeTruthy());
-    expect(mutation(boardSliceRef)).toHaveBeenCalledWith(
-      expect.objectContaining({ tab: "daily" })
-    );
+    expect(
+      state.subscriptions.some(
+        (call) =>
+          call.query === boardReadRef &&
+          call.args !== "skip" &&
+          (call.args as { tab?: string }).tab === "daily",
+      ),
+    ).toBe(true);
   });
 
   it("opens Settings from the left menu drawer and closes the drawer", async () => {
@@ -319,5 +351,22 @@ describe("signed-in shell", () => {
         expect.objectContaining({ title: "Flight is Thursday" })
       )
     );
+  });
+
+  it("shows a task that arrives from the server after the first paint", async () => {
+    window.history.replaceState({}, "", "/?view=tasks");
+    render(<Shell />);
+    expect(await screen.findByLabelText("Open Water the plants")).toBeTruthy();
+
+    state.queries.set(boardReadRef, {
+      ...board,
+      tasks: [
+        ...board.tasks,
+        { id: "task-2", title: "Feed the cat", done: false, dueAt: null, origin: "agent" },
+      ],
+    });
+    for (const listener of state.listeners) listener();
+
+    expect(await screen.findByLabelText("Open Feed the cat")).toBeTruthy();
   });
 });
