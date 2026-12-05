@@ -4,6 +4,15 @@ Manager is Dmytro Afonin's ADHD-first, gamified life manager — not just anothe
 
 This tree is the Convex backend, the shared React UI, the static web app, the Tauri desktop client, the MCP server, and the native Apple and Android clients.
 
+## Working defaults
+
+- **Web and PWA only.** Current work is `apps/web`, `packages/ui`, and `packages/backend`. Change `apps/mcp` only when a web feature needs it.
+- **Leave the other clients alone.** Do not change `apps/apple`, `apps/android`, `apps/desktop`, or `.github/workflows/release.yml` unless the user explicitly asks.
+- **Branches.** The coordinator stays on the latest `main` and never commits to `main`. Every piece of work is its own branch off fresh `main` and ends in a pull request. Dmytro merges. Agents do not merge.
+- **Secrets.** Never put secrets in code, pull requests, or logs.
+- **Tasks.** A task is a checkable action. Visits, lessons, meetings, and other calendar items stay on the calendar.
+- **Home.** The home screen is Messages.
+
 ## Product vision
 
 - **Agent-first.** The intended path is `agent → Manager → native APIs (push · calendar · reminders · alarms)`. An agent connects over MCP (native integrations later), reads your email and context, talks with you, and writes tasks into Manager. Manager is the system of record and fans changes out to native APIs. Manual entry in the UI is a fallback, not the main workflow.
@@ -136,7 +145,7 @@ Vercel serves the static SPA from `apps/web/dist` and Node functions from the re
 
 `.github/workflows/release.yml` publishes a tagged release when a `v*` tag is pushed, or when the workflow is dispatched with a version. It does not run on a merge to `main`. It builds the web app, an ad-hoc-signed macOS app, an ad-hoc-signed iOS Simulator app, Tauri Windows/macOS installers, and a Kotlin APK/AAB. Each job uploads its assets as a workflow artifact; the `publish` job downloads them and creates or updates the GitHub release once. The public config values `VITE_CONVEX_URL` and `VITE_CLERK_PUBLISHABLE_KEY` must exist as repository variables so release builds point at production. No secret key belongs in the browser or repo. The repository is public; a `GITHUB_TOKEN` with read access to releases may still be set on Convex for higher rate limits, but no secret belongs in the browser.
 
-A merge is not shipped until the next release exists. CI artifacts are not the public release. After the production deploy for that `main` commit is ready, dispatch `release.yml` on `main` with the next version (`v0.1.10` was the last release on 2026-11-28), or push a `v*` tag. Do not skip this because the merge already built Apple, Android, or desktop in CI.
+A merge is not a GitHub release. CI artifacts are not the public release. `v0.1.10` was the last release on 2026-11-28. Dispatch `release.yml` or push a `v*` tag only when the user asks.
 
 CI and Apple workflows upload per-commit artifacts for inspection. The release workflow builds web, each Apple target, each desktop target and Android as parallel jobs; a final `publish` job downloads those artifacts and creates or updates the GitHub release once, so a failed build cannot leave a partial public release. Actions are pinned to Node 24-compatible majors: `actions/checkout@v7`, `actions/setup-node@v7`, `actions/setup-java@v5`, `pnpm/action-setup@v6`, `actions/upload-artifact@v7`, `actions/download-artifact@v7`.
 
@@ -150,6 +159,4 @@ Vercel project `manager` (team labdm), domain https://manager.labdm.dev. The pro
 
 GitHub Actions do not deploy the site or Convex. A green check is not a deploy. A push to `main` starts the Vercel production deployment. GitHub's deployment list stays empty until the Vercel GitHub app can write commit statuses. Details and the settings to change by hand are in [docs/ci.md](docs/ci.md).
 
-**Ship every task to production as soon as it is ready.** This repo is in active development: after the required checks pass, merge and create or verify a Vercel production deployment for the merged SHA in the same task. Do not leave merged work waiting for a later deploy. A GitHub release is separate and still requires an explicit request.
-
-After you merge to `main`, confirm a production deployment of that SHA is `READY` and aliased to https://manager.labdm.dev. If none exists, create one from that git SHA (Vercel API or CLI, `target: production`). Then confirm the live site is serving it. Then publish the release described above if the user asked for a release. Leave LAB-145 open.
+Agents do not merge. A push to `main` starts the production deployment above; a GitHub release still requires an explicit request. See [Working defaults](#working-defaults). Leave LAB-145 open.
