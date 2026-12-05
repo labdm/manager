@@ -126,7 +126,7 @@ describe("entity forms", () => {
     expect(onSubmit).toHaveBeenCalledWith("Landlord wrote", "", "cat-1");
   });
 
-  it("keeps delete as quiet red text on the edit screen", () => {
+  it("keeps delete as a text link above the save button", () => {
     render(
       <TaskForm
         editing
@@ -152,7 +152,13 @@ describe("entity forms", () => {
 
     const form = screen.getByLabelText("Edit task");
     const del = within(form).getByRole("button", { name: "Delete task" });
-    expect(del.className).toContain("text-destructive");
+    const save = within(form).getByRole("button", { name: "Save task" });
+    expect(del.getAttribute("type")).toBe("button");
+    expect(del.className).toContain("text-muted-foreground");
+    expect(del.className).toContain("hover:underline");
     expect(del.className).not.toContain("bg-destructive");
+    expect(del.className).not.toContain("bg-primary");
+    expect(save.getAttribute("type")).toBe("submit");
+    expect(save.compareDocumentPosition(del) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(0);
   });
 });

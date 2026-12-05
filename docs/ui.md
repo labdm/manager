@@ -108,7 +108,7 @@ Deleting a task asks first. On a phone that confirmation is a bottom sheet; from
 
 ## Create and edit
 
-Create and edit open in the detail pane, with Back on the left and the title beside it. Under 768px that pane replaces the list. From 768px up the list stays put. The primary action sits at the bottom right of the form. When a form can destroy its record, that control is text on the bottom left. Categories and Resources also put a create button at the top of their lists; it opens the same form as **+**.
+Create and edit open in the detail pane, with Back on the left and the title beside it. Under 768px that pane replaces the list. From 768px up the list stays put. The primary action sits at the bottom right of the form. When a form can destroy its record, Delete is a text link above that button, the same link on every edit screen, and it asks before anything is removed. Categories and Resources also put a create button at the top of their lists; it opens the same form as **+**.
 
 A group or category appearance uses one picker: a search field, a live preview, color swatches, and a grid of Lucide icons from the installed registry. Stored values are strings. An unknown icon draws as a circle. An unknown color draws as gray.
 

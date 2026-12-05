@@ -400,7 +400,10 @@ describe("shell item actions", () => {
     await user.click(await screen.findByLabelText("Open Water the plants"));
     await user.click(within(screen.getByLabelText("Row detail")).getByRole("button", { name: "Edit" }));
     await user.click(within(screen.getByLabelText("Edit task")).getByRole("button", { name: "Delete task" }));
-    await user.click(screen.getByRole("button", { name: "Delete" }));
+    const confirm = screen.getByRole("button", { name: "Delete" });
+    expect(confirm.className).toContain("text-muted-foreground");
+    expect(confirm.className).not.toContain("bg-destructive");
+    await user.click(confirm);
     await waitFor(() => expect(mutation(removeTaskRef)).toHaveBeenCalledWith({ id: String(taskId) }));
   });
 
