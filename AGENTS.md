@@ -147,11 +147,11 @@ Vercel serves the static SPA from `apps/web/dist` and Node functions from the re
 
 A merge is not a GitHub release. CI artifacts are not the public release. `v0.1.10` was the last release on 2026-11-28. Dispatch `release.yml` or push a `v*` tag only when the user asks.
 
-CI and Apple workflows upload per-commit artifacts for inspection. The release workflow builds web, each Apple target, each desktop target and Android as parallel jobs; a final `publish` job downloads those artifacts and creates or updates the GitHub release once, so a failed build cannot leave a partial public release. Actions are pinned to Node 24-compatible majors: `actions/checkout@v7`, `actions/setup-node@v7`, `actions/setup-java@v5`, `pnpm/action-setup@v6`, `actions/upload-artifact@v7`, `actions/download-artifact@v7`.
+The CI workflow uploads a per-commit web artifact for inspection. Apple and Desktop upload artifacts when those workflows are dispatched. The release workflow builds web, each Apple target, each desktop target and Android as parallel jobs; a final `publish` job downloads those artifacts and creates or updates the GitHub release once, so a failed build cannot leave a partial public release. Actions are pinned to Node 24-compatible majors: `actions/checkout@v7`, `actions/setup-node@v7`, `actions/setup-java@v5`, `pnpm/action-setup@v6`, `actions/upload-artifact@v7`, `actions/download-artifact@v7`.
 
 ## CI
 
-Pull requests and pushes to `main` run the workflows in [docs/ci.md](docs/ci.md). Require `lint`, `typecheck`, `test`, and `build`. The job `check` passes only when those four do, so a ruleset that still requires `check` keeps working. Do not require `version`, `version check`, or `release-version`. The Release workflow does not run on pull requests, so a required check with one of those names never appears and blocks the merge.
+Pull requests and pushes to `main` run the CI and dependency-audit workflows in [docs/ci.md](docs/ci.md). Apple and Desktop are manual dispatch only. Require `lint`, `typecheck`, `test`, and `build`. The job `check` passes only when those four do, so a ruleset that still requires `check` keeps working. Do not require `version`, `version check`, or `release-version`. The Release workflow does not run on pull requests, so a required check with one of those names never appears and blocks the merge.
 
 ## Deployment
 
