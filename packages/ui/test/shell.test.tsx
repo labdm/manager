@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Id } from "@manager/backend/convex/_generated/dataModel";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,10 +6,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   mutations: new Map<unknown, (...args: never[]) => Promise<unknown>>(),
   queries: new Map<unknown, unknown>(),
+  connection: { hasEverConnected: true, isWebSocketConnected: true },
+  listeners: new Set<(value: { hasEverConnected: boolean; isWebSocketConnected: boolean }) => void>(),
 }));
 
 vi.mock("convex/react", () => ({
   useConvex: () => ({
+    connectionState: () => state.connection,
+    subscribeToConnectionState: (listener: (value: typeof state.connection) => void) => {
+      state.listeners.add(listener);
+      return () => state.listeners.delete(listener);
+    },
     query: (ref: unknown) => {
       const result = state.queries.get(ref);
       if (result instanceof Error) return Promise.reject(result);
@@ -33,11 +40,14 @@ import {
   listAlertsRef,
   listGroupsRef,
   removeTaskRef,
+  setActivityRef,
+  toggleTaskRef,
   updateTaskRef,
 } from "../src/homeApi";
 import type { BoardSlice } from "../src/homeTypes";
 import { activityVisible } from "../src/shellFacts";
 import type { FeedRow } from "../src/shellTypes";
+import { OFFLINE_MESSAGE } from "../src/offline";
 import { Shell } from "../src/Shell";
 
 const taskId = "task-1" as Id<"tasks">;
@@ -85,7 +95,18 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   window.history.replaceState({}, "", "/");
+  state.connection = { hasEverConnected: true, isWebSocketConnected: true };
+  state.listeners.clear();
+  localStorage.removeItem("manager.theme");
+  document.documentElement.classList.remove("dark");
 });
+
+function dropSocket() {
+  state.connection = { hasEverConnected: true, isWebSocketConnected: false };
+  act(() => {
+    for (const listener of state.listeners) listener(state.connection);
+  });
+}
 
 describe("activity on Tasks", () => {
   const message = (origin: string): FeedRow => ({
@@ -365,5 +386,53 @@ describe("signed-in shell", () => {
         expect.objectContaining({ title: "Flight is Thursday" })
       )
     );
+  });
+
+  it("keeps scrolling, undo, and Settings usable when the websocket drops", async () => {
+    const user = userEvent.setup();
+    const toggle = vi.fn(async () => ({}));
+    const saveActivity = vi.fn(async () => ({}));
+    state.mutations.set(toggleTaskRef, toggle);
+    state.mutations.set(setActivityRef, saveActivity);
+    window.history.replaceState({}, "", "/?view=tasks");
+    render(<Shell />);
+
+    await user.click(await screen.findByRole("button", { name: "Done" }));
+    expect(await screen.findByText("Completed")).toBeTruthy();
+    expect(toggle).toHaveBeenCalledTimes(1);
+
+    dropSocket();
+
+    expect(screen.getByText("You are offline")).toBeTruthy();
+    const frame = document.querySelector(".shell-frame");
+    expect(frame?.getAttribute("data-offline")).toBe("true");
+    for (const child of Array.from(frame?.children ?? [])) {
+      expect((child as HTMLElement).hasAttribute("inert")).toBe(false);
+    }
+    const viewport = document.querySelector("[data-radix-scroll-area-viewport]");
+    expect(viewport).toBeTruthy();
+    expect((viewport as HTMLElement).closest("[inert]")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.queryByText("Completed")).toBeNull();
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(OFFLINE_MESSAGE);
+    expect(toggle).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getAllByRole("button", { name: "Menu" })[0]);
+    const drawer = await screen.findByRole("dialog", { name: "Menu" });
+    await user.click(within(drawer).getByRole("button", { name: "Settings" }));
+    const settings = screen.getByRole("region", { name: "Settings" });
+    expect(settings).toBeTruthy();
+
+    await user.click(within(settings).getByRole("button", { name: "All" }));
+    expect(saveActivity).not.toHaveBeenCalled();
+    expect(within(settings).getByRole("alert").textContent).toContain(OFFLINE_MESSAGE);
+
+    await user.click(within(settings).getByRole("button", { name: "Dark" }));
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 });
