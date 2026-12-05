@@ -16,7 +16,7 @@ Apple (`.github/workflows/apple.yml`) and Desktop (`.github/workflows/desktop.ym
 
 CI, Apple, Desktop, and the audit each cancel an older run of the same workflow and event on that ref. The release workflow does not cancel an in-progress publish.
 
-Jobs install with pnpm 12.21.0, Node 26, and the pnpm lockfile cache (`.github/actions/setup-pnpm`). `lint`, `typecheck`, `test`, and `build` run the whole JS workspace (`apps/*` and `packages/*`). They do not use path filters. A skipped required check blocks the pull request, which is what happened when `version` was required and the Release workflow did not run.
+CI and audit install with pnpm 12.26.0, Node 26.14.0, and the pnpm lockfile cache (`.github/actions/setup-pnpm`). Apple, Desktop, and Release pin the same versions. `lint`, `typecheck`, `test`, and `build` run the whole JS workspace (`apps/*` and `packages/*`). They do not use path filters. A skipped required check blocks the pull request, which is what happened when `version` was required and the Release workflow did not run.
 
 `build` also checks that `packages/backend/convex/pushNode.ts` bundles `web-push`, builds every JS package, verifies the `api/` bundles, and uploads `apps/web/dist`. Desktop's package `build` is the Vite bundle. The Tauri installers stay in the Desktop workflow, which runs only when dispatched.
 

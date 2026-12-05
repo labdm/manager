@@ -56,10 +56,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
-          version: 12.21.0
+          version: 12.26.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 26.14.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Check public configuration
@@ -98,10 +98,10 @@ jobs:
         run: echo "MANAGER_DERIVED_DATA=$RUNNER_TEMP/manager-derived-data" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v6
         with:
-          version: 12.21.0
+          version: 12.26.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 26.14.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Install XcodeGen
@@ -136,10 +136,10 @@ jobs:
         run: echo "MANAGER_DERIVED_DATA=$RUNNER_TEMP/manager-derived-data" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v6
         with:
-          version: 12.21.0
+          version: 12.26.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 26.14.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Install XcodeGen
@@ -175,10 +175,10 @@ jobs:
           cache-on-failure: true
       - uses: pnpm/action-setup@v6
         with:
-          version: 12.21.0
+          version: 12.26.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 26.14.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Build macOS desktop app
@@ -210,10 +210,10 @@ jobs:
           cache-on-failure: true
       - uses: pnpm/action-setup@v6
         with:
-          version: 12.21.0
+          version: 12.26.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 26.14.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Build Windows desktop app
