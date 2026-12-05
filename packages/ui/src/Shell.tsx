@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -13,7 +12,7 @@ import {
   calendarTaskRefusal,
   resolveCalendarKind,
 } from "@manager/backend/convex/lib/calendarKind";
-import { useConvex } from "convex/react";
+import { useQuery_experimental } from "convex/react";
 import {
   ArrowLeft,
   Pencil,
@@ -64,6 +63,7 @@ import {
   acceptInviteRef,
   addQuestStepRef,
   answerQuestionRef,
+  boardReadRef,
   boardSliceRef,
   createAlertRef,
   createCategoryRef,
@@ -100,7 +100,7 @@ import {
   updateAlertRef,
   updateTaskRef,
 } from "./homeApi";
-import type { BoardSlice } from "./homeTypes";
+import type { AlertItem, BoardSlice } from "./homeTypes";
 import { resolveLucideIcon } from "./iconCatalog";
 import { cn } from "./lib/utils";
 import { useThemePreference } from "./theme";
@@ -149,6 +149,20 @@ import "./styles.css";
 import "./shell.css";
 
 const TIMEZONE = resolvedTimezone();
+
+/**
+ * One failed list must not take the shell down. `useQuery` throws; this form
+ * keeps the error on the result so the other subscriptions still render.
+ */
+function useSubscribed<T>(
+  query: Parameters<typeof useQuery_experimental>[0]["query"],
+  args: Parameters<typeof useQuery_experimental>[0]["args"],
+): { data: T | undefined; error: Error | null } {
+  const state = useQuery_experimental({ query, args });
+  if (state.status === "success") return { data: state.data as T, error: null };
+  if (state.status === "error") return { data: undefined, error: state.error };
+  return { data: undefined, error: null };
+}
 
 function emptyBoard(): BoardSlice {
   return { tasks: [], progressions: [], quests: [], alerts: [], questions: [] };
@@ -519,7 +533,6 @@ export function Shell({
   const badgePolicy = useBadgePolicy();
   const swipeActions = useSwipeActions();
   const offline = useOffline();
-  const convex = useConvex();
   const ensureUser = useOnlineMutation(ensureUserRef);
   const sliceBoard = useOnlineMutation(boardSliceRef);
   const markSeen = useOnlineMutation(markSeenRef);
@@ -558,14 +571,6 @@ export function Shell({
 
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [board, setBoard] = useState<BoardSlice | null>(null);
-  const [me, setMe] = useState<{ id?: string; name?: string; email?: string } | null>(null);
-  const [alerts, setAlerts] = useState<AlertRecord[]>([]);
-  const [groups, setGroups] = useState<GroupItem[]>([]);
-  const [invites, setInvites] = useState<InviteItem[]>([]);
-  const [categories, setCategories] = useState<CategoryRecord[]>([]);
-  const [resources, setResources] = useState<ResourceRecord[]>([]);
-  const [routings, setRoutings] = useState<RoutingItem[]>([]);
   const [activity, setActivity] = useState<ActivityValue>("others");
   const [resetMinute, setResetMinute] = useState(0);
 
@@ -581,7 +586,6 @@ export function Shell({
   const [menuPage, setMenuPage] = useState<MenuPage | null>(initialLocation.menuPage ?? null);
   const [locallySeen, setLocallySeen] = useState<ReadonlySet<string>>(new Set());
   const [confirmDelete, setConfirmDelete] = useState<FeedRow | null>(null);
-  const [events, setEvents] = useState<Array<{ id: string; title: string; kind?: string }>>([]);
   const [justDone, setJustDone] = useState<ReadonlySet<string>>(new Set());
   const [burst, setBurst] = useState<{ id: string; xp: number } | null>(null);
   const [undo, setUndo] = useState<{ id: string; title: string } | null>(null);
@@ -607,99 +611,115 @@ export function Shell({
     setUndo(null);
   }, [destination, menuPage, form]);
 
-  const loadBoard = useCallback(async () => {
-    try {
-      const result = await sliceBoard({
-        tab: chipTab(chip),
-        timezone: TIMEZONE,
-        ...(groupId ? { groupId } : {}),
-      });
-      setBoard(result ?? emptyBoard());
-      setJustDone(new Set());
-    } catch (caught) {
-      // Events is a later milestone. A rejected slice is an empty list, not an error.
-      if (chip === "events") {
-        setBoard(emptyBoard());
-        return;
-      }
-      setError(friendlyError(caught, "Could not load the board"));
-    }
-  }, [chip, groupId, sliceBoard]);
+  const listArgs = ready ? ({} as const) : "skip";
+  const boardSubscription = useSubscribed<BoardSlice | null>(
+    boardReadRef,
+    ready
+      ? {
+          tab: chipTab(chip),
+          timezone: TIMEZONE,
+          ...(groupId ? { groupId } : {}),
+        }
+      : "skip",
+  );
+  const alertsSubscription = useSubscribed<AlertItem[]>(listAlertsRef, listArgs);
+  const groupsSubscription = useSubscribed<{
+    groups: GroupItem[];
+    me?: { id?: string; name?: string; email?: string } | null;
+  }>(listGroupsRef, listArgs);
+  const invitesSubscription = useSubscribed<{ invites: InviteItem[] }>(listInvitesRef, listArgs);
+  const categoriesSubscription = useSubscribed<CategoryRecord[]>(listCategoriesRef, listArgs);
+  const resourcesSubscription = useSubscribed<ResourceRecord[]>(listResourcesRef, listArgs);
+  const routingsSubscription = useSubscribed<{ routings: RoutingItem[] }>(listRoutingsRef, listArgs);
+  const meSubscription = useSubscribed<{
+    _id: string;
+    name?: string;
+    email?: string;
+    resetMinute?: number | null;
+    activityOnTasks?: ActivityValue | null;
+  } | null>(meRef, listArgs);
+  const eventsSubscription = useSubscribed<
+    Array<{ id?: string; _id?: string; title?: string; kind?: string }>
+  >(listEventsRef, listArgs);
 
-  const loadQueries = useCallback(async () => {
-    // One missing or failed query must not hide unrelated screens. In
-    // particular, messages cannot block the group list (and group creation).
-    const [alerts, groups, invites, categories, resources, routings] = await Promise.allSettled([
-      convex.query(listAlertsRef, {}),
-      convex.query(listGroupsRef, {}),
-      convex.query(listInvitesRef, {}),
-      convex.query(listCategoriesRef, {}),
-      convex.query(listResourcesRef, {}),
-      convex.query(listRoutingsRef, {}),
-    ]);
+  const board =
+    boardSubscription.error && chip === "events"
+      ? emptyBoard()
+      : (boardSubscription.data ?? null);
+  const alerts = useMemo(
+    () =>
+      (Array.isArray(alertsSubscription.data) ? alertsSubscription.data : []).map((row) => ({
+        ...row,
+        origin: row.origin ?? row.authorOrigin ?? null,
+      })),
+    [alertsSubscription.data],
+  );
+  const groups = groupsSubscription.data?.groups ?? [];
+  const invites = invitesSubscription.data?.invites ?? [];
+  const categories = Array.isArray(categoriesSubscription.data) ? categoriesSubscription.data : [];
+  const resources = Array.isArray(resourcesSubscription.data) ? resourcesSubscription.data : [];
+  const routings = routingsSubscription.data?.routings ?? [];
+  const meFromGroups = groupsSubscription.data?.me;
+  const meFromUser = meSubscription.data;
+  const me = meFromUser
+    ? {
+        id: String(meFromUser._id),
+        name: meFromUser.name,
+        email: meFromUser.email,
+      }
+    : meFromGroups
+      ? {
+          id: String(meFromGroups.id ?? ""),
+          name: meFromGroups.name,
+          email: meFromGroups.email,
+        }
+      : null;
+  const events = useMemo(
+    () =>
+      (Array.isArray(eventsSubscription.data) ? eventsSubscription.data : []).map((row) => ({
+        id: String(row.id ?? row._id ?? row.title ?? ""),
+        title: row.title ?? "Event",
+        kind: row.kind,
+      })),
+    [eventsSubscription.data],
+  );
 
-    if (alerts.status === "fulfilled") {
-      setAlerts(
-        Array.isArray(alerts.value)
-          ? alerts.value.map((row) => ({
-              ...row,
-              origin: row.origin ?? row.authorOrigin ?? null,
-            }))
-          : [],
-      );
-    } else {
-      reportError(alerts.reason, "query");
+  const reportedQueryErrors = useRef(new Set<string>());
+  useEffect(() => {
+    const failures = [
+      alertsSubscription.error,
+      groupsSubscription.error,
+      invitesSubscription.error,
+      categoriesSubscription.error,
+      resourcesSubscription.error,
+      routingsSubscription.error,
+    ];
+    for (const failure of failures) {
+      if (!failure || reportedQueryErrors.current.has(failure.message)) continue;
+      reportedQueryErrors.current.add(failure.message);
+      reportError(failure, "query");
     }
-    if (groups.status === "fulfilled") {
-      setGroups(groups.value?.groups ?? []);
-      if (groups.value?.me) {
-        setMe({
-          id: String(groups.value.me.id ?? ""),
-          name: groups.value.me.name ?? undefined,
-          email: groups.value.me.email ?? undefined,
-        });
-      }
-    } else reportError(groups.reason, "query");
-    if (invites.status === "fulfilled") setInvites(invites.value?.invites ?? []);
-    else reportError(invites.reason, "query");
-    if (categories.status === "fulfilled") setCategories(Array.isArray(categories.value) ? categories.value : []);
-    else reportError(categories.reason, "query");
-    if (resources.status === "fulfilled") setResources(Array.isArray(resources.value) ? resources.value : []);
-    else reportError(resources.reason, "query");
-    if (routings.status === "fulfilled") setRoutings(routings.value?.routings ?? []);
-    else reportError(routings.reason, "query");
+    if (boardSubscription.error && chip !== "events") {
+      setError(friendlyError(boardSubscription.error, "Could not load the board"));
+    }
+  }, [
+    alertsSubscription.error,
+    boardSubscription.error,
+    categoriesSubscription.error,
+    chip,
+    groupsSubscription.error,
+    invitesSubscription.error,
+    resourcesSubscription.error,
+    routingsSubscription.error,
+  ]);
 
-    try {
-      const meResult = await convex.query(meRef, {});
-      if (meResult) {
-        setMe({
-          id: String(meResult._id),
-          name: meResult.name ?? undefined,
-          email: meResult.email ?? undefined,
-        });
-      }
-      if (typeof meResult?.resetMinute === "number") setResetMinute(meResult.resetMinute);
-    } catch {
-      // Older deployments do not have a reset setting yet.
+  useEffect(() => {
+    const value = meSubscription.data?.activityOnTasks;
+    if (value === "others" || value === "all" || value === "none") setActivity(value);
+    if (typeof meSubscription.data?.resetMinute === "number") {
+      setResetMinute(meSubscription.data.resetMinute);
     }
-    try {
-      const eventsResult = await convex.query(listEventsRef, {});
-      if (Array.isArray(eventsResult)) {
-        setEvents(
-          eventsResult.map((row) => {
-            const event = row as { id?: string; _id?: string; title?: string; kind?: string };
-            return {
-              id: String(event.id ?? event._id ?? event.title ?? ""),
-              title: event.title ?? "Event",
-              kind: event.kind,
-            };
-          }),
-        );
-      }
-    } catch {
-      // events:list may not be deployed yet.
-    }
-  }, [convex]);
+  }, [meSubscription.data]);
 
   useEffect(() => {
     let cancelled = false;
@@ -715,15 +735,28 @@ export function Shell({
     };
   }, [ensureUser]);
 
+  // Reconcile writes. A subscription cannot do this, so it runs once when the
+  // shell is ready rather than on every chip change or remote update.
+  const refreshBoard = useRef(sliceBoard);
+  refreshBoard.current = sliceBoard;
+  const refreshArgs = useRef({ chip, groupId });
+  refreshArgs.current = { chip, groupId };
   useEffect(() => {
     if (!ready) return;
-    void loadBoard();
-  }, [ready, loadBoard]);
-
-  useEffect(() => {
-    if (!ready) return;
-    void loadQueries();
-  }, [ready, loadQueries]);
+    const { chip: currentChip, groupId: currentGroup } = refreshArgs.current;
+    let cancelled = false;
+    void refreshBoard.current({
+      tab: chipTab(currentChip),
+      timezone: TIMEZONE,
+      ...(currentGroup ? { groupId: currentGroup } : {}),
+    }).catch((caught: unknown) => {
+      if (cancelled || currentChip === "events") return;
+      setError(friendlyError(caught, "Could not refresh the board"));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [ready]);
 
   const messageAlerts = useMemo(() => {
     const byId = new Map<string, AlertRecord>();
@@ -988,7 +1021,6 @@ export function Shell({
     try {
       triggerFeedback("log-progression");
       await logProgression({ progressionId, amount });
-      await loadBoard();
     } catch (caught) {
       setError(friendlyError(caught, "Could not log progress"));
     }
@@ -1000,7 +1032,6 @@ export function Shell({
       triggerFeedback("answer-question");
       await answerQuestion({ questionId: row.questionId, optionId });
       setSelected(null);
-      await loadBoard();
     } catch (caught) {
       setError(friendlyError(caught, "Could not answer the question"));
     }
@@ -1010,7 +1041,6 @@ export function Shell({
     try {
       triggerFeedback("add-quest-step");
       await addQuestStep({ questId, taskId });
-      await loadBoard();
     } catch (caught) {
       setError(friendlyError(caught, "Could not add the quest step"));
     }
@@ -1027,7 +1057,6 @@ export function Shell({
         if (row.waiting && !shownDone) {
           triggerFeedback("unblock");
           await setWaiting({ id: String(row.taskId), waiting: false });
-          await loadBoard();
           return;
         }
         const completing = !shownDone;
@@ -1046,14 +1075,13 @@ export function Shell({
         const clears = completing && remaining.length === 0 && waitingLeft.length === 0 && tasksOnly.length > 0;
         await toggleTask({ id: String(row.taskId) });
         if (completing) {
-          setJustDone((previous) => new Set(previous).add(row.id));
           setBurst({ id: row.id, xp: clears ? 25 : 10 });
           setUndo({ id: String(row.taskId), title: row.title });
           playCompleteSound();
           triggerFeedback(clears ? "section-clear" : "complete-task");
           window.setTimeout(() => setBurst(null), 900);
         }
-        await loadBoard();
+        setJustDone(new Set());
       } else if (row.type === "invite" && row.inviteId) {
         await respondToInvite(String(row.inviteId), true);
       } else if (row.type === "progression" && row.progressionId) {
@@ -1089,7 +1117,6 @@ export function Shell({
           triggerFeedback("navigation");
           await setWaiting({ id: String(row.taskId), waiting: true, reason: "Waiting" });
         }
-        await loadBoard();
       } catch (caught) {
         setError(friendlyError(caught, "Could not update waiting"));
       }
@@ -1100,7 +1127,6 @@ export function Shell({
         triggerFeedback("navigation");
         await archiveTask({ id: String(row.taskId) });
         setSelected((current) => (current?.id === row.id ? null : current));
-        await loadBoard();
       } catch (caught) {
         setError(friendlyError(caught, "Could not archive the task"));
       }
@@ -1112,7 +1138,6 @@ export function Shell({
       if (accepted) await acceptInvite({ inviteId });
       else await declineInviteMutation({ inviteId });
       setSelected(null);
-      await loadQueries();
     } catch (caught) {
       setError(
         friendlyError(
@@ -1160,13 +1185,6 @@ export function Shell({
     setForm(null);
     setEditingRow(null);
     setSelected(null);
-    await loadQueries();
-    await loadBoard();
-    setEvents((previous) =>
-      previous.some((event) => event.title === title && event.kind === kind)
-        ? previous
-        : [...previous, { id: `local-${Date.now()}`, title, kind }],
-    );
     openMenuPage("manage");
   }
 
@@ -1179,7 +1197,6 @@ export function Shell({
       triggerFeedback("create-task");
       await createTask(taskPayloadFromForm(draft, TIMEZONE));
       setForm(null);
-      await loadBoard();
     } catch (caught) {
       setError(friendlyError(caught, "Could not create the task"));
     }
@@ -1229,7 +1246,6 @@ export function Shell({
       await updateTask(taskUpdatePayloadFromForm(String(row.taskId), draft));
       setForm(null);
       setEditingRow(null);
-      await loadBoard();
     } catch (caught) {
       setError(friendlyError(caught, "Could not update the task"));
     }
@@ -1242,20 +1258,6 @@ export function Shell({
         ...(body ? { body } : {}),
         ...(categoryId ? { categoryId } : {}),
       });
-      const category = categories.find((item) => item.id === categoryId);
-      setAlerts((previous) => [
-        {
-          id: `local-${Date.now()}`,
-          title,
-          body,
-          categoryId,
-          categoryIcon: category?.icon,
-          categoryColor: category?.color,
-          origin: "self",
-          seenAt: Date.now(),
-        },
-        ...previous,
-      ]);
       setForm(null);
     } catch (caught) {
       setError(friendlyError(caught, "Could not send the message"));
@@ -1267,24 +1269,8 @@ export function Shell({
     if (!row?.alertId) return;
     try {
       await updateAlert({ id: row.alertId, title, body, categoryId });
-      const category = categories.find((item) => item.id === categoryId);
-      setAlerts((previous) =>
-        previous.map((alert) =>
-          alert.id === row.alertId
-            ? {
-                ...alert,
-                title,
-                body,
-                categoryId,
-                categoryIcon: category?.icon,
-                categoryColor: category?.color,
-              }
-            : alert,
-        ),
-      );
       setForm(null);
       setEditingRow(null);
-      await loadBoard();
     } catch (caught) {
       setError(friendlyError(caught, "Could not update the message"));
     }
@@ -1298,7 +1284,6 @@ export function Shell({
         ...(appearance.color ? { color: appearance.color } : {}),
       });
       setForm(null);
-      await loadQueries();
     } catch (caught) {
       setError(friendlyError(caught, "Could not create the group"));
     }
@@ -1323,7 +1308,6 @@ export function Shell({
         ...(appearance.color ? { color: appearance.color } : {}),
       });
       closeFormToGroup();
-      await loadQueries();
     } catch (caught) {
       setError(friendlyError(caught, "Could not update the group"));
     }
@@ -1352,7 +1336,6 @@ export function Shell({
       await removeGroup({ id: group.id, confirmation });
       setSelectedGroupId(undefined);
       closeFormToGroup();
-      await loadQueries();
     } catch (caught) {
       setError(friendlyError(caught, "Could not delete the group"));
     }
@@ -1375,7 +1358,6 @@ export function Shell({
     try {
       await createInvite({ groupId: group.id, email });
       setForm(null);
-      await loadQueries();
     } catch (caught) {
       setError(friendlyError(caught, "Could not send the invite"));
     }
@@ -1389,7 +1371,6 @@ export function Shell({
         ...(appearance.color ? { color: appearance.color } : {}),
       });
       setForm(null);
-      await loadQueries();
     } catch (caught) {
       setError(friendlyError(caught, "Could not create the category"));
     }
@@ -1399,7 +1380,6 @@ export function Shell({
     try {
       await createResource({ title, quantity });
       setForm(null);
-      await loadQueries();
     } catch (caught) {
       setError(friendlyError(caught, "Could not create the resource"));
     }
@@ -1409,7 +1389,6 @@ export function Shell({
     try {
       await createQuest({ title });
       setForm(null);
-      await loadBoard();
     } catch (caught) {
       setError(friendlyError(caught, "Could not create the quest"));
     }
@@ -1419,7 +1398,6 @@ export function Shell({
     try {
       await createProgression(unit ? { title, target, unit } : { title, target });
       setForm(null);
-      await loadBoard();
     } catch (caught) {
       setError(friendlyError(caught, "Could not create the progression"));
     }
@@ -1439,7 +1417,6 @@ export function Shell({
         executionKind: "createTask",
         title,
       });
-      await loadQueries();
     } catch (caught) {
       setError(friendlyError(caught, "Could not create the routing"));
     }
@@ -1458,7 +1435,6 @@ export function Shell({
     try {
       await saveResetMinute({ value });
       setResetMinute(value);
-      await loadBoard();
     } catch (caught) {
       setError(friendlyError(caught, "Could not save the reset time"));
     }
@@ -1471,7 +1447,6 @@ export function Shell({
     try {
       await removeTask({ id: String(row.taskId) });
       setSelected(null);
-      await loadBoard();
     } catch (caught) {
       setError(friendlyError(caught, "Could not delete the task"));
     }
@@ -1984,7 +1959,7 @@ export function Shell({
                 return next;
               });
               if (offline) return;
-              void toggleTask({ id: pending.id }).then(() => loadBoard());
+              void toggleTask({ id: pending.id });
             }}
           >
             Undo

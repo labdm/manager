@@ -6,27 +6,51 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   mutations: new Map<unknown, (...args: never[]) => Promise<unknown>>(),
   queries: new Map<unknown, unknown>(),
+  subscriptions: [] as Array<{ query: unknown; args: unknown }>,
+  listeners: new Set<() => void>(),
 }));
 
-vi.mock("convex/react", () => ({
-  useConvex: () => ({
-    query: (ref: unknown) => {
-      const result = state.queries.get(ref);
-      return result === undefined ? Promise.reject(new Error("function not deployed")) : Promise.resolve(result);
+vi.mock("convex/react", async () => {
+  const React = await import("react");
+  return {
+    useConvex: () => ({
+      query: (ref: unknown) => {
+        const result = state.queries.get(ref);
+        return result === undefined ? Promise.reject(new Error("function not deployed")) : Promise.resolve(result);
+      },
+    }),
+    useMutation: (ref: unknown) => {
+      return async (args: unknown) => {
+        const fn = state.mutations.get(ref) ?? (async () => ({}));
+        const result = await fn(args as never);
+        for (const listener of state.listeners) listener();
+        return result;
+      };
     },
-  }),
-  useMutation: (ref: unknown) => {
-    return (args: unknown) => {
-      const fn = state.mutations.get(ref) ?? (async () => ({}));
-      return fn(args as never);
-    };
-  },
-}));
+    useQuery_experimental: ({ query, args }: { query: unknown; args: unknown }) => {
+      const [, setVersion] = React.useState(0);
+      React.useEffect(() => {
+        const listener = () => setVersion((version) => version + 1);
+        state.listeners.add(listener);
+        return () => {
+          state.listeners.delete(listener);
+        };
+      }, []);
+      state.subscriptions.push({ query, args });
+      if (args === "skip") return { status: "pending" };
+      const result = state.queries.get(query);
+      if (result instanceof Error) return { status: "error", error: result };
+      if (result === undefined) return { status: "error", error: new Error("function not deployed") };
+      return { status: "success", data: result };
+    },
+  };
+});
 
 import {
   acceptInviteRef,
   addQuestStepRef,
   answerQuestionRef,
+  boardReadRef,
   boardSliceRef,
   createCategoryRef,
   createInviteRef,
@@ -171,7 +195,10 @@ function renderShell(view?: string) {
 beforeEach(() => {
   state.mutations.clear();
   state.queries.clear();
+  state.subscriptions.length = 0;
+  state.listeners.clear();
   state.mutations.set(boardSliceRef, vi.fn(async () => board));
+  state.queries.set(boardReadRef, board);
   state.mutations.set(createTaskRef, vi.fn(async () => ({ id: "created-task" })));
   state.mutations.set(updateTaskRef, vi.fn(async () => ({})));
   state.mutations.set(toggleTaskRef, vi.fn(async () => ({})));
@@ -333,7 +360,14 @@ describe("shell navigation", () => {
     for (const [label, tab] of chips) {
       await user.click(screen.getByRole("tab", { name: new RegExp(`^${label}`) }));
       expect(screen.getByText("Select an item.")).toBeTruthy();
-      expect(mutation(boardSliceRef)).toHaveBeenCalledWith(expect.objectContaining({ tab }));
+      expect(
+        state.subscriptions.some(
+          (call) =>
+            call.query === boardReadRef &&
+            call.args !== "skip" &&
+            (call.args as { tab?: string }).tab === tab,
+        ),
+      ).toBe(true);
     }
   });
 
@@ -346,14 +380,24 @@ describe("shell navigation", () => {
     await user.click(screen.getByRole("button", { name: "Group switcher" }));
     await user.click(await screen.findByRole("menuitem", { name: /Personal/ }));
     await waitFor(() =>
-      expect(mutation(boardSliceRef)).toHaveBeenCalledWith(expect.objectContaining({ groupId: "g1" }))
+      expect(
+        state.subscriptions.some(
+          (call) =>
+            call.query === boardReadRef &&
+            call.args !== "skip" &&
+            (call.args as { groupId?: string }).groupId === "g1",
+        ),
+      ).toBe(true),
     );
     expect(screen.getByRole("button", { name: "Group switcher" }).textContent).toContain("Personal");
 
     await user.click(screen.getByRole("button", { name: "Group switcher" }));
     await user.click(await screen.findByRole("menuitem", { name: "All" }));
     await waitFor(() => {
-      const last = mutation(boardSliceRef).mock.calls.at(-1)?.[0] as { groupId?: string; tab: string };
+      const reads = state.subscriptions.filter(
+        (call) => call.query === boardReadRef && call.args !== "skip",
+      );
+      const last = reads.at(-1)?.args as { groupId?: string; tab: string };
       expect(last.groupId).toBeUndefined();
       expect(last.tab).toBe("tasks");
     });
