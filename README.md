@@ -6,6 +6,8 @@ Manager is Dmytro Afonin's personal system for getting life under control, built
 
 Architecture: [docs/architecture.md](docs/architecture.md). Layout, commands and agent rules: [AGENTS.md](./AGENTS.md).
 
+Current work is the web client and PWA: `apps/web`, `packages/ui`, and `packages/backend`, plus `apps/mcp` only when a web feature needs it. Desktop, Apple, and Android stay unless a change there is requested.
+
 ## Why another task app?
 
 - Every serious task app has a paywall, and most have no useful free tier.
@@ -20,7 +22,7 @@ agent → Manager → native APIs (push · calendar · reminders · alarms)
 
 An agent reads your email and context, talks with you, and writes tasks into Manager. Manager is the system of record: anything created or completed there shows up everywhere, and can fan out to native notifications, calendars, reminders and alarms. Manual entry in the UI stays available as a fallback.
 
-What makes it different is gamification, borrowed from gacha games. A repeating series chooses its behavior: dishes replace themselves so a missed day does not pile up, and a journal stacks so each missed day can still be written. Deadlines are separate from the day you plan to act. Events, seasons, progressions, quests, and shared spaces are the rest of the design, written up in [docs/introduction.md](docs/introduction.md) and [docs/plan.md](docs/plan.md). Today's build is the foundation (tasks, auth, web/desktop/mobile clients, MCP, email reminders). The game layer is not shipped yet.
+What makes it different is gamification, borrowed from gacha games. A repeating series chooses its behavior: dishes replace themselves so a missed day does not pile up, and a journal stacks so each missed day can still be written. Deadlines are separate from the day you plan to act. Events, seasons, progressions, quests, and shared spaces are the rest of the design, written up in [docs/introduction.md](docs/introduction.md) and [docs/plan.md](docs/plan.md). Today's foundation includes tasks, auth, clients, MCP, and email reminders. The game layer is not shipped yet.
 
 ## Use it with an agent (MCP)
 
@@ -50,6 +52,8 @@ The first connection opens Clerk OAuth in your browser. Sign in, then ask your a
 OAuth metadata is published at `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource/mcp`. Sign in on the web app at [manager.labdm.dev](https://manager.labdm.dev); native clients and download links are listed on the [download page](https://manager.labdm.dev/download).
 
 ## Repository layout
+
+Current focus: `apps/web`, `packages/ui`, and `packages/backend` (`apps/mcp` only when a web feature needs it).
 
 - `packages/backend` — Convex schema and functions; domain logic lives here
 - `packages/ui` — shared React task UI
