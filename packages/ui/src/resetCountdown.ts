@@ -46,6 +46,25 @@ function nextResetAt(chip: CountdownChip, now: number, resetMinute: number): num
   );
 }
 
+/** Next local instant when daily, weekly, monthly, and interval routines roll. */
+export function nextDailyResetAt(now: number, resetMinute: number): number {
+  return nextResetAt("daily", now, resetMinute);
+}
+
+/**
+ * Identity of the reset period that contains `now`. It changes when the
+ * configured reset time passes, including a reset that is not midnight.
+ */
+export function resetPeriodKey(now: number, resetMinute: number): string {
+  const current = new Date(now);
+  const todayAtReset = atResetMinute(current, resetMinute);
+  const day =
+    todayAtReset > now
+      ? new Date(current.getFullYear(), current.getMonth(), current.getDate() - 1)
+      : new Date(current.getFullYear(), current.getMonth(), current.getDate());
+  return `${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`;
+}
+
 /** Compact reset countdown for the selected date chip, e.g. `reset in 4d`. */
 export function resetCountdown(chip: string, now: number, resetMinute: number): string | null {
   if (chip !== "daily" && chip !== "weekly" && chip !== "monthly") return null;

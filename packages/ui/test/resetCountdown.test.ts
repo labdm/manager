@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resetCountdown } from "../src/resetCountdown";
+import { nextDailyResetAt, resetCountdown, resetPeriodKey } from "../src/resetCountdown";
 
 const at = (year: number, month: number, day: number, hour: number, minute = 0): number =>
   new Date(year, month - 1, day, hour, minute, 0).getTime();
@@ -23,6 +23,15 @@ describe("reset countdown", () => {
   it("respects the configured reset minute", () => {
     expect(resetCountdown("daily", at(2026, 11, 28, 2), 240)).toBe("reset in 2h");
     expect(resetCountdown("daily", at(2026, 11, 28, 5), 240)).toBe("reset in 23h");
+  });
+
+  it("changes period when the reset time passes", () => {
+    const before = at(2026, 11, 28, 1, 30);
+    const after = at(2026, 11, 28, 2, 30);
+    expect(resetPeriodKey(before, 120)).toBe(resetPeriodKey(at(2026, 11, 27, 12), 120));
+    expect(resetPeriodKey(after, 120)).not.toBe(resetPeriodKey(before, 120));
+    expect(nextDailyResetAt(before, 120)).toBe(at(2026, 11, 28, 2));
+    expect(nextDailyResetAt(after, 120)).toBe(at(2026, 11, 29, 2));
   });
 
   it("has no countdown for slices that do not reset", () => {

@@ -13,12 +13,12 @@ import {
   readableGroupIds,
   resolveGroupId,
 } from "./groupService";
-import { listTasks, syncRoutineDoneFlags, taskView, type TaskView } from "./taskService";
+import { listTasks, taskView, type TaskView } from "./taskService";
 import { listResources, type ResourceView } from "./resourceService";
 import { questViews, type QuestView } from "./questService";
 import { ensureHome, ownerViews, viewSummary } from "./viewService";
 import { listAlertHistory } from "./phase2Service";
-import { reconcileOwner } from "./recurrenceService";
+import { rollOwner } from "./rollService";
 import { taskSection } from "./routinePeriod";
 import { resetMinuteFor } from "./userSettings";
 
@@ -212,8 +212,7 @@ export async function boardSlice(
 ): Promise<BoardSlice> {
   assertSliceInput(input);
   const homeGroup = await defaultGroupForUser(db, ownerId);
-  await reconcileOwner(db, ownerId, now);
-  await syncRoutineDoneFlags(db, ownerId, now);
+  await rollOwner(db, ownerId, now);
   await ensureHome(db, ownerId, homeGroup._id);
   await ensureRhythmEvents(db, ownerId, input.timezone, now, homeGroup._id);
   return readBoard(db, ownerId, input, now);

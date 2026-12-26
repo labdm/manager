@@ -143,7 +143,7 @@ import {
   type UpdateControl,
 } from "./shellTypes";
 import { swipeOffer, useSwipeActions, type SwipeAction } from "./rowSwipe";
-import { resetCountdown } from "./resetCountdown";
+import { nextDailyResetAt, resetCountdown, resetPeriodKey } from "./resetCountdown";
 import { minutesToTimeStr, timestampToCivilDay, timestampToDateTimeLocal } from "./taskFacts";
 import "./styles.css";
 import "./shell.css";
@@ -757,6 +757,38 @@ export function Shell({
       cancelled = true;
     };
   }, [ready]);
+
+  // A subscribed query does not re-run because the clock moved. When the reset
+  // time passes, reconcile again so done flags and overdue policies catch up.
+  const resetPeriod = resetPeriodKey(clock, resetMinute);
+  const seenResetPeriod = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    if (seenResetPeriod.current === null) {
+      seenResetPeriod.current = resetPeriod;
+      return;
+    }
+    if (seenResetPeriod.current === resetPeriod) return;
+    seenResetPeriod.current = resetPeriod;
+    setJustDone(new Set());
+    setUndo(null);
+    const { chip: currentChip, groupId: currentGroup } = refreshArgs.current;
+    void refreshBoard.current({
+      tab: chipTab(currentChip),
+      timezone: TIMEZONE,
+      ...(currentGroup ? { groupId: currentGroup } : {}),
+    }).catch((caught: unknown) => {
+      if (currentChip === "events") return;
+      setError(friendlyError(caught, "Could not refresh the board"));
+    });
+  }, [ready, resetPeriod]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const delay = Math.max(500, nextDailyResetAt(Date.now(), resetMinute) - Date.now() + 250);
+    const timer = window.setTimeout(() => setClock(Date.now()), delay);
+    return () => window.clearTimeout(timer);
+  }, [ready, resetMinute, clock]);
 
   const messageAlerts = useMemo(() => {
     const byId = new Map<string, AlertRecord>();
