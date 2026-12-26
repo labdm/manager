@@ -232,13 +232,18 @@ function categoriesInGroup(
   return categories.filter((category) => !category.groupId || category.groupId === groupId);
 }
 
-/** A category stays only when the loaded list shows it belongs to this group. */
+/**
+ * Keep a saved category until the list has loaded. Once it has, the category
+ * stays only when that list shows it belongs to the chosen group.
+ */
 function categoryFitsGroup(
   categories: ReadonlyArray<CategoryRecord>,
   categoryId: string | undefined,
   groupId: string | undefined,
+  categoriesReady: boolean,
 ): boolean {
   if (!categoryId) return true;
+  if (!categoriesReady) return true;
   if (!groupId) return false;
   const category = categories.find((item) => item.id === categoryId);
   if (!category) return false;
@@ -253,6 +258,7 @@ export function TaskForm({
   editing = false,
   onDelete,
   categories = [],
+  categoriesReady = true,
   groups = [],
   defaultGroupId,
 }: {
@@ -263,6 +269,8 @@ export function TaskForm({
   editing?: boolean;
   onDelete?: () => void;
   categories?: ReadonlyArray<CategoryRecord>;
+  /** False while the category list is still loading. A saved category is kept until then. */
+  categoriesReady?: boolean;
   groups?: ReadonlyArray<Pick<GroupItem, "id" | "name" | "isDefault">>;
   /** Used when the draft has no group yet, including a new task. */
   defaultGroupId?: string;
@@ -270,7 +278,9 @@ export function TaskForm({
   const [draft, setDraft] = useState<TaskFormDraft>(() => {
     const next = { ...emptyTaskDraft(), ...initialDraft };
     if (!next.groupId && defaultGroupId) next.groupId = defaultGroupId;
-    if (!categoryFitsGroup(categories, next.categoryId, next.groupId)) next.categoryId = undefined;
+    if (!categoryFitsGroup(categories, next.categoryId, next.groupId, categoriesReady)) {
+      next.categoryId = undefined;
+    }
     return next;
   });
   const [pending, setPending] = useState(false);
@@ -284,20 +294,22 @@ export function TaskForm({
       return {
         ...current,
         groupId: next,
-        categoryId: categoryFitsGroup(categories, current.categoryId, next) ? current.categoryId : undefined,
+        categoryId: categoryFitsGroup(categories, current.categoryId, next, categoriesReady)
+          ? current.categoryId
+          : undefined,
       };
     });
-  }, [categories, draft.groupId, groups]);
+  }, [categories, categoriesReady, draft.groupId, groups]);
 
   useEffect(() => {
-    if (!draft.categoryId || !draft.groupId || categories.length === 0) return;
-    if (categoryFitsGroup(categories, draft.categoryId, draft.groupId)) return;
+    if (!categoriesReady || !draft.categoryId || !draft.groupId) return;
+    if (categoryFitsGroup(categories, draft.categoryId, draft.groupId, true)) return;
     setDraft((current) =>
-      categoryFitsGroup(categories, current.categoryId, current.groupId)
+      categoryFitsGroup(categories, current.categoryId, current.groupId, true)
         ? current
         : { ...current, categoryId: undefined },
     );
-  }, [categories, draft.categoryId, draft.groupId]);
+  }, [categories, categoriesReady, draft.categoryId, draft.groupId]);
   const detected = calendarKindFromTitle(draft.title);
   const selectedKind = resolveCalendarKind(draft) ?? "task";
   const calendar = selectedKind !== "task";
@@ -377,7 +389,7 @@ export function TaskForm({
                   setDraft({
                     ...draft,
                     groupId,
-                    categoryId: categoryFitsGroup(categories, draft.categoryId, groupId)
+                    categoryId: categoryFitsGroup(categories, draft.categoryId, groupId, categoriesReady)
                       ? draft.categoryId
                       : undefined,
                   });

@@ -1492,6 +1492,7 @@ export function Shell({
         return (
           <TaskForm
             categories={categories}
+            categoriesReady={categoriesSubscription.data !== undefined}
             groups={writableGroups}
             defaultGroupId={writableDefaultGroupId}
             onSubmit={(draft) => void submitTask(draft)}
@@ -1504,6 +1505,7 @@ export function Shell({
           <TaskForm
             editing
             categories={categories}
+            categoriesReady={categoriesSubscription.data !== undefined}
             groups={
               editingRow?.groupId && !writableGroups.some((group) => group.id === editingRow.groupId)
                 ? [
