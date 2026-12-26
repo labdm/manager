@@ -572,6 +572,7 @@ export function Shell({
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activity, setActivity] = useState<ActivityValue>("others");
+  const [activityKnown, setActivityKnown] = useState(false);
   const [resetMinute, setResetMinute] = useState(0);
 
   const [destination, setDestination] = useState<Destination>(initialLocation.destination);
@@ -715,7 +716,10 @@ export function Shell({
 
   useEffect(() => {
     const value = meSubscription.data?.activityOnTasks;
-    if (value === "others" || value === "all" || value === "none") setActivity(value);
+    if (value === "others" || value === "all" || value === "none") {
+      setActivity(value);
+      setActivityKnown(true);
+    }
     if (typeof meSubscription.data?.resetMinute === "number") {
       setResetMinute(meSubscription.data.resetMinute);
     }
@@ -813,9 +817,23 @@ export function Shell({
       ...incomingInvites.map((invite) => inviteToRow(invite, groups)),
       ...(board?.progressions ?? []).map(progressionToRow),
       ...(board?.quests ?? []).map(questToRow),
-      ...messageAlerts
-        .filter((alert) => alert.kind === "activity")
-        .map((alert) => alertToRow(alert, board?.defaultGroupId)),
+      ...(activityKnown && !(boardSubscription.error && chip === "events")
+        ? alerts
+            .filter((alert) => alert.kind === "activity")
+            .filter((alert) => !groupId || String(alert.groupId ?? "") === String(groupId))
+            .map((alert) => {
+              const fromBoard = (board?.alerts ?? []).find((row) => row.id === alert.id);
+              return alertToRow(
+                {
+                  ...alert,
+                  categoryId: alert.categoryId ?? fromBoard?.categoryId,
+                  categoryIcon: alert.categoryIcon ?? fromBoard?.categoryIcon,
+                  categoryColor: alert.categoryColor ?? fromBoard?.categoryColor,
+                },
+                board?.defaultGroupId,
+              );
+            })
+        : []),
     ];
     return mixed.filter((row) => {
       if (!activityVisible(row, activity)) return false;
@@ -825,7 +843,20 @@ export function Shell({
       }
       return true;
     });
-  }, [activity, board, chip, destination, groups, incomingInvites, locallySeen, messageAlerts]);
+  }, [
+    activity,
+    activityKnown,
+    alerts,
+    board,
+    boardSubscription.error,
+    chip,
+    destination,
+    groupId,
+    groups,
+    incomingInvites,
+    locallySeen,
+    messageAlerts,
+  ]);
 
   useEffect(() => {
     writeShellLocation({
@@ -1429,6 +1460,7 @@ export function Shell({
     try {
       await saveActivity({ value });
       setActivity(value);
+      setActivityKnown(true);
     } catch (caught) {
       setError(friendlyError(caught, "Could not save the activity setting"));
     }
