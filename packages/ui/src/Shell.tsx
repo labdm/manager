@@ -818,21 +818,23 @@ export function Shell({
       ...(board?.progressions ?? []).map(progressionToRow),
       ...(board?.quests ?? []).map(questToRow),
       ...(activityKnown && !(boardSubscription.error && chip === "events")
-        ? alerts
-            .filter((alert) => alert.kind === "activity")
-            .filter((alert) => !groupId || String(alert.groupId ?? "") === String(groupId))
-            .map((alert) => {
-              const fromBoard = (board?.alerts ?? []).find((row) => row.id === alert.id);
-              return alertToRow(
-                {
-                  ...alert,
-                  categoryId: alert.categoryId ?? fromBoard?.categoryId,
-                  categoryIcon: alert.categoryIcon ?? fromBoard?.categoryIcon,
-                  categoryColor: alert.categoryColor ?? fromBoard?.categoryColor,
-                },
-                board?.defaultGroupId,
-              );
-            })
+        ? (() => {
+            const byId = new Map<string, AlertRecord>();
+            for (const alert of board?.alerts ?? []) byId.set(alert.id, alert);
+            for (const alert of alerts) {
+              const fromBoard = byId.get(alert.id);
+              byId.set(alert.id, {
+                ...alert,
+                categoryId: alert.categoryId ?? fromBoard?.categoryId,
+                categoryIcon: alert.categoryIcon ?? fromBoard?.categoryIcon,
+                categoryColor: alert.categoryColor ?? fromBoard?.categoryColor,
+              });
+            }
+            return [...byId.values()]
+              .filter((alert) => alert.kind === "activity")
+              .filter((alert) => !groupId || String(alert.groupId ?? "") === String(groupId))
+              .map((alert) => alertToRow(alert, board?.defaultGroupId));
+          })()
         : []),
     ];
     return mixed.filter((row) => {

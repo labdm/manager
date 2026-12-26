@@ -254,6 +254,36 @@ describe("activity on Tasks", () => {
     expect(screen.queryByLabelText("Open Other group activity")).toBeNull();
   });
 
+  it("keeps board activity on Tasks when history is unavailable", async () => {
+    window.history.replaceState({}, "", "/?view=tasks");
+    state.queries.set(meRef, { _id: "user-1", name: "Ada", activityOnTasks: "others" });
+    state.queries.set(boardReadRef, {
+      ...board,
+      alerts: [
+        {
+          id: "act-board",
+          title: "Board activity",
+          kind: "activity",
+          authorOrigin: "member",
+          groupId: "g1",
+        },
+        {
+          id: "note-board",
+          title: "Board note",
+          kind: "note",
+          authorOrigin: "member",
+          groupId: "g1",
+        },
+      ],
+    });
+    state.queries.set(listAlertsRef, new Error("history unavailable"));
+    render(<Shell />);
+
+    expect(await screen.findByLabelText("Open Board activity")).toBeTruthy();
+    expect(screen.queryByLabelText("Open Board note")).toBeNull();
+    expect(screen.getByLabelText("Open Water the plants")).toBeTruthy();
+  });
+
   it("does not show activity when the events board fails", async () => {
     window.history.replaceState({}, "", "/?view=tasks&tab=events");
     state.queries.set(meRef, { _id: "user-1", name: "Ada", activityOnTasks: "all" });
