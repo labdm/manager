@@ -745,10 +745,12 @@ export function Shell({
   refreshBoard.current = sliceBoard;
   const refreshArgs = useRef({ chip, groupId });
   refreshArgs.current = { chip, groupId };
+  const slicedAt = useRef<number | null>(null);
   useEffect(() => {
     if (!ready) return;
     const { chip: currentChip, groupId: currentGroup } = refreshArgs.current;
     let cancelled = false;
+    slicedAt.current = Date.now();
     void refreshBoard.current({
       tab: chipTab(currentChip),
       timezone: TIMEZONE,
@@ -769,7 +771,13 @@ export function Shell({
   const resetWatch = useRef<ResetWatch>({ period: null, resetMinute: null });
   useEffect(() => {
     if (!ready) return;
-    const next = observeReset(resetWatch.current, Date.now(), resetMinute, resetMinuteKnown);
+    const next = observeReset(
+      resetWatch.current,
+      Date.now(),
+      resetMinute,
+      resetMinuteKnown,
+      slicedAt.current,
+    );
     resetWatch.current = next.watch;
     if (!next.rolled) return;
     setJustDone(new Set());

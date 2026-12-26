@@ -80,10 +80,17 @@ export function observeReset(
   now: number,
   resetMinute: number,
   resetMinuteKnown: boolean,
+  slicedAt: number | null = null,
 ): { watch: ResetWatch; rolled: boolean } {
   if (!resetMinuteKnown) return { watch, rolled: false };
   const period = resetPeriodKey(now, resetMinute);
-  if (watch.period === null || watch.resetMinute !== resetMinute) {
+  if (watch.period === null) {
+    // The opening slice can finish before the profile arrives. If that slice
+    // was in the previous period, the board still needs another roll.
+    const slicedPeriod = slicedAt == null ? period : resetPeriodKey(slicedAt, resetMinute);
+    return { watch: { period, resetMinute }, rolled: slicedPeriod !== period };
+  }
+  if (watch.resetMinute !== resetMinute) {
     return { watch: { period, resetMinute }, rolled: false };
   }
   if (watch.period === period) return { watch, rolled: false };

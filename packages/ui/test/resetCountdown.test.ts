@@ -55,6 +55,28 @@ describe("reset countdown", () => {
     expect(crossed.rolled).toBe(true);
   });
 
+  it("rolls when the profile arrives after a reset the opening slice missed", () => {
+    const slicedAt = at(2026, 11, 28, 1, 50);
+    const profileAt = at(2026, 11, 28, 2, 10);
+    const missed = observeReset(
+      { period: null, resetMinute: null },
+      profileAt,
+      120,
+      true,
+      slicedAt,
+    );
+    expect(missed.rolled).toBe(true);
+
+    const samePeriod = observeReset(
+      { period: null, resetMinute: null },
+      at(2026, 11, 28, 1, 55),
+      120,
+      true,
+      slicedAt,
+    );
+    expect(samePeriod.rolled).toBe(false);
+  });
+
   it("has no countdown for slices that do not reset", () => {
     expect(resetCountdown("all", at(2026, 11, 28, 10), 0)).toBeNull();
     expect(resetCountdown("events", at(2026, 11, 28, 10), 0)).toBeNull();
