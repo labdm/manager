@@ -813,6 +813,9 @@ export function Shell({
       ...incomingInvites.map((invite) => inviteToRow(invite, groups)),
       ...(board?.progressions ?? []).map(progressionToRow),
       ...(board?.quests ?? []).map(questToRow),
+      ...messageAlerts
+        .filter((alert) => alert.kind === "activity")
+        .map((alert) => alertToRow(alert, board?.defaultGroupId)),
     ];
     return mixed.filter((row) => {
       if (!activityVisible(row, activity)) return false;

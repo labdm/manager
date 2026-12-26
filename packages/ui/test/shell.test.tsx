@@ -62,6 +62,7 @@ import {
   createTaskRef,
   listAlertsRef,
   listGroupsRef,
+  meRef,
   removeTaskRef,
   setActivityRef,
   toggleTaskRef,
@@ -149,6 +150,33 @@ describe("activity on Tasks", () => {
     expect(activityVisible({ id: "task", type: "task", title: "Mine", origin: "self" }, "others")).toBe(
       true
     );
+  });
+
+  it("reads the saved setting and filters activity rows on the tasks feed", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState({}, "", "/?view=tasks");
+    state.queries.set(meRef, {
+      _id: "user-1",
+      name: "Ada",
+      activityOnTasks: "others",
+    });
+    state.queries.set(listAlertsRef, [
+      { id: "act-member", title: "Sam finished the dishes", kind: "activity", authorOrigin: "member" },
+      { id: "act-self", title: "You logged a journal", kind: "activity", authorOrigin: "self" },
+      { id: "note-1", title: "A private note", kind: "note", authorOrigin: "member" },
+    ]);
+    render(<Shell />);
+
+    expect(await screen.findByLabelText("Open Water the plants")).toBeTruthy();
+    expect(await screen.findByLabelText("Open Sam finished the dishes")).toBeTruthy();
+    expect(screen.queryByLabelText("Open You logged a journal")).toBeNull();
+    expect(screen.queryByLabelText("Open A private note")).toBeNull();
+
+    await user.click(screen.getAllByRole("button", { name: "Menu" })[0]);
+    const drawer = await screen.findByRole("dialog", { name: "Menu" });
+    await user.click(within(drawer).getByRole("button", { name: "Settings" }));
+    expect(screen.getByRole("button", { name: "Others" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "None" }).getAttribute("aria-pressed")).toBe("false");
   });
 });
 
