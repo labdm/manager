@@ -12,8 +12,8 @@ import {
 
 /**
  * The shell keeps its place in the URL so a refresh returns to the same
- * screen. Query keys are short and unknown keys (such as a `task` deep link)
- * are preserved.
+ * screen. Query keys are short. Inbound aliases (`task`, `compose`, and
+ * `tab=messages`) are read once and then dropped so they do not stick.
  */
 const KEYS = {
   destination: "view",
@@ -25,6 +25,13 @@ const KEYS = {
   form: "form",
 } as const;
 
+/** Slices a `?task=` reminder may live in. Interval tasks sit on Daily or Weekly. */
+export const TASK_LINK_SLICES: readonly Chip[] = ["all", "daily", "weekly", "monthly"];
+
+export function nextTaskSlice(tried: readonly Chip[]): Chip | null {
+  return TASK_LINK_SLICES.find((chip) => !tried.includes(chip)) ?? null;
+}
+
 export interface ShellLocation {
   destination: Destination;
   chip: Chip;
@@ -33,6 +40,8 @@ export interface ShellLocation {
   menuPage?: MenuPage;
   selectedId?: string;
   form?: FormKind;
+  /** Set by `?task=<id>`. The shell opens that task on the slice that contains it. */
+  taskId?: string;
 }
 
 function value(params: URLSearchParams, key: string): string | undefined {
@@ -46,13 +55,31 @@ function oneOf<T extends string>(choices: readonly T[], raw?: string): T | undef
 
 export function readShellLocation(search: string): ShellLocation {
   const params = new URLSearchParams(search);
+  const explicitDestination = oneOf(
+    DESTINATIONS.map((item) => item.id),
+    value(params, KEYS.destination),
+  );
+  const tabRaw = value(params, KEYS.chip);
+  const compose = value(params, "compose");
+  const taskId = value(params, "task");
+  const chip = oneOf(CHIPS.map((item) => item.id), tabRaw) ?? "all";
+  let destination: Destination = explicitDestination ?? DEFAULT_DESTINATION;
+  let form = oneOf(FORM_KINDS, value(params, KEYS.form));
+
+  // A reminder names a task. Open it on Tasks; the chip is chosen after the slice search.
+  if (!explicitDestination && taskId) destination = "tasks";
+  // The install shortcut uses `tab=messages`, which is not a chip id.
+  else if (!explicitDestination && tabRaw === "messages") destination = "messages";
+
+  // `?compose=task` opens the task form. A task reminder wins when both are present.
+  if (!form && compose === "task" && !taskId) {
+    form = "task";
+    if (!explicitDestination) destination = "tasks";
+  }
+
   return {
-    destination:
-      oneOf(
-        DESTINATIONS.map((item) => item.id),
-        value(params, KEYS.destination),
-      ) ?? DEFAULT_DESTINATION,
-    chip: oneOf(CHIPS.map((item) => item.id), value(params, KEYS.chip)) ?? "all",
+    destination,
+    chip,
     groupId: value(params, KEYS.group),
     selectedGroupId: value(params, KEYS.selectedGroup),
     menuPage: oneOf(
@@ -60,7 +87,8 @@ export function readShellLocation(search: string): ShellLocation {
       value(params, KEYS.menuPage),
     ),
     selectedId: value(params, KEYS.selected),
-    form: oneOf(FORM_KINDS, value(params, KEYS.form)),
+    form,
+    taskId,
   };
 }
 
@@ -68,6 +96,10 @@ export function writeShellLocation(location: ShellLocation): void {
   if (typeof window === "undefined") return;
   const params = new URLSearchParams(window.location.search);
   for (const key of Object.values(KEYS)) params.delete(key);
+  // Aliases are applied on the way in. Leaving them in the URL would reopen
+  // the form or the reminder after the person navigates away.
+  params.delete("compose");
+  params.delete("task");
 
   if (location.destination !== DEFAULT_DESTINATION) params.set(KEYS.destination, location.destination);
   if (location.chip !== "all") params.set(KEYS.chip, location.chip);

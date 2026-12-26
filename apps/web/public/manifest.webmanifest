@@ -16,13 +16,13 @@
     {
       "name": "New task",
       "short_name": "New task",
-      "url": "/?compose=task",
+      "url": "/?view=tasks&form=task",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
       "name": "Messages",
       "short_name": "Messages",
-      "url": "/?tab=messages",
+      "url": "/?view=messages",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }
   ],

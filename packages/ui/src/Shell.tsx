@@ -55,7 +55,7 @@ import { MenuButton, type ShellProfile } from "./AppMenu";
 import { chipAfterSwipe } from "./chipSwipe";
 import { friendlyError, reportError } from "./ErrorReporting";
 import { playCompleteSound, triggerFeedback } from "./feedback";
-import { readShellLocation, writeShellLocation } from "./shellLocation";
+import { nextTaskSlice, readShellLocation, writeShellLocation } from "./shellLocation";
 import { MenuPageView, type BuildInfo } from "./MenuPages";
 import { SectionMeter } from "./SectionMeter";
 import { ProductRow } from "./Row";
@@ -592,6 +592,10 @@ export function Shell({
   const [slide, setSlide] = useState<"left" | "right" | "none">("none");
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const openedFromUrl = useRef(false);
+  const reminderTaskId = useRef(initialLocation.taskId);
+  const triedTaskSlices = useRef<Chip[]>([]);
+  const acceptedChip = useRef<Chip | null>(null);
+  const acceptedBoard = useRef<BoardSlice | null>(null);
   const visibleViewportHeight = useVisibleViewportHeight();
   const [clock, setClock] = useState(() => Date.now());
   const [revealed, setRevealed] = useState<{ id: string; side: "left" | "right" } | null>(null);
@@ -838,12 +842,30 @@ export function Shell({
 
   useEffect(() => {
     if (openedFromUrl.current || !board) return;
-    const taskId = new URLSearchParams(window.location.search).get("task");
+    const taskId = reminderTaskId.current;
     if (taskId) {
+      // A chip change can leave the previous slice on screen until the new
+      // subscription arrives. Do not treat that board as the next slice.
+      if (acceptedChip.current !== null && acceptedChip.current !== chip && board === acceptedBoard.current) {
+        return;
+      }
+      acceptedChip.current = chip;
+      acceptedBoard.current = board;
       const task = board.tasks.find((item) => String(item.id) === taskId);
-      if (!task) return;
-      openedFromUrl.current = true;
-      openRow(taskToRow(task, locallySeen, Date.now(), board.defaultGroupId));
+      if (task) {
+        openedFromUrl.current = true;
+        if (destination !== "tasks") setDestination("tasks");
+        openRow(taskToRow(task, locallySeen, Date.now(), board.defaultGroupId));
+        return;
+      }
+      if (!triedTaskSlices.current.includes(chip)) {
+        triedTaskSlices.current = [...triedTaskSlices.current, chip];
+      }
+      const next = nextTaskSlice(triedTaskSlices.current);
+      if (next) {
+        if (destination !== "tasks") setDestination("tasks");
+        setChip(next);
+      }
       return;
     }
     if (!initialLocation.selectedId || destination !== "tasks") return;
@@ -851,7 +873,7 @@ export function Shell({
     if (!row) return;
     openedFromUrl.current = true;
     openRow(row);
-  }, [board, destination, initialLocation.selectedId, locallySeen, rows]);
+  }, [board, chip, destination, initialLocation.selectedId, locallySeen, rows]);
 
   const selectedGroup = groups.find((group) => group.id === selectedGroupId);
   const filterGroup = groups.find((group) => group.id === groupId);

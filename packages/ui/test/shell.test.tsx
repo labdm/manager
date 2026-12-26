@@ -45,7 +45,8 @@ vi.mock("convex/react", async () => {
       }, []);
       state.subscriptions.push({ query, args });
       if (args === "skip") return { status: "pending" };
-      const result = state.queries.get(query);
+      const stored = state.queries.get(query);
+      const result = typeof stored === "function" ? stored(args) : stored;
       if (result instanceof Error) return { status: "error", error: result };
       if (result === undefined) return { status: "error", error: new Error("function not deployed") };
       return { status: "success", data: result };
@@ -179,6 +180,72 @@ describe("signed-in shell", () => {
           (call.args as { tab?: string }).tab === "daily",
       ),
     ).toBe(true);
+  });
+
+  it("opens a reminder on the slice that contains the task", async () => {
+    const dailyId = "daily-1" as Id<"tasks">;
+    state.queries.set(boardReadRef, (args: { tab?: string }) => {
+      if (args.tab !== "daily") {
+        return { tasks: [], progressions: [], quests: [], alerts: [], questions: [] };
+      }
+      return {
+        tasks: [
+          {
+            id: dailyId,
+            title: "Take medicine",
+            done: false,
+            dueAt: null,
+            origin: "self",
+            seenAt: 1,
+            routineKind: "daily",
+          },
+        ],
+        progressions: [],
+        quests: [],
+        alerts: [],
+        questions: [],
+      };
+    });
+    window.history.replaceState({}, "", "/?task=daily-1");
+    render(<Shell />);
+
+    expect(await screen.findByRole("heading", { name: "Take medicine" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Daily", selected: true })).toBeTruthy();
+    expect(destinationButton("Tasks").getAttribute("aria-current")).toBe("page");
+    expect(
+      state.subscriptions.some(
+        (call) =>
+          call.query === boardReadRef &&
+          call.args !== "skip" &&
+          (call.args as { tab?: string }).tab === "daily",
+      ),
+    ).toBe(true);
+  });
+
+  it("opens the task form from the compose shortcut", async () => {
+    window.history.replaceState({}, "", "/?compose=task");
+    render(<Shell />);
+
+    expect(await screen.findByRole("region", { name: "New task" })).toBeTruthy();
+    expect(destinationButton("Tasks").getAttribute("aria-current")).toBe("page");
+  });
+
+  it("opens Messages from the tab shortcut without treating it as a chip", async () => {
+    window.history.replaceState({}, "", "/?tab=messages");
+    render(<Shell />);
+
+    expect(await screen.findByRole("region", { name: "Messages" })).toBeTruthy();
+    expect(destinationButton("Messages").getAttribute("aria-current")).toBe("page");
+    await waitFor(() =>
+      expect(
+        state.subscriptions.some(
+          (call) =>
+            call.query === boardReadRef &&
+            call.args !== "skip" &&
+            (call.args as { tab?: string }).tab === "tasks",
+        ),
+      ).toBe(true),
+    );
   });
 
   it("opens Settings from the left menu drawer and closes the drawer", async () => {
