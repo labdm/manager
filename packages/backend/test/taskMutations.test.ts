@@ -439,6 +439,39 @@ describe("task group and category", () => {
     expect(kept.notes).toBe("Still the kitchen");
     expect((await listTasks(db, OWNER)).find((item) => item.id === created.id)?.groupId).toBe(shared);
   });
+
+  it("clears a category that belongs to the previous group when the group changes", async () => {
+    const { db } = fakeDb();
+    const shared = await db.insert("spaces", {
+      ownerId: OWNER,
+      name: "Household",
+      isDefault: false,
+      createdAt: 1,
+    });
+    await db.insert("spaceMembers", {
+      spaceId: shared,
+      userId: OWNER,
+      role: "owner",
+      canInvite: true,
+      createdAt: 1,
+    });
+    const kitchen = await db.insert("categories", {
+      ownerId: OWNER,
+      groupId: shared,
+      name: "Kitchen",
+      slug: "kitchen",
+    });
+    const created = await createTask(db, OWNER, {
+      title: "Wash up",
+      groupId: shared as Id<"spaces">,
+      categoryId: kitchen as Id<"categories">,
+    });
+
+    const moved = await updateTask(db, OWNER, created.id, { groupId: OWNER_GROUP });
+    expect(moved.groupId).toBe(OWNER_GROUP);
+    expect(moved.categoryId).toBeUndefined();
+    expect((await listTasks(db, OWNER)).find((item) => item.id === created.id)?.categoryId).toBeUndefined();
+  });
 });
 
 describe("public task surface", () => {

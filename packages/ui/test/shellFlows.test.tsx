@@ -474,6 +474,24 @@ describe("shell item actions", () => {
     expect((within(edit).getByLabelText("Notes") as HTMLInputElement).value).toBe("After dinner");
   });
 
+  it("does not offer a group the viewer cannot write", async () => {
+    const user = userEvent.setup();
+    state.queries.set(listGroupsRef, {
+      groups: [
+        { id: "g1", name: "Personal", isDefault: true, role: "owner", canInvite: true },
+        { id: "g3", name: "Shared view", role: "viewer", canInvite: false },
+      ],
+      me: { id: "u1", name: "Ada Lovelace", email: "ada@example.com" },
+    });
+    renderShell("tasks");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
+    const form = screen.getByLabelText("New task");
+    const group = within(form).getByLabelText("Group") as HTMLSelectElement;
+    expect(group.value).toBe("g1");
+    expect(within(form).queryByRole("option", { name: "Shared view" })).toBeNull();
+    expect(within(form).getByRole("option", { name: "Personal (default)" })).toBeTruthy();
+  });
+
   it("creates a task", async () => {
     const user = userEvent.setup();
     renderShell("tasks");

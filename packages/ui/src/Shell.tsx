@@ -666,6 +666,14 @@ export function Shell({
     [alertsSubscription.data],
   );
   const groups = groupsSubscription.data?.groups ?? [];
+  const writableGroups = groups.filter(
+    (group) =>
+      !group.role || group.role === "owner" || group.role === "admin" || group.role === "editor",
+  );
+  const writableDefaultGroupId =
+    (groupId && writableGroups.some((group) => group.id === groupId) ? groupId : undefined) ??
+    writableGroups.find((group) => group.isDefault)?.id ??
+    writableGroups[0]?.id;
   const invites = invitesSubscription.data?.invites ?? [];
   const categories = useMemo(
     () =>
@@ -1484,8 +1492,8 @@ export function Shell({
         return (
           <TaskForm
             categories={categories}
-            groups={groups}
-            defaultGroupId={groupId ?? groups.find((item) => item.isDefault)?.id ?? groups[0]?.id}
+            groups={writableGroups}
+            defaultGroupId={writableDefaultGroupId}
             onSubmit={(draft) => void submitTask(draft)}
             onCancel={resetPanes}
             error={error}
@@ -1496,8 +1504,15 @@ export function Shell({
           <TaskForm
             editing
             categories={categories}
-            groups={groups}
-            defaultGroupId={groupId ?? groups.find((item) => item.isDefault)?.id ?? groups[0]?.id}
+            groups={
+              editingRow?.groupId && !writableGroups.some((group) => group.id === editingRow.groupId)
+                ? [
+                    ...writableGroups,
+                    ...groups.filter((group) => group.id === editingRow.groupId),
+                  ]
+                : writableGroups
+            }
+            defaultGroupId={writableDefaultGroupId}
             initialDraft={editingRow ? taskDraftFromRow(editingRow) : emptyTaskDraft()}
             onSubmit={(draft) => void submitTaskEdit(draft)}
             onCancel={resetPanes}
