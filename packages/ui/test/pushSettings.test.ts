@@ -29,4 +29,11 @@ describe("notification settings", () => {
     expect(api).toContain('"push:status"');
     expect(api).toContain('"push:unsubscribe"');
   });
+
+  it("drops this device's subscription before sign-out", () => {
+    const page = read("src/TasksPage.tsx");
+    expect(page).toContain("removePushSubscriptionRef");
+    expect(page).toContain("unsubscribeFromPush");
+    expect(page.indexOf("removePush")).toBeLessThan(page.indexOf("signOut()"));
+  });
 });

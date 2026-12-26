@@ -354,9 +354,10 @@ export async function createTask(
     throw new Error("Waiting reason is required");
   }
   const zone = input.timezone?.trim() || DEFAULT_TIMEZONE;
+  const resetMinute = await resetMinuteFor(db, ownerId);
   if (routine.kind !== "none") {
     // Throws "Invalid timezone" when the stored zone cannot be resolved.
-    nextReminderAt(Date.now(), zone, routine, input.remindMinutes ?? 0);
+    nextReminderAt(Date.now(), zone, routine, input.remindMinutes ?? 0, resetMinute);
   }
 
   const { priority, priorityRank } = resolvePriorityAndRank(
@@ -382,7 +383,7 @@ export async function createTask(
   const remindAt =
     input.remindAt ??
     (input.remindMinutes !== undefined
-      ? nextReminderAt(now, zone, storedRoutine, input.remindMinutes)
+      ? nextReminderAt(now, zone, storedRoutine, input.remindMinutes, resetMinute)
       : undefined);
 
   const id = await db.insert("tasks", {
@@ -594,14 +595,22 @@ export async function updateTask(
     }
     patch.remindMinutes = input.remindMinutes;
     patch.remindedAt = undefined;
+    patch.reminderAttemptAt = undefined;
   }
   if (input.remindAt === undefined && (input.remindMinutes !== undefined || routineTouched)) {
     const minutes = input.remindMinutes ?? task.remindMinutes;
     if (minutes !== undefined) {
       const zone = (patch.routineTimezone ?? task.routineTimezone ?? DEFAULT_TIMEZONE) as string;
       const anchor = (patch.routineAnchor ?? task.routineAnchor) as number | undefined;
-      patch.remindAt = nextReminderAt(Date.now(), zone, { ...nextRoutine, anchorOn: anchor }, minutes);
+      patch.remindAt = nextReminderAt(
+        Date.now(),
+        zone,
+        { ...nextRoutine, anchorOn: anchor },
+        minutes,
+        await resetMinuteFor(db, task.ownerId),
+      );
       patch.remindedAt = undefined;
+      patch.reminderAttemptAt = undefined;
     }
   }
   if (input.waiting !== undefined) {

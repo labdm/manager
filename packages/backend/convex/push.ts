@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import {
   internalMutation,
   internalQuery,
@@ -140,6 +140,31 @@ export async function armReminder(
   });
 }
 
+/** A send that never reports back can be tried again on the next five-minute pass. */
+const REMINDER_ATTEMPT_MS = 5 * 60_000;
+
+async function scheduleNextReminder(
+  ctx: MutationCtx,
+  task: Doc<"tasks">,
+  expectedRemindAt: number,
+): Promise<void> {
+  const routine = readRoutine(task);
+  if (task.remindMinutes === undefined || routine.kind === "none") return;
+  const zone = task.routineTimezone || DEFAULT_TIMEZONE;
+  const next = nextReminderAt(
+    expectedRemindAt + 1,
+    zone,
+    { ...routine, anchorOn: task.routineAnchor },
+    task.remindMinutes,
+    await resetMinuteFor(ctx.db, task.ownerId),
+  );
+  await ctx.db.patch(task._id, { remindAt: next, reminderAttemptAt: undefined });
+  await ctx.scheduler.runAt(next, internal.push.deliverOne, {
+    taskId: task._id,
+    remindAt: next,
+  });
+}
+
 async function claimReminder(
   ctx: MutationCtx,
   taskId: Id<"tasks">,
@@ -149,12 +174,19 @@ async function claimReminder(
   if (!task || task.deletedAt !== undefined) return false;
   if (task.remindAt !== expectedRemindAt) return false;
   if (task.remindedAt === expectedRemindAt) return false;
+  if (
+    task.reminderAttemptAt !== undefined &&
+    Date.now() - task.reminderAttemptAt < REMINDER_ATTEMPT_MS
+  ) {
+    return false;
+  }
+  // Waiting blocks the checkbox. Leave the reminder due so it can send after unblock.
+  if (task.waiting) return false;
   const routine = readRoutine(task);
   const zone = task.routineTimezone || DEFAULT_TIMEZONE;
+  const resetMinute = await resetMinuteFor(ctx.db, task.ownerId);
   const current =
-    routine.kind === "none"
-      ? null
-      : periodId(routine, Date.now(), zone, await resetMinuteFor(ctx.db, task.ownerId));
+    routine.kind === "none" ? null : periodId(routine, expectedRemindAt, zone, resetMinute);
   let alreadyDone = routine.kind === "none" && task.done === true;
   if (current) {
     const rows = await ctx.db
@@ -170,21 +202,12 @@ async function claimReminder(
       });
     }
   }
-  await ctx.db.patch(task._id, { remindedAt: expectedRemindAt });
-  if (task.remindMinutes !== undefined && routine.kind !== "none") {
-    const next = nextReminderAt(
-      expectedRemindAt + 1,
-      zone,
-      { ...routine, anchorOn: task.routineAnchor },
-      task.remindMinutes,
-    );
-    await ctx.db.patch(task._id, { remindAt: next, remindedAt: expectedRemindAt });
-    await ctx.scheduler.runAt(next, internal.push.deliverOne, {
-      taskId: task._id,
-      remindAt: next,
-    });
+  if (alreadyDone) {
+    await ctx.db.patch(task._id, { remindedAt: expectedRemindAt, reminderAttemptAt: undefined });
+    await scheduleNextReminder(ctx, task, expectedRemindAt);
+    return true;
   }
-  if (alreadyDone) return true;
+  await ctx.db.patch(task._id, { reminderAttemptAt: Date.now() });
   await ctx.scheduler.runAfter(0, internal.pushNode.sendToUser, {
     userId: task.ownerId,
     title: task.title,
@@ -193,9 +216,37 @@ async function claimReminder(
     kind: "reminder",
     requestId: `reminder-${task._id}-${expectedRemindAt}`,
     requestedAt: expectedRemindAt,
+    taskId: task._id,
+    remindAt: expectedRemindAt,
   });
   return true;
 }
+
+/** Records the reminder only after the push service has accepted it. */
+export const markReminderAccepted = internalMutation({
+  args: { taskId: v.id("tasks"), remindAt: v.number() },
+  handler: async (ctx, args) => {
+    const task = await ctx.db.get(args.taskId);
+    if (!task || task.remindAt !== args.remindAt) return;
+    if (task.remindedAt === args.remindAt) return;
+    await ctx.db.patch(task._id, {
+      remindedAt: args.remindAt,
+      reminderAttemptAt: undefined,
+    });
+    await scheduleNextReminder(ctx, task, args.remindAt);
+  },
+});
+
+/** Lets the next pass retry a reminder the push service did not accept. */
+export const releaseReminderAttempt = internalMutation({
+  args: { taskId: v.id("tasks"), remindAt: v.number() },
+  handler: async (ctx, args) => {
+    const task = await ctx.db.get(args.taskId);
+    if (!task || task.remindAt !== args.remindAt) return;
+    if (task.remindedAt === args.remindAt) return;
+    await ctx.db.patch(task._id, { reminderAttemptAt: undefined });
+  },
+});
 
 export const deliverOne = internalMutation({
   args: { taskId: v.id("tasks"), remindAt: v.number() },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPushPayload } from "../convex/lib/pushPayload";
+import { buildPushPayload, pushTtlSeconds, REMINDER_TTL_SECONDS } from "../convex/lib/pushPayload";
 
 describe("buildPushPayload", () => {
   it("uses the declarative format with a legacy fallback", () => {
@@ -27,5 +27,11 @@ describe("buildPushPayload", () => {
     expect(payload.title).toBe("Manager");
     expect(payload.body).toBe("Test notification");
     expect(payload.url).toBe("/?task=123");
+  });
+
+  it("keeps an undelivered reminder for a day", () => {
+    expect(REMINDER_TTL_SECONDS).toBeGreaterThanOrEqual(24 * 60 * 60);
+    expect(pushTtlSeconds("reminder")).toBe(REMINDER_TTL_SECONDS);
+    expect(pushTtlSeconds("test")).toBe(60);
   });
 });

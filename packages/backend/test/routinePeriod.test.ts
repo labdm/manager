@@ -105,6 +105,21 @@ describe("routine periods", () => {
     const later = nextReminderAt(at + 60_000, ZONE, { kind: "daily" }, 9 * 60);
     expect(later).toBeGreaterThan(at);
   });
+
+  it("places a reminder before the reset on the morning the period ends", () => {
+    // Warsaw is UTC+1 in January. Reset at 02:00 local. Reminder at 01:00 local.
+    const resetMinute = 120;
+    const remindMinutes = 60;
+    const beforeReminder = Date.UTC(2026, 0, 14, 23, 30); // 00:30 local on the 15th, still the 14th's period
+    const at = nextReminderAt(beforeReminder, ZONE, { kind: "daily" }, remindMinutes, resetMinute);
+    // The 14th's period ends at 02:00 on the 15th, so its 01:00 reminder is 01:00 on the 15th.
+    expect(at).toBe(Date.UTC(2026, 0, 15, 0, 0));
+    expect(periodId({ kind: "daily" }, at, ZONE, resetMinute)).toBe(
+      periodId({ kind: "daily" }, beforeReminder, ZONE, resetMinute),
+    );
+    const afterThatReminder = nextReminderAt(at + 60_000, ZONE, { kind: "daily" }, remindMinutes, resetMinute);
+    expect(afterThatReminder).toBe(Date.UTC(2026, 0, 16, 0, 0));
+  });
 });
 
 describe("completion records reset a routine without a cron", () => {

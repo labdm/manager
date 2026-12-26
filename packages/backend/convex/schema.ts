@@ -215,6 +215,8 @@ export default defineSchema({
     /** Minutes from local midnight. Recurring tasks remind once per period at this time. */
     remindMinutes: v.optional(v.number()),
     remindedAt: v.optional(v.number()),
+    /** Set while a push is in flight. Cleared if the push service does not accept it. */
+    reminderAttemptAt: v.optional(v.number()),
   })
     .index("by_owner", ["ownerId"])
     .index("by_group", ["groupId"])

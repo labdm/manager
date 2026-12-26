@@ -7,7 +7,7 @@ import { sendNotification, setVapidDetails } from "web-push";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
-import { buildPushPayload } from "./lib/pushPayload";
+import { buildPushPayload, pushTtlSeconds } from "./lib/pushPayload";
 
 function statusCode(error: unknown): number {
   if (typeof error === "object" && error !== null && "statusCode" in error) {
@@ -47,6 +47,8 @@ export const sendToUser = internalAction({
     ),
     requestId: v.string(),
     requestedAt: v.number(),
+    taskId: v.optional(v.id("tasks")),
+    remindAt: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const actionStartedAt = Date.now();
@@ -58,6 +60,10 @@ export const sendToUser = internalAction({
       !privateKey && "VAPID_PRIVATE_KEY",
       !subject && "VAPID_SUBJECT",
     ].filter((name): name is string => Boolean(name));
+    const reminder =
+      args.kind === "reminder" && args.taskId !== undefined && args.remindAt !== undefined
+        ? { taskId: args.taskId, remindAt: args.remindAt }
+        : null;
     if (missing.length > 0) {
       console.warn(
         "push_timing",
@@ -71,6 +77,9 @@ export const sendToUser = internalAction({
           missing,
         }),
       );
+      if (reminder) {
+        await ctx.runMutation(internal.push.releaseReminderAttempt, reminder);
+      }
       return { sent: 0, skipped: "vapid_not_configured" as const };
     }
     setVapidDetails(subject!, publicKey!, privateKey!);
@@ -97,7 +106,7 @@ export const sendToUser = internalAction({
           },
           payload,
           {
-            TTL: args.kind === "test" ? 60 : 300,
+            TTL: pushTtlSeconds(args.kind),
             urgency: "high",
           },
         );
@@ -120,6 +129,13 @@ export const sendToUser = internalAction({
     }
     const finishedAt = Date.now();
     const sent = results.filter((result) => result.status === "accepted").length;
+    if (reminder) {
+      if (sent > 0) {
+        await ctx.runMutation(internal.push.markReminderAccepted, reminder);
+      } else {
+        await ctx.runMutation(internal.push.releaseReminderAttempt, reminder);
+      }
+    }
     console.info(
       "push_timing",
       JSON.stringify({

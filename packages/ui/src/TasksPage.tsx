@@ -1,5 +1,8 @@
 import { Show, SignInButton, useAuth, useClerk, useUser } from "@clerk/react";
+import { useMutation } from "convex/react";
 import type { ReactNode } from "react";
+import { removePushSubscriptionRef } from "./homeApi";
+import { localPushEndpoint, unsubscribeFromPush } from "./pushClient";
 import { Shell } from "./Shell";
 import type { BuildInfo } from "./MenuPages";
 import type { UpdateControl } from "./shellTypes";
@@ -22,6 +25,7 @@ export function TasksPage({
   const { isLoaded, isSignedIn } = useAuth();
   const { user } = useUser();
   const { signOut } = useClerk();
+  const removePush = useMutation(removePushSubscriptionRef);
 
   if (isSignedIn) {
     return (
@@ -32,7 +36,19 @@ export function TasksPage({
           imageUrl: user?.imageUrl ?? null,
         }}
         onSignOut={() => {
-          void signOut();
+          void (async () => {
+            try {
+              const saved = await localPushEndpoint();
+              const endpoint = saved ?? (await unsubscribeFromPush().catch(() => null));
+              if (endpoint) {
+                await removePush({ endpoint });
+                if (saved) await unsubscribeFromPush().catch(() => undefined);
+              }
+            } catch {
+              // Sign-out still proceeds. Dropping the saved endpoint is what stops delivery.
+            }
+            await signOut();
+          })();
         }}
         onManageAccount={onManageAccount}
         accountControl={accountControl}
