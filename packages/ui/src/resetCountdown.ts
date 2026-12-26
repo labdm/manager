@@ -65,6 +65,31 @@ export function resetPeriodKey(now: number, resetMinute: number): string {
   return `${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`;
 }
 
+export type ResetWatch = {
+  period: string | null;
+  resetMinute: number | null;
+};
+
+/**
+ * Decide whether the open board should roll. The first known reset minute, and
+ * a later change of that setting, only records a baseline. A roll happens only
+ * when the wall clock crosses the reset for the minute already being watched.
+ */
+export function observeReset(
+  watch: ResetWatch,
+  now: number,
+  resetMinute: number,
+  resetMinuteKnown: boolean,
+): { watch: ResetWatch; rolled: boolean } {
+  if (!resetMinuteKnown) return { watch, rolled: false };
+  const period = resetPeriodKey(now, resetMinute);
+  if (watch.period === null || watch.resetMinute !== resetMinute) {
+    return { watch: { period, resetMinute }, rolled: false };
+  }
+  if (watch.period === period) return { watch, rolled: false };
+  return { watch: { period, resetMinute }, rolled: true };
+}
+
 /** Compact reset countdown for the selected date chip, e.g. `reset in 4d`. */
 export function resetCountdown(chip: string, now: number, resetMinute: number): string | null {
   if (chip !== "daily" && chip !== "weekly" && chip !== "monthly") return null;

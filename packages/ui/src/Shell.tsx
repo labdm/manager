@@ -143,7 +143,7 @@ import {
   type UpdateControl,
 } from "./shellTypes";
 import { swipeOffer, useSwipeActions, type SwipeAction } from "./rowSwipe";
-import { nextDailyResetAt, resetCountdown, resetPeriodKey } from "./resetCountdown";
+import { nextDailyResetAt, observeReset, resetCountdown, type ResetWatch } from "./resetCountdown";
 import { minutesToTimeStr, timestampToCivilDay, timestampToDateTimeLocal } from "./taskFacts";
 import "./styles.css";
 import "./shell.css";
@@ -573,6 +573,7 @@ export function Shell({
   const [error, setError] = useState<string | null>(null);
   const [activity, setActivity] = useState<ActivityValue>("others");
   const [resetMinute, setResetMinute] = useState(0);
+  const [resetMinuteKnown, setResetMinuteKnown] = useState(false);
 
   const [destination, setDestination] = useState<Destination>(initialLocation.destination);
   const [chip, setChip] = useState<Chip>(initialLocation.chip);
@@ -716,8 +717,11 @@ export function Shell({
   useEffect(() => {
     const value = meSubscription.data?.activityOnTasks;
     if (value === "others" || value === "all" || value === "none") setActivity(value);
-    if (typeof meSubscription.data?.resetMinute === "number") {
-      setResetMinute(meSubscription.data.resetMinute);
+    if (meSubscription.data) {
+      setResetMinute(
+        typeof meSubscription.data.resetMinute === "number" ? meSubscription.data.resetMinute : 0,
+      );
+      setResetMinuteKnown(true);
     }
   }, [meSubscription.data]);
 
@@ -760,16 +764,14 @@ export function Shell({
 
   // A subscribed query does not re-run because the clock moved. When the reset
   // time passes, reconcile again so done flags and overdue policies catch up.
-  const resetPeriod = resetPeriodKey(clock, resetMinute);
-  const seenResetPeriod = useRef<string | null>(null);
+  // The baseline waits for the saved reset minute and uses the wall clock, not
+  // the minute-old `clock` state, so loading the profile is not a reset.
+  const resetWatch = useRef<ResetWatch>({ period: null, resetMinute: null });
   useEffect(() => {
     if (!ready) return;
-    if (seenResetPeriod.current === null) {
-      seenResetPeriod.current = resetPeriod;
-      return;
-    }
-    if (seenResetPeriod.current === resetPeriod) return;
-    seenResetPeriod.current = resetPeriod;
+    const next = observeReset(resetWatch.current, Date.now(), resetMinute, resetMinuteKnown);
+    resetWatch.current = next.watch;
+    if (!next.rolled) return;
     setJustDone(new Set());
     setUndo(null);
     const { chip: currentChip, groupId: currentGroup } = refreshArgs.current;
@@ -781,7 +783,7 @@ export function Shell({
       if (currentChip === "events") return;
       setError(friendlyError(caught, "Could not refresh the board"));
     });
-  }, [ready, resetPeriod]);
+  }, [ready, resetMinute, resetMinuteKnown, clock]);
 
   useEffect(() => {
     if (!ready) return;
