@@ -60,6 +60,7 @@ export interface TaskCreatePayload {
   priorityRank?: number;
   overduePolicy?: OverduePolicy;
   categoryId?: string | null;
+  groupId?: string | null;
 }
 
 /** Convex update args are optional, not nullable; cleared dates are omitted. */
@@ -84,4 +85,5 @@ export interface TaskUpdatePayload {
   intervalEvery?: number;
   intervalUnit?: "days" | "weeks";
   categoryId?: string | null;
+  groupId?: string | null;
 }

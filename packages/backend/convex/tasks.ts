@@ -63,6 +63,7 @@ export const create = mutation({
     overduePolicy: v.optional(v.string()),
     presentation: v.optional(v.string()),
     categoryId: v.optional(v.union(v.id("categories"), v.null())),
+    groupId: v.optional(v.id("spaces")),
     ...routineArgs,
   },
   handler: async (ctx, args) => {
@@ -93,6 +94,7 @@ export const update = mutation({
     presentation: v.optional(v.string()),
     done: v.optional(v.boolean()),
     categoryId: v.optional(v.union(v.id("categories"), v.null())),
+    groupId: v.optional(v.id("spaces")),
     ...routineArgs,
   },
   handler: async (ctx, args) => {

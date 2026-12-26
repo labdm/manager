@@ -63,6 +63,7 @@ export interface FeedRow {
   categoryId?: string | null;
   categoryIcon?: string | null;
   categoryColor?: string | null;
+  groupId?: string | null;
   progress?: string | null;
   action?: string | null;
   groupMark?: boolean;
@@ -150,6 +151,7 @@ export interface CategoryRecord {
   title?: string;
   icon?: string | null;
   color?: string | null;
+  groupId?: string | null;
 }
 
 export interface ResourceRecord {
@@ -183,6 +185,7 @@ export interface TaskFormDraft {
   title: string;
   /** Task, or a calendar kind that must be stored as an event. */
   itemKind: "task" | CalendarKind;
+  groupId?: string;
   categoryId?: string;
   notes?: string;
   location?: string;

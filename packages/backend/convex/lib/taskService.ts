@@ -480,7 +480,12 @@ export async function updateTask(
   }
   const groups = await readableGroupIds(db, ownerId);
   if (!groups.has(String(task.groupId))) throw new Error("Task not found");
-  const targetGroupId = await resolveGroupId(db, ownerId, input.groupId);
+  // An omitted group stays on the task. Resolving a missing id would pick the
+  // default group and then reject a category that belongs to the real one.
+  const targetGroupId =
+    input.groupId !== undefined
+      ? await resolveGroupId(db, ownerId, input.groupId)
+      : task.groupId;
   await assertCanWriteGroup(db, ownerId, task.groupId);
   if (targetGroupId !== task.groupId) {
     await assertCanWriteGroup(db, ownerId, targetGroupId);
