@@ -62,6 +62,7 @@ import {
   createTaskRef,
   listAlertsRef,
   listGroupsRef,
+  meRef,
   removeTaskRef,
   setActivityRef,
   toggleTaskRef,
@@ -149,6 +150,151 @@ describe("activity on Tasks", () => {
     expect(activityVisible({ id: "task", type: "task", title: "Mine", origin: "self" }, "others")).toBe(
       true
     );
+  });
+
+  it("reads the saved setting and filters activity rows on the tasks feed", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState({}, "", "/?view=tasks");
+    state.queries.set(meRef, {
+      _id: "user-1",
+      name: "Ada",
+      activityOnTasks: "others",
+    });
+    state.queries.set(listAlertsRef, [
+      { id: "act-member", title: "Sam finished the dishes", kind: "activity", authorOrigin: "member" },
+      { id: "act-self", title: "You logged a journal", kind: "activity", authorOrigin: "self" },
+      { id: "note-1", title: "A private note", kind: "note", authorOrigin: "member" },
+    ]);
+    render(<Shell />);
+
+    expect(await screen.findByLabelText("Open Water the plants")).toBeTruthy();
+    expect(await screen.findByLabelText("Open Sam finished the dishes")).toBeTruthy();
+    expect(screen.queryByLabelText("Open You logged a journal")).toBeNull();
+    expect(screen.queryByLabelText("Open A private note")).toBeNull();
+
+    await user.click(screen.getAllByRole("button", { name: "Menu" })[0]);
+    const drawer = await screen.findByRole("dialog", { name: "Menu" });
+    await user.click(within(drawer).getByRole("button", { name: "Settings" }));
+    expect(screen.getByRole("button", { name: "Others" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "None" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("hides activity rows until the saved setting is known", async () => {
+    window.history.replaceState({}, "", "/?view=tasks");
+    state.queries.set(listAlertsRef, [
+      { id: "act-member", title: "Sam finished the dishes", kind: "activity", authorOrigin: "member" },
+    ]);
+    render(<Shell />);
+
+    expect(await screen.findByLabelText("Open Water the plants")).toBeTruthy();
+    expect(screen.queryByLabelText("Open Sam finished the dishes")).toBeNull();
+  });
+
+  it("applies a saved none setting to the tasks feed", async () => {
+    window.history.replaceState({}, "", "/?view=tasks");
+    state.queries.set(meRef, { _id: "user-1", name: "Ada", activityOnTasks: "none" });
+    state.queries.set(listAlertsRef, [
+      { id: "act-member", title: "Sam finished the dishes", kind: "activity", authorOrigin: "member" },
+    ]);
+    render(<Shell />);
+
+    expect(await screen.findByLabelText("Open Water the plants")).toBeTruthy();
+    expect(screen.queryByLabelText("Open Sam finished the dishes")).toBeNull();
+  });
+
+  it("keeps board category appearance when history omits it", async () => {
+    window.history.replaceState({}, "", "/?view=tasks");
+    state.queries.set(meRef, { _id: "user-1", name: "Ada", activityOnTasks: "others" });
+    state.queries.set(boardReadRef, {
+      ...board,
+      alerts: [
+        {
+          id: "act-member",
+          title: "Sam finished the dishes",
+          kind: "activity",
+          authorOrigin: "member",
+          categoryId: "cat-1",
+          categoryIcon: "house",
+          categoryColor: "green",
+        },
+      ],
+    });
+    state.queries.set(listAlertsRef, [
+      { id: "act-member", title: "Sam finished the dishes", kind: "activity", authorOrigin: "member" },
+    ]);
+    render(<Shell />);
+
+    const row = await screen.findByLabelText("Open Sam finished the dishes");
+    expect(row.querySelector(".lucide-house")).toBeTruthy();
+    expect(row.innerHTML).toContain("green");
+  });
+
+  it("scopes activity rows to the selected group", async () => {
+    window.history.replaceState({}, "", "/?view=tasks&group=g1");
+    state.queries.set(meRef, { _id: "user-1", name: "Ada", activityOnTasks: "all" });
+    state.queries.set(listAlertsRef, [
+      {
+        id: "act-home",
+        title: "Home activity",
+        kind: "activity",
+        authorOrigin: "member",
+        groupId: "g1",
+      },
+      {
+        id: "act-away",
+        title: "Other group activity",
+        kind: "activity",
+        authorOrigin: "member",
+        groupId: "g2",
+      },
+    ]);
+    render(<Shell />);
+
+    expect(await screen.findByLabelText("Open Home activity")).toBeTruthy();
+    expect(screen.queryByLabelText("Open Other group activity")).toBeNull();
+  });
+
+  it("keeps board activity on Tasks when history is unavailable", async () => {
+    window.history.replaceState({}, "", "/?view=tasks");
+    state.queries.set(meRef, { _id: "user-1", name: "Ada", activityOnTasks: "others" });
+    state.queries.set(boardReadRef, {
+      ...board,
+      alerts: [
+        {
+          id: "act-board",
+          title: "Board activity",
+          kind: "activity",
+          authorOrigin: "member",
+          groupId: "g1",
+        },
+        {
+          id: "note-board",
+          title: "Board note",
+          kind: "note",
+          authorOrigin: "member",
+          groupId: "g1",
+        },
+      ],
+    });
+    state.queries.set(listAlertsRef, new Error("history unavailable"));
+    render(<Shell />);
+
+    expect(await screen.findByLabelText("Open Board activity")).toBeTruthy();
+    expect(screen.queryByLabelText("Open Board note")).toBeNull();
+    expect(screen.getByLabelText("Open Water the plants")).toBeTruthy();
+  });
+
+  it("does not show activity when the events board fails", async () => {
+    window.history.replaceState({}, "", "/?view=tasks&tab=events");
+    state.queries.set(meRef, { _id: "user-1", name: "Ada", activityOnTasks: "all" });
+    state.queries.set(boardReadRef, new Error("events unavailable"));
+    state.queries.set(listAlertsRef, [
+      { id: "act-member", title: "Sam finished the dishes", kind: "activity", authorOrigin: "member" },
+    ]);
+    render(<Shell />);
+
+    expect(await screen.findByRole("region", { name: "Tasks" })).toBeTruthy();
+    expect(screen.queryByLabelText("Open Sam finished the dishes")).toBeNull();
   });
 });
 
