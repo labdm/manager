@@ -21,6 +21,7 @@ import {
   updateTask,
 } from "../convex/lib/taskService";
 import { boardSlice } from "../convex/lib/boardService";
+import { rollOwner } from "../convex/lib/rollService";
 import { fakeDb, seedUser } from "./fakeDb";
 
 const ZONE = "Europe/Warsaw";
@@ -223,6 +224,46 @@ describe("completion records reset a routine without a cron", () => {
     const tomorrow = addPeriods("daily", now, 1, ZONE);
     await syncRoutineDoneFlags(db.asWriter(), OWNER, tomorrow);
     expect(db.all("tasks").find((row) => row.title === "Dishes")?.done).toBe(false);
+    const listed = await listTasks(db.asReader(), OWNER, tomorrow);
+    expect(listed.find((task) => task.title === "Dishes")?.done).toBe(false);
+  });
+
+  it("rebuilds a stale done flag from completions before overdue runs", async () => {
+    const db = await board();
+    const created = await createTask(db.asWriter(), OWNER, {
+      title: "Dishes",
+      routineKind: "daily",
+      timezone: ZONE,
+      deadlineAt: now - 60_000,
+      overduePolicy: "retire",
+    });
+    await setTaskDone(db.asWriter(), OWNER, created.id, true, now);
+    const stored = () => db.all("tasks").find((row) => row.title === "Dishes");
+    expect(stored()?.done).toBe(true);
+
+    const tomorrow = addPeriods("daily", now, 1, ZONE);
+    await rollOwner(db.asWriter(), OWNER, tomorrow);
+
+    expect(stored()?.done).toBe(false);
+    expect(stored()?.deletedAt).toBeUndefined();
+    expect(stored()?.outcome).toBe("missed");
+    const listed = await listTasks(db.asReader(), OWNER, tomorrow);
+    expect(listed.find((task) => task.title === "Dishes")).toBeUndefined();
+  });
+
+  it("leaves a finished routine open after reset when its deadline has not passed", async () => {
+    const db = await board();
+    const created = await createTask(db.asWriter(), OWNER, {
+      title: "Dishes",
+      routineKind: "daily",
+      timezone: ZONE,
+    });
+    await setTaskDone(db.asWriter(), OWNER, created.id, true, now);
+    const tomorrow = addPeriods("daily", now, 1, ZONE);
+    expect(await rollOwner(db.asWriter(), OWNER, tomorrow)).toBe(0);
+    const stored = db.all("tasks").find((row) => row.title === "Dishes");
+    expect(stored?.done).toBe(false);
+    expect(stored?.outcome).toBeUndefined();
     const listed = await listTasks(db.asReader(), OWNER, tomorrow);
     expect(listed.find((task) => task.title === "Dishes")?.done).toBe(false);
   });

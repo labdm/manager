@@ -124,7 +124,7 @@ A group or category appearance uses one picker: a search field, a live preview, 
 | New progression | Title, target, unit | `progressions:create` |
 | New routing | Name, cadence (daily, weekly, monthly), task title | `routings:create`, as a cron that creates a task. The form sits on Manage → Routines. |
 
-Reset is the repeating schedule of that task. A finished repeating task stays visible as done until the next reset. The reset clock is the time in Settings (`users:setResetMinute`), in the person's local zone.
+Reset is the repeating schedule of that task. A finished repeating task stays visible as done until the next reset. When that time passes, the open board reconciles again, so the check clears without leaving the tab. The reset clock is the time in Settings (`users:setResetMinute`), in the person's local zone. The same tick rebuilds stored done flags from completion rows before overdue retire and escalate run.
 
 ## Menu
 

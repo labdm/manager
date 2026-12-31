@@ -46,6 +46,57 @@ function nextResetAt(chip: CountdownChip, now: number, resetMinute: number): num
   );
 }
 
+/** Next local instant when daily, weekly, monthly, and interval routines roll. */
+export function nextDailyResetAt(now: number, resetMinute: number): number {
+  return nextResetAt("daily", now, resetMinute);
+}
+
+/**
+ * Identity of the reset period that contains `now`. It changes when the
+ * configured reset time passes, including a reset that is not midnight.
+ */
+export function resetPeriodKey(now: number, resetMinute: number): string {
+  const current = new Date(now);
+  const todayAtReset = atResetMinute(current, resetMinute);
+  const day =
+    todayAtReset > now
+      ? new Date(current.getFullYear(), current.getMonth(), current.getDate() - 1)
+      : new Date(current.getFullYear(), current.getMonth(), current.getDate());
+  return `${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`;
+}
+
+export type ResetWatch = {
+  period: string | null;
+  resetMinute: number | null;
+};
+
+/**
+ * Decide whether the open board should roll. The first known reset minute, and
+ * a later change of that setting, only records a baseline. A roll happens only
+ * when the wall clock crosses the reset for the minute already being watched.
+ */
+export function observeReset(
+  watch: ResetWatch,
+  now: number,
+  resetMinute: number,
+  resetMinuteKnown: boolean,
+  slicedAt: number | null = null,
+): { watch: ResetWatch; rolled: boolean } {
+  if (!resetMinuteKnown) return { watch, rolled: false };
+  const period = resetPeriodKey(now, resetMinute);
+  if (watch.period === null) {
+    // The opening slice can finish before the profile arrives. If that slice
+    // was in the previous period, the board still needs another roll.
+    const slicedPeriod = slicedAt == null ? period : resetPeriodKey(slicedAt, resetMinute);
+    return { watch: { period, resetMinute }, rolled: slicedPeriod !== period };
+  }
+  if (watch.resetMinute !== resetMinute) {
+    return { watch: { period, resetMinute }, rolled: false };
+  }
+  if (watch.period === period) return { watch, rolled: false };
+  return { watch: { period, resetMinute }, rolled: true };
+}
+
 /** Compact reset countdown for the selected date chip, e.g. `reset in 4d`. */
 export function resetCountdown(chip: string, now: number, resetMinute: number): string | null {
   if (chip !== "daily" && chip !== "weekly" && chip !== "monthly") return null;

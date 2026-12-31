@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { findCurrentUser, requireUser } from "./users";
-import { applyOverdueForOwner } from "./lib/overdueService";
+import { rollOwner } from "./lib/rollService";
 import {
   createRecurrence,
   listRecurrences,
@@ -58,8 +58,7 @@ export const reconcileAll = internalMutation({
     const users = await ctx.db.query("users").collect();
     const now = Date.now();
     for (const user of users) {
-      await reconcileOwner(ctx.db, user._id, now);
-      await applyOverdueForOwner(ctx.db, user._id, now);
+      await rollOwner(ctx.db, user._id, now);
     }
     return { users: users.length };
   },

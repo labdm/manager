@@ -628,4 +628,57 @@ describe("signed-in shell", () => {
 
     expect(await screen.findByLabelText("Open Feed the cat")).toBeTruthy();
   });
+
+  it("does not refresh or clear undo when the saved reset minute arrives", async () => {
+    const user = userEvent.setup();
+    state.queries.set(meRef, {
+      _id: "u1",
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      resetMinute: 120,
+    });
+    state.mutations.set(toggleTaskRef, vi.fn(async () => ({})));
+    const slice = vi.fn(async () => board);
+    state.mutations.set(boardSliceRef, slice);
+    window.history.replaceState({}, "", "/?view=tasks");
+    render(<Shell />);
+
+    await user.click(await screen.findByRole("button", { name: "Done" }));
+    expect(await screen.findByRole("button", { name: "Undo" })).toBeTruthy();
+    const slices = slice.mock.calls.length;
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy());
+    expect(slice.mock.calls.length).toBe(slices);
+  });
+
+  it("slices again when the profile arrives after a reset the opening slice missed", async () => {
+    const user = userEvent.setup();
+    const slicedAt = new Date(2026, 10, 28, 1, 50).getTime();
+    const profileAt = new Date(2026, 10, 28, 2, 10).getTime();
+    let now = slicedAt;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    const slice = vi.fn(async () => board);
+    state.mutations.set(boardSliceRef, slice);
+    state.mutations.set(toggleTaskRef, vi.fn(async () => ({})));
+    window.history.replaceState({}, "", "/?view=tasks");
+    render(<Shell />);
+
+    await user.click(await screen.findByRole("button", { name: "Done" }));
+    expect(await screen.findByRole("button", { name: "Undo" })).toBeTruthy();
+    const slices = slice.mock.calls.length;
+
+    now = profileAt;
+    state.queries.set(meRef, {
+      _id: "u1",
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      resetMinute: 120,
+    });
+    act(() => {
+      for (const listener of state.listeners) listener(state.connection);
+    });
+
+    await waitFor(() => expect(slice.mock.calls.length).toBe(slices + 1));
+    clock.mockRestore();
+  });
 });
