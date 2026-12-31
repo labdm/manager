@@ -14,18 +14,16 @@ allowBuilds:
 # programmatic API and is not used by lint.
 peerDependencyRules:
   allowedVersions:
-    "@typescript/native": "7.0.2"
+    "@typescript/native": "7.1.2"
 
 overrides:
   # tauri-plugin-clerk and @clerk/react must share one @clerk/shared type graph.
-  '@clerk/shared': 4.53.0
+  '@clerk/shared': 4.55.0
   # tauri-plugin-clerk 0.1.1 patches global fetch for plugin-http's 2.8 IPC
   # payload. 2.9 moved clientConfig into a header, which breaks Clerk's native
   # calls with the Origin/Authorization conflict.
   '@tauri-apps/plugin-http': 2.8.3
+  # Convex and viem still resolve ws 8.23.1, which carries high-severity
+  # DoS advisories fixed in 8.23.4.
+  ws: 8.23.4
 
-minimumReleaseAgeExclude:
-  - '@clerk/backend@3.31.0 || 3.31.1'
-  - '@clerk/shared@4.47.0 || 4.48.0'
-  - convex@1.51.0
-  - '@clerk/react@6.19.1'

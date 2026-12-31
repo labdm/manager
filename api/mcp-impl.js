@@ -1,33 +1,1306 @@
 var __defProp = Object.defineProperty;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
+};
 var __export = (target, all) => {
   for (var name2 in all)
     __defProp(target, name2, { get: all[name2], enumerable: true });
 };
 
-// node_modules/.pnpm/@modelcontextprotocol+server@2.4.0/node_modules/@modelcontextprotocol/server/dist/chunk-vYduTEsO.mjs
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/version.js
+var VERSION;
+var init_version = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/version.js"() {
+    VERSION = "1.9.1";
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/internal/semver.js
+function _makeCompatibilityCheck(ownVersion) {
+  const acceptedVersions = /* @__PURE__ */ new Set([ownVersion]);
+  const rejectedVersions = /* @__PURE__ */ new Set();
+  const myVersionMatch = ownVersion.match(re);
+  if (!myVersionMatch) {
+    return () => false;
+  }
+  const ownVersionParsed = {
+    major: +myVersionMatch[1],
+    minor: +myVersionMatch[2],
+    patch: +myVersionMatch[3],
+    prerelease: myVersionMatch[4]
+  };
+  if (ownVersionParsed.prerelease != null) {
+    return function isExactmatch(globalVersion) {
+      return globalVersion === ownVersion;
+    };
+  }
+  function _reject(v2) {
+    rejectedVersions.add(v2);
+    return false;
+  }
+  function _accept(v2) {
+    acceptedVersions.add(v2);
+    return true;
+  }
+  return function isCompatible2(globalVersion) {
+    if (acceptedVersions.has(globalVersion)) {
+      return true;
+    }
+    if (rejectedVersions.has(globalVersion)) {
+      return false;
+    }
+    const globalVersionMatch = globalVersion.match(re);
+    if (!globalVersionMatch) {
+      return _reject(globalVersion);
+    }
+    const globalVersionParsed = {
+      major: +globalVersionMatch[1],
+      minor: +globalVersionMatch[2],
+      patch: +globalVersionMatch[3],
+      prerelease: globalVersionMatch[4]
+    };
+    if (globalVersionParsed.prerelease != null) {
+      return _reject(globalVersion);
+    }
+    if (ownVersionParsed.major !== globalVersionParsed.major) {
+      return _reject(globalVersion);
+    }
+    if (ownVersionParsed.major === 0) {
+      if (ownVersionParsed.minor === globalVersionParsed.minor && ownVersionParsed.patch <= globalVersionParsed.patch) {
+        return _accept(globalVersion);
+      }
+      return _reject(globalVersion);
+    }
+    if (ownVersionParsed.minor <= globalVersionParsed.minor) {
+      return _accept(globalVersion);
+    }
+    return _reject(globalVersion);
+  };
+}
+var re, isCompatible;
+var init_semver = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/internal/semver.js"() {
+    init_version();
+    re = /^(\d+)\.(\d+)\.(\d+)(-(.+))?$/;
+    isCompatible = _makeCompatibilityCheck(VERSION);
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/internal/global-utils.js
+function registerGlobal(type, instance, diag2, allowOverride = false) {
+  var _a4;
+  const api2 = _global[GLOBAL_OPENTELEMETRY_API_KEY] = (_a4 = _global[GLOBAL_OPENTELEMETRY_API_KEY]) !== null && _a4 !== void 0 ? _a4 : {
+    version: VERSION
+  };
+  if (!allowOverride && api2[type]) {
+    const err = new Error(`@opentelemetry/api: Attempted duplicate registration of API: ${type}`);
+    diag2.error(err.stack || err.message);
+    return false;
+  }
+  if (api2.version !== VERSION) {
+    const err = new Error(`@opentelemetry/api: Registration of version v${api2.version} for ${type} does not match previously registered API v${VERSION}`);
+    diag2.error(err.stack || err.message);
+    return false;
+  }
+  api2[type] = instance;
+  diag2.debug(`@opentelemetry/api: Registered a global for ${type} v${VERSION}.`);
+  return true;
+}
+function getGlobal(type) {
+  var _a4, _b2;
+  const globalVersion = (_a4 = _global[GLOBAL_OPENTELEMETRY_API_KEY]) === null || _a4 === void 0 ? void 0 : _a4.version;
+  if (!globalVersion || !isCompatible(globalVersion)) {
+    return;
+  }
+  return (_b2 = _global[GLOBAL_OPENTELEMETRY_API_KEY]) === null || _b2 === void 0 ? void 0 : _b2[type];
+}
+function unregisterGlobal(type, diag2) {
+  diag2.debug(`@opentelemetry/api: Unregistering a global for ${type} v${VERSION}.`);
+  const api2 = _global[GLOBAL_OPENTELEMETRY_API_KEY];
+  if (api2) {
+    delete api2[type];
+  }
+}
+var major, GLOBAL_OPENTELEMETRY_API_KEY, _global;
+var init_global_utils = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/internal/global-utils.js"() {
+    init_version();
+    init_semver();
+    major = VERSION.split(".")[0];
+    GLOBAL_OPENTELEMETRY_API_KEY = /* @__PURE__ */ Symbol.for(`opentelemetry.js.api.${major}`);
+    _global = typeof globalThis === "object" ? globalThis : typeof self === "object" ? self : typeof window === "object" ? window : typeof global === "object" ? global : {};
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/diag/ComponentLogger.js
+function logProxy(funcName, namespace, args) {
+  const logger2 = getGlobal("diag");
+  if (!logger2) {
+    return;
+  }
+  return logger2[funcName](namespace, ...args);
+}
+var DiagComponentLogger;
+var init_ComponentLogger = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/diag/ComponentLogger.js"() {
+    init_global_utils();
+    DiagComponentLogger = class {
+      constructor(props) {
+        this._namespace = props.namespace || "DiagComponentLogger";
+      }
+      debug(...args) {
+        return logProxy("debug", this._namespace, args);
+      }
+      error(...args) {
+        return logProxy("error", this._namespace, args);
+      }
+      info(...args) {
+        return logProxy("info", this._namespace, args);
+      }
+      warn(...args) {
+        return logProxy("warn", this._namespace, args);
+      }
+      verbose(...args) {
+        return logProxy("verbose", this._namespace, args);
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/diag/types.js
+var DiagLogLevel;
+var init_types = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/diag/types.js"() {
+    (function(DiagLogLevel2) {
+      DiagLogLevel2[DiagLogLevel2["NONE"] = 0] = "NONE";
+      DiagLogLevel2[DiagLogLevel2["ERROR"] = 30] = "ERROR";
+      DiagLogLevel2[DiagLogLevel2["WARN"] = 50] = "WARN";
+      DiagLogLevel2[DiagLogLevel2["INFO"] = 60] = "INFO";
+      DiagLogLevel2[DiagLogLevel2["DEBUG"] = 70] = "DEBUG";
+      DiagLogLevel2[DiagLogLevel2["VERBOSE"] = 80] = "VERBOSE";
+      DiagLogLevel2[DiagLogLevel2["ALL"] = 9999] = "ALL";
+    })(DiagLogLevel || (DiagLogLevel = {}));
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/diag/internal/logLevelLogger.js
+function createLogLevelDiagLogger(maxLevel, logger2) {
+  if (maxLevel < DiagLogLevel.NONE) {
+    maxLevel = DiagLogLevel.NONE;
+  } else if (maxLevel > DiagLogLevel.ALL) {
+    maxLevel = DiagLogLevel.ALL;
+  }
+  logger2 = logger2 || {};
+  function _filterFunc(funcName, theLevel) {
+    const theFunc = logger2[funcName];
+    if (typeof theFunc === "function" && maxLevel >= theLevel) {
+      return theFunc.bind(logger2);
+    }
+    return function() {
+    };
+  }
+  return {
+    error: _filterFunc("error", DiagLogLevel.ERROR),
+    warn: _filterFunc("warn", DiagLogLevel.WARN),
+    info: _filterFunc("info", DiagLogLevel.INFO),
+    debug: _filterFunc("debug", DiagLogLevel.DEBUG),
+    verbose: _filterFunc("verbose", DiagLogLevel.VERBOSE)
+  };
+}
+var init_logLevelLogger = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/diag/internal/logLevelLogger.js"() {
+    init_types();
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/api/diag.js
+var API_NAME, DiagAPI;
+var init_diag = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/api/diag.js"() {
+    init_ComponentLogger();
+    init_logLevelLogger();
+    init_types();
+    init_global_utils();
+    API_NAME = "diag";
+    DiagAPI = class _DiagAPI {
+      /** Get the singleton instance of the DiagAPI API */
+      static instance() {
+        if (!this._instance) {
+          this._instance = new _DiagAPI();
+        }
+        return this._instance;
+      }
+      /**
+       * Private internal constructor
+       * @private
+       */
+      constructor() {
+        function _logProxy(funcName) {
+          return function(...args) {
+            const logger2 = getGlobal("diag");
+            if (!logger2)
+              return;
+            return logger2[funcName](...args);
+          };
+        }
+        const self2 = this;
+        const setLogger = (logger2, optionsOrLogLevel = { logLevel: DiagLogLevel.INFO }) => {
+          var _a4, _b2, _c;
+          if (logger2 === self2) {
+            const err = new Error("Cannot use diag as the logger for itself. Please use a DiagLogger implementation like ConsoleDiagLogger or a custom implementation");
+            self2.error((_a4 = err.stack) !== null && _a4 !== void 0 ? _a4 : err.message);
+            return false;
+          }
+          if (typeof optionsOrLogLevel === "number") {
+            optionsOrLogLevel = {
+              logLevel: optionsOrLogLevel
+            };
+          }
+          const oldLogger = getGlobal("diag");
+          const newLogger = createLogLevelDiagLogger((_b2 = optionsOrLogLevel.logLevel) !== null && _b2 !== void 0 ? _b2 : DiagLogLevel.INFO, logger2);
+          if (oldLogger && !optionsOrLogLevel.suppressOverrideMessage) {
+            const stack = (_c = new Error().stack) !== null && _c !== void 0 ? _c : "<failed to generate stacktrace>";
+            oldLogger.warn(`Current logger will be overwritten from ${stack}`);
+            newLogger.warn(`Current logger will overwrite one already registered from ${stack}`);
+          }
+          return registerGlobal("diag", newLogger, self2, true);
+        };
+        self2.setLogger = setLogger;
+        self2.disable = () => {
+          unregisterGlobal(API_NAME, self2);
+        };
+        self2.createComponentLogger = (options) => {
+          return new DiagComponentLogger(options);
+        };
+        self2.verbose = _logProxy("verbose");
+        self2.debug = _logProxy("debug");
+        self2.info = _logProxy("info");
+        self2.warn = _logProxy("warn");
+        self2.error = _logProxy("error");
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/baggage/internal/baggage-impl.js
+var BaggageImpl;
+var init_baggage_impl = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/baggage/internal/baggage-impl.js"() {
+    BaggageImpl = class _BaggageImpl {
+      constructor(entries) {
+        this._entries = entries ? new Map(entries) : /* @__PURE__ */ new Map();
+      }
+      getEntry(key) {
+        const entry = this._entries.get(key);
+        if (!entry) {
+          return void 0;
+        }
+        return Object.assign({}, entry);
+      }
+      getAllEntries() {
+        return Array.from(this._entries.entries());
+      }
+      setEntry(key, entry) {
+        const newBaggage = new _BaggageImpl(this._entries);
+        newBaggage._entries.set(key, entry);
+        return newBaggage;
+      }
+      removeEntry(key) {
+        const newBaggage = new _BaggageImpl(this._entries);
+        newBaggage._entries.delete(key);
+        return newBaggage;
+      }
+      removeEntries(...keys) {
+        const newBaggage = new _BaggageImpl(this._entries);
+        for (const key of keys) {
+          newBaggage._entries.delete(key);
+        }
+        return newBaggage;
+      }
+      clear() {
+        return new _BaggageImpl();
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/baggage/utils.js
+function createBaggage(entries = {}) {
+  return new BaggageImpl(new Map(Object.entries(entries)));
+}
+var diag;
+var init_utils = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/baggage/utils.js"() {
+    init_diag();
+    init_baggage_impl();
+    diag = DiagAPI.instance();
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/context/context.js
+function createContextKey(description) {
+  return Symbol.for(description);
+}
+var BaseContext, ROOT_CONTEXT;
+var init_context = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/context/context.js"() {
+    BaseContext = class _BaseContext {
+      /**
+       * Construct a new context which inherits values from an optional parent context.
+       *
+       * @param parentContext a context from which to inherit values
+       */
+      constructor(parentContext) {
+        const self2 = this;
+        self2._currentContext = parentContext ? new Map(parentContext) : /* @__PURE__ */ new Map();
+        self2.getValue = (key) => self2._currentContext.get(key);
+        self2.setValue = (key, value) => {
+          const context2 = new _BaseContext(self2._currentContext);
+          context2._currentContext.set(key, value);
+          return context2;
+        };
+        self2.deleteValue = (key) => {
+          const context2 = new _BaseContext(self2._currentContext);
+          context2._currentContext.delete(key);
+          return context2;
+        };
+      }
+    };
+    ROOT_CONTEXT = new BaseContext();
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/metrics/NoopMeter.js
+var NoopMeter, NoopMetric, NoopCounterMetric, NoopUpDownCounterMetric, NoopGaugeMetric, NoopHistogramMetric, NoopObservableMetric, NoopObservableCounterMetric, NoopObservableGaugeMetric, NoopObservableUpDownCounterMetric, NOOP_METER, NOOP_COUNTER_METRIC, NOOP_GAUGE_METRIC, NOOP_HISTOGRAM_METRIC, NOOP_UP_DOWN_COUNTER_METRIC, NOOP_OBSERVABLE_COUNTER_METRIC, NOOP_OBSERVABLE_GAUGE_METRIC, NOOP_OBSERVABLE_UP_DOWN_COUNTER_METRIC;
+var init_NoopMeter = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/metrics/NoopMeter.js"() {
+    NoopMeter = class {
+      constructor() {
+      }
+      /**
+       * @see {@link Meter.createGauge}
+       */
+      createGauge(_name, _options) {
+        return NOOP_GAUGE_METRIC;
+      }
+      /**
+       * @see {@link Meter.createHistogram}
+       */
+      createHistogram(_name, _options) {
+        return NOOP_HISTOGRAM_METRIC;
+      }
+      /**
+       * @see {@link Meter.createCounter}
+       */
+      createCounter(_name, _options) {
+        return NOOP_COUNTER_METRIC;
+      }
+      /**
+       * @see {@link Meter.createUpDownCounter}
+       */
+      createUpDownCounter(_name, _options) {
+        return NOOP_UP_DOWN_COUNTER_METRIC;
+      }
+      /**
+       * @see {@link Meter.createObservableGauge}
+       */
+      createObservableGauge(_name, _options) {
+        return NOOP_OBSERVABLE_GAUGE_METRIC;
+      }
+      /**
+       * @see {@link Meter.createObservableCounter}
+       */
+      createObservableCounter(_name, _options) {
+        return NOOP_OBSERVABLE_COUNTER_METRIC;
+      }
+      /**
+       * @see {@link Meter.createObservableUpDownCounter}
+       */
+      createObservableUpDownCounter(_name, _options) {
+        return NOOP_OBSERVABLE_UP_DOWN_COUNTER_METRIC;
+      }
+      /**
+       * @see {@link Meter.addBatchObservableCallback}
+       */
+      addBatchObservableCallback(_callback, _observables) {
+      }
+      /**
+       * @see {@link Meter.removeBatchObservableCallback}
+       */
+      removeBatchObservableCallback(_callback) {
+      }
+    };
+    NoopMetric = class {
+    };
+    NoopCounterMetric = class extends NoopMetric {
+      add(_value, _attributes) {
+      }
+    };
+    NoopUpDownCounterMetric = class extends NoopMetric {
+      add(_value, _attributes) {
+      }
+    };
+    NoopGaugeMetric = class extends NoopMetric {
+      record(_value, _attributes) {
+      }
+    };
+    NoopHistogramMetric = class extends NoopMetric {
+      record(_value, _attributes) {
+      }
+    };
+    NoopObservableMetric = class {
+      addCallback(_callback) {
+      }
+      removeCallback(_callback) {
+      }
+    };
+    NoopObservableCounterMetric = class extends NoopObservableMetric {
+    };
+    NoopObservableGaugeMetric = class extends NoopObservableMetric {
+    };
+    NoopObservableUpDownCounterMetric = class extends NoopObservableMetric {
+    };
+    NOOP_METER = new NoopMeter();
+    NOOP_COUNTER_METRIC = new NoopCounterMetric();
+    NOOP_GAUGE_METRIC = new NoopGaugeMetric();
+    NOOP_HISTOGRAM_METRIC = new NoopHistogramMetric();
+    NOOP_UP_DOWN_COUNTER_METRIC = new NoopUpDownCounterMetric();
+    NOOP_OBSERVABLE_COUNTER_METRIC = new NoopObservableCounterMetric();
+    NOOP_OBSERVABLE_GAUGE_METRIC = new NoopObservableGaugeMetric();
+    NOOP_OBSERVABLE_UP_DOWN_COUNTER_METRIC = new NoopObservableUpDownCounterMetric();
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/propagation/TextMapPropagator.js
+var defaultTextMapGetter, defaultTextMapSetter;
+var init_TextMapPropagator = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/propagation/TextMapPropagator.js"() {
+    defaultTextMapGetter = {
+      get(carrier, key) {
+        if (carrier == null) {
+          return void 0;
+        }
+        return carrier[key];
+      },
+      keys(carrier) {
+        if (carrier == null) {
+          return [];
+        }
+        return Object.keys(carrier);
+      }
+    };
+    defaultTextMapSetter = {
+      set(carrier, key, value) {
+        if (carrier == null) {
+          return;
+        }
+        carrier[key] = value;
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/context/NoopContextManager.js
+var NoopContextManager;
+var init_NoopContextManager = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/context/NoopContextManager.js"() {
+    init_context();
+    NoopContextManager = class {
+      active() {
+        return ROOT_CONTEXT;
+      }
+      with(_context, fn, thisArg, ...args) {
+        return fn.call(thisArg, ...args);
+      }
+      bind(_context, target) {
+        return target;
+      }
+      enable() {
+        return this;
+      }
+      disable() {
+        return this;
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/api/context.js
+var API_NAME2, NOOP_CONTEXT_MANAGER, ContextAPI;
+var init_context2 = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/api/context.js"() {
+    init_NoopContextManager();
+    init_global_utils();
+    init_diag();
+    API_NAME2 = "context";
+    NOOP_CONTEXT_MANAGER = new NoopContextManager();
+    ContextAPI = class _ContextAPI {
+      /** Empty private constructor prevents end users from constructing a new instance of the API */
+      constructor() {
+      }
+      /** Get the singleton instance of the Context API */
+      static getInstance() {
+        if (!this._instance) {
+          this._instance = new _ContextAPI();
+        }
+        return this._instance;
+      }
+      /**
+       * Set the current context manager.
+       *
+       * @returns true if the context manager was successfully registered, else false
+       */
+      setGlobalContextManager(contextManager) {
+        return registerGlobal(API_NAME2, contextManager, DiagAPI.instance());
+      }
+      /**
+       * Get the currently active context
+       */
+      active() {
+        return this._getContextManager().active();
+      }
+      /**
+       * Execute a function with an active context
+       *
+       * @param context context to be active during function execution
+       * @param fn function to execute in a context
+       * @param thisArg optional receiver to be used for calling fn
+       * @param args optional arguments forwarded to fn
+       */
+      with(context2, fn, thisArg, ...args) {
+        return this._getContextManager().with(context2, fn, thisArg, ...args);
+      }
+      /**
+       * Bind a context to a target function or event emitter
+       *
+       * @param context context to bind to the event emitter or function. Defaults to the currently active context
+       * @param target function or event emitter to bind
+       */
+      bind(context2, target) {
+        return this._getContextManager().bind(context2, target);
+      }
+      _getContextManager() {
+        return getGlobal(API_NAME2) || NOOP_CONTEXT_MANAGER;
+      }
+      /** Disable and remove the global context manager */
+      disable() {
+        this._getContextManager().disable();
+        unregisterGlobal(API_NAME2, DiagAPI.instance());
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/trace_flags.js
+var TraceFlags;
+var init_trace_flags = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/trace_flags.js"() {
+    (function(TraceFlags2) {
+      TraceFlags2[TraceFlags2["NONE"] = 0] = "NONE";
+      TraceFlags2[TraceFlags2["SAMPLED"] = 1] = "SAMPLED";
+    })(TraceFlags || (TraceFlags = {}));
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/invalid-span-constants.js
+var INVALID_SPANID, INVALID_TRACEID, INVALID_SPAN_CONTEXT;
+var init_invalid_span_constants = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/invalid-span-constants.js"() {
+    init_trace_flags();
+    INVALID_SPANID = "0000000000000000";
+    INVALID_TRACEID = "00000000000000000000000000000000";
+    INVALID_SPAN_CONTEXT = {
+      traceId: INVALID_TRACEID,
+      spanId: INVALID_SPANID,
+      traceFlags: TraceFlags.NONE
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/NonRecordingSpan.js
+var NonRecordingSpan;
+var init_NonRecordingSpan = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/NonRecordingSpan.js"() {
+    init_invalid_span_constants();
+    NonRecordingSpan = class {
+      constructor(spanContext = INVALID_SPAN_CONTEXT) {
+        this._spanContext = spanContext;
+      }
+      // Returns a SpanContext.
+      spanContext() {
+        return this._spanContext;
+      }
+      // By default does nothing
+      setAttribute(_key, _value) {
+        return this;
+      }
+      // By default does nothing
+      setAttributes(_attributes) {
+        return this;
+      }
+      // By default does nothing
+      addEvent(_name, _attributes) {
+        return this;
+      }
+      addLink(_link) {
+        return this;
+      }
+      addLinks(_links) {
+        return this;
+      }
+      // By default does nothing
+      setStatus(_status) {
+        return this;
+      }
+      // By default does nothing
+      updateName(_name) {
+        return this;
+      }
+      // By default does nothing
+      end(_endTime) {
+      }
+      // isRecording always returns false for NonRecordingSpan.
+      isRecording() {
+        return false;
+      }
+      // By default does nothing
+      recordException(_exception, _time) {
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/context-utils.js
+function getSpan(context2) {
+  return context2.getValue(SPAN_KEY) || void 0;
+}
+function getActiveSpan() {
+  return getSpan(ContextAPI.getInstance().active());
+}
+function setSpan(context2, span) {
+  return context2.setValue(SPAN_KEY, span);
+}
+function deleteSpan(context2) {
+  return context2.deleteValue(SPAN_KEY);
+}
+function setSpanContext(context2, spanContext) {
+  return setSpan(context2, new NonRecordingSpan(spanContext));
+}
+function getSpanContext(context2) {
+  var _a4;
+  return (_a4 = getSpan(context2)) === null || _a4 === void 0 ? void 0 : _a4.spanContext();
+}
+var SPAN_KEY;
+var init_context_utils = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/context-utils.js"() {
+    init_context();
+    init_NonRecordingSpan();
+    init_context2();
+    SPAN_KEY = createContextKey("OpenTelemetry Context Key SPAN");
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/spancontext-utils.js
+function isValidHex(id, length) {
+  if (typeof id !== "string" || id.length !== length)
+    return false;
+  let r = 0;
+  for (let i2 = 0; i2 < id.length; i2 += 4) {
+    r += (isHex[id.charCodeAt(i2)] | 0) + (isHex[id.charCodeAt(i2 + 1)] | 0) + (isHex[id.charCodeAt(i2 + 2)] | 0) + (isHex[id.charCodeAt(i2 + 3)] | 0);
+  }
+  return r === length;
+}
+function isValidTraceId(traceId) {
+  return isValidHex(traceId, 32) && traceId !== INVALID_TRACEID;
+}
+function isValidSpanId(spanId) {
+  return isValidHex(spanId, 16) && spanId !== INVALID_SPANID;
+}
+function isSpanContextValid(spanContext) {
+  return isValidTraceId(spanContext.traceId) && isValidSpanId(spanContext.spanId);
+}
+function wrapSpanContext(spanContext) {
+  return new NonRecordingSpan(spanContext);
+}
+var isHex;
+var init_spancontext_utils = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/spancontext-utils.js"() {
+    init_invalid_span_constants();
+    init_NonRecordingSpan();
+    isHex = new Uint8Array([
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]);
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/NoopTracer.js
+function isSpanContext(spanContext) {
+  return spanContext !== null && typeof spanContext === "object" && "spanId" in spanContext && typeof spanContext["spanId"] === "string" && "traceId" in spanContext && typeof spanContext["traceId"] === "string" && "traceFlags" in spanContext && typeof spanContext["traceFlags"] === "number";
+}
+var contextApi, NoopTracer;
+var init_NoopTracer = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/NoopTracer.js"() {
+    init_context2();
+    init_context_utils();
+    init_NonRecordingSpan();
+    init_spancontext_utils();
+    contextApi = ContextAPI.getInstance();
+    NoopTracer = class {
+      // startSpan starts a noop span.
+      startSpan(name2, options, context2 = contextApi.active()) {
+        const root = Boolean(options === null || options === void 0 ? void 0 : options.root);
+        if (root) {
+          return new NonRecordingSpan();
+        }
+        const parentFromContext = context2 && getSpanContext(context2);
+        if (isSpanContext(parentFromContext) && isSpanContextValid(parentFromContext)) {
+          return new NonRecordingSpan(parentFromContext);
+        } else {
+          return new NonRecordingSpan();
+        }
+      }
+      startActiveSpan(name2, arg2, arg3, arg4) {
+        let opts;
+        let ctx;
+        let fn;
+        if (arguments.length < 2) {
+          return;
+        } else if (arguments.length === 2) {
+          fn = arg2;
+        } else if (arguments.length === 3) {
+          opts = arg2;
+          fn = arg3;
+        } else {
+          opts = arg2;
+          ctx = arg3;
+          fn = arg4;
+        }
+        const parentContext = ctx !== null && ctx !== void 0 ? ctx : contextApi.active();
+        const span = this.startSpan(name2, opts, parentContext);
+        const contextWithSpanSet = setSpan(parentContext, span);
+        return contextApi.with(contextWithSpanSet, fn, void 0, span);
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/ProxyTracer.js
+var NOOP_TRACER, ProxyTracer;
+var init_ProxyTracer = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/ProxyTracer.js"() {
+    init_NoopTracer();
+    NOOP_TRACER = new NoopTracer();
+    ProxyTracer = class {
+      constructor(provider, name2, version4, options) {
+        this._provider = provider;
+        this.name = name2;
+        this.version = version4;
+        this.options = options;
+      }
+      startSpan(name2, options, context2) {
+        return this._getTracer().startSpan(name2, options, context2);
+      }
+      startActiveSpan(_name, _options, _context, _fn) {
+        const tracer = this._getTracer();
+        return Reflect.apply(tracer.startActiveSpan, tracer, arguments);
+      }
+      /**
+       * Try to get a tracer from the proxy tracer provider.
+       * If the proxy tracer provider has no delegate, return a noop tracer.
+       */
+      _getTracer() {
+        if (this._delegate) {
+          return this._delegate;
+        }
+        const tracer = this._provider.getDelegateTracer(this.name, this.version, this.options);
+        if (!tracer) {
+          return NOOP_TRACER;
+        }
+        this._delegate = tracer;
+        return this._delegate;
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/NoopTracerProvider.js
+var NoopTracerProvider;
+var init_NoopTracerProvider = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/NoopTracerProvider.js"() {
+    init_NoopTracer();
+    NoopTracerProvider = class {
+      getTracer(_name, _version, _options) {
+        return new NoopTracer();
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/ProxyTracerProvider.js
+var NOOP_TRACER_PROVIDER, ProxyTracerProvider;
+var init_ProxyTracerProvider = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/ProxyTracerProvider.js"() {
+    init_ProxyTracer();
+    init_NoopTracerProvider();
+    NOOP_TRACER_PROVIDER = new NoopTracerProvider();
+    ProxyTracerProvider = class {
+      /**
+       * Get a {@link ProxyTracer}
+       */
+      getTracer(name2, version4, options) {
+        var _a4;
+        return (_a4 = this.getDelegateTracer(name2, version4, options)) !== null && _a4 !== void 0 ? _a4 : new ProxyTracer(this, name2, version4, options);
+      }
+      getDelegate() {
+        var _a4;
+        return (_a4 = this._delegate) !== null && _a4 !== void 0 ? _a4 : NOOP_TRACER_PROVIDER;
+      }
+      /**
+       * Set the delegate tracer provider
+       */
+      setDelegate(delegate) {
+        this._delegate = delegate;
+      }
+      getDelegateTracer(name2, version4, options) {
+        var _a4;
+        return (_a4 = this._delegate) === null || _a4 === void 0 ? void 0 : _a4.getTracer(name2, version4, options);
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/span_kind.js
+var SpanKind;
+var init_span_kind = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/span_kind.js"() {
+    (function(SpanKind2) {
+      SpanKind2[SpanKind2["INTERNAL"] = 0] = "INTERNAL";
+      SpanKind2[SpanKind2["SERVER"] = 1] = "SERVER";
+      SpanKind2[SpanKind2["CLIENT"] = 2] = "CLIENT";
+      SpanKind2[SpanKind2["PRODUCER"] = 3] = "PRODUCER";
+      SpanKind2[SpanKind2["CONSUMER"] = 4] = "CONSUMER";
+    })(SpanKind || (SpanKind = {}));
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/status.js
+var SpanStatusCode;
+var init_status = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace/status.js"() {
+    (function(SpanStatusCode2) {
+      SpanStatusCode2[SpanStatusCode2["UNSET"] = 0] = "UNSET";
+      SpanStatusCode2[SpanStatusCode2["OK"] = 1] = "OK";
+      SpanStatusCode2[SpanStatusCode2["ERROR"] = 2] = "ERROR";
+    })(SpanStatusCode || (SpanStatusCode = {}));
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/context-api.js
+var context;
+var init_context_api = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/context-api.js"() {
+    init_context2();
+    context = ContextAPI.getInstance();
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/metrics/NoopMeterProvider.js
+var NoopMeterProvider, NOOP_METER_PROVIDER;
+var init_NoopMeterProvider = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/metrics/NoopMeterProvider.js"() {
+    init_NoopMeter();
+    NoopMeterProvider = class {
+      getMeter(_name, _version, _options) {
+        return NOOP_METER;
+      }
+    };
+    NOOP_METER_PROVIDER = new NoopMeterProvider();
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/api/metrics.js
+var API_NAME3, MetricsAPI;
+var init_metrics = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/api/metrics.js"() {
+    init_NoopMeterProvider();
+    init_global_utils();
+    init_diag();
+    API_NAME3 = "metrics";
+    MetricsAPI = class _MetricsAPI {
+      /** Empty private constructor prevents end users from constructing a new instance of the API */
+      constructor() {
+      }
+      /** Get the singleton instance of the Metrics API */
+      static getInstance() {
+        if (!this._instance) {
+          this._instance = new _MetricsAPI();
+        }
+        return this._instance;
+      }
+      /**
+       * Set the current global meter provider.
+       * Returns true if the meter provider was successfully registered, else false.
+       */
+      setGlobalMeterProvider(provider) {
+        return registerGlobal(API_NAME3, provider, DiagAPI.instance());
+      }
+      /**
+       * Returns the global meter provider.
+       */
+      getMeterProvider() {
+        return getGlobal(API_NAME3) || NOOP_METER_PROVIDER;
+      }
+      /**
+       * Returns a meter from the global meter provider.
+       */
+      getMeter(name2, version4, options) {
+        return this.getMeterProvider().getMeter(name2, version4, options);
+      }
+      /** Remove the global meter provider */
+      disable() {
+        unregisterGlobal(API_NAME3, DiagAPI.instance());
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/metrics-api.js
+var metrics;
+var init_metrics_api = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/metrics-api.js"() {
+    init_metrics();
+    metrics = MetricsAPI.getInstance();
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/propagation/NoopTextMapPropagator.js
+var NoopTextMapPropagator;
+var init_NoopTextMapPropagator = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/propagation/NoopTextMapPropagator.js"() {
+    NoopTextMapPropagator = class {
+      /** Noop inject function does nothing */
+      inject(_context, _carrier) {
+      }
+      /** Noop extract function does nothing and returns the input context */
+      extract(context2, _carrier) {
+        return context2;
+      }
+      fields() {
+        return [];
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/baggage/context-helpers.js
+function getBaggage(context2) {
+  return context2.getValue(BAGGAGE_KEY) || void 0;
+}
+function getActiveBaggage() {
+  return getBaggage(ContextAPI.getInstance().active());
+}
+function setBaggage(context2, baggage) {
+  return context2.setValue(BAGGAGE_KEY, baggage);
+}
+function deleteBaggage(context2) {
+  return context2.deleteValue(BAGGAGE_KEY);
+}
+var BAGGAGE_KEY;
+var init_context_helpers = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/baggage/context-helpers.js"() {
+    init_context2();
+    init_context();
+    BAGGAGE_KEY = createContextKey("OpenTelemetry Baggage Key");
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/api/propagation.js
+var API_NAME4, NOOP_TEXT_MAP_PROPAGATOR, PropagationAPI;
+var init_propagation = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/api/propagation.js"() {
+    init_global_utils();
+    init_NoopTextMapPropagator();
+    init_TextMapPropagator();
+    init_context_helpers();
+    init_utils();
+    init_diag();
+    API_NAME4 = "propagation";
+    NOOP_TEXT_MAP_PROPAGATOR = new NoopTextMapPropagator();
+    PropagationAPI = class _PropagationAPI {
+      /** Empty private constructor prevents end users from constructing a new instance of the API */
+      constructor() {
+        this.createBaggage = createBaggage;
+        this.getBaggage = getBaggage;
+        this.getActiveBaggage = getActiveBaggage;
+        this.setBaggage = setBaggage;
+        this.deleteBaggage = deleteBaggage;
+      }
+      /** Get the singleton instance of the Propagator API */
+      static getInstance() {
+        if (!this._instance) {
+          this._instance = new _PropagationAPI();
+        }
+        return this._instance;
+      }
+      /**
+       * Set the current propagator.
+       *
+       * @returns true if the propagator was successfully registered, else false
+       */
+      setGlobalPropagator(propagator) {
+        return registerGlobal(API_NAME4, propagator, DiagAPI.instance());
+      }
+      /**
+       * Inject context into a carrier to be propagated inter-process
+       *
+       * @param context Context carrying tracing data to inject
+       * @param carrier carrier to inject context into
+       * @param setter Function used to set values on the carrier
+       */
+      inject(context2, carrier, setter = defaultTextMapSetter) {
+        return this._getGlobalPropagator().inject(context2, carrier, setter);
+      }
+      /**
+       * Extract context from a carrier
+       *
+       * @param context Context which the newly created context will inherit from
+       * @param carrier Carrier to extract context from
+       * @param getter Function used to extract keys from a carrier
+       */
+      extract(context2, carrier, getter = defaultTextMapGetter) {
+        return this._getGlobalPropagator().extract(context2, carrier, getter);
+      }
+      /**
+       * Return a list of all fields which may be used by the propagator.
+       */
+      fields() {
+        return this._getGlobalPropagator().fields();
+      }
+      /** Remove the global propagator */
+      disable() {
+        unregisterGlobal(API_NAME4, DiagAPI.instance());
+      }
+      _getGlobalPropagator() {
+        return getGlobal(API_NAME4) || NOOP_TEXT_MAP_PROPAGATOR;
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/propagation-api.js
+var propagation;
+var init_propagation_api = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/propagation-api.js"() {
+    init_propagation();
+    propagation = PropagationAPI.getInstance();
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/api/trace.js
+var API_NAME5, TraceAPI;
+var init_trace = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/api/trace.js"() {
+    init_global_utils();
+    init_ProxyTracerProvider();
+    init_spancontext_utils();
+    init_context_utils();
+    init_diag();
+    API_NAME5 = "trace";
+    TraceAPI = class _TraceAPI {
+      /** Empty private constructor prevents end users from constructing a new instance of the API */
+      constructor() {
+        this._proxyTracerProvider = new ProxyTracerProvider();
+        this.wrapSpanContext = wrapSpanContext;
+        this.isSpanContextValid = isSpanContextValid;
+        this.deleteSpan = deleteSpan;
+        this.getSpan = getSpan;
+        this.getActiveSpan = getActiveSpan;
+        this.getSpanContext = getSpanContext;
+        this.setSpan = setSpan;
+        this.setSpanContext = setSpanContext;
+      }
+      /** Get the singleton instance of the Trace API */
+      static getInstance() {
+        if (!this._instance) {
+          this._instance = new _TraceAPI();
+        }
+        return this._instance;
+      }
+      /**
+       * Set the current global tracer.
+       *
+       * @returns true if the tracer provider was successfully registered, else false
+       */
+      setGlobalTracerProvider(provider) {
+        const success2 = registerGlobal(API_NAME5, this._proxyTracerProvider, DiagAPI.instance());
+        if (success2) {
+          this._proxyTracerProvider.setDelegate(provider);
+        }
+        return success2;
+      }
+      /**
+       * Returns the global tracer provider.
+       */
+      getTracerProvider() {
+        return getGlobal(API_NAME5) || this._proxyTracerProvider;
+      }
+      /**
+       * Returns a tracer from the global tracer provider.
+       */
+      getTracer(name2, version4) {
+        return this.getTracerProvider().getTracer(name2, version4);
+      }
+      /** Remove the global tracer provider */
+      disable() {
+        unregisterGlobal(API_NAME5, DiagAPI.instance());
+        this._proxyTracerProvider = new ProxyTracerProvider();
+      }
+    };
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace-api.js
+var trace;
+var init_trace_api = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/trace-api.js"() {
+    init_trace();
+    trace = TraceAPI.getInstance();
+  }
+});
+
+// node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/index.js
+var init_esm = __esm({
+  "node_modules/.pnpm/@opentelemetry+api@1.9.1/node_modules/@opentelemetry/api/build/esm/index.js"() {
+    init_TextMapPropagator();
+    init_span_kind();
+    init_status();
+    init_spancontext_utils();
+    init_context_api();
+    init_metrics_api();
+    init_propagation_api();
+    init_trace_api();
+  }
+});
+
+// node_modules/.pnpm/@modelcontextprotocol+server@2.6.0/node_modules/@modelcontextprotocol/server/dist/chunk-DW13PfO2.mjs
 var __create = Object.create;
 var __defProp2 = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getOwnPropNames2 = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJSMin = (cb, mod) => () => (mod || cb((mod = { exports: {} }).exports, mod), mod.exports);
-var __exportAll = (all, symbols) => {
-  let target = {};
-  for (var name2 in all) {
-    __defProp2(target, name2, {
-      get: all[name2],
-      enumerable: true
-    });
-  }
-  if (symbols) {
-    __defProp2(target, Symbol.toStringTag, { value: "Module" });
-  }
-  return target;
-};
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
-    for (var keys = __getOwnPropNames(from), i2 = 0, n = keys.length, key; i2 < n; i2++) {
+    for (var keys = __getOwnPropNames2(from), i2 = 0, n = keys.length, key; i2 < n; i2++) {
       key = keys[i2];
       if (!__hasOwnProp.call(to, key) && key !== except) {
         __defProp2(to, key, {
@@ -44,7 +1317,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   enumerable: true
 }) : target, mod));
 
-// node_modules/.pnpm/@modelcontextprotocol+server@2.4.0/node_modules/@modelcontextprotocol/server/dist/dialects-CDpMbily.mjs
+// node_modules/.pnpm/@modelcontextprotocol+server@2.6.0/node_modules/@modelcontextprotocol/server/dist/dialects-DUu5i6nd.mjs
 var DRAFT_2020_12_URIS = /* @__PURE__ */ new Set(["https://json-schema.org/draft/2020-12/schema", "http://json-schema.org/draft/2020-12/schema"]);
 var DRAFT_2019_09_URIS = /* @__PURE__ */ new Set(["https://json-schema.org/draft/2019-09/schema", "http://json-schema.org/draft/2019-09/schema"]);
 var DRAFT_07_URIS = /* @__PURE__ */ new Set(["https://json-schema.org/draft-07/schema", "http://json-schema.org/draft-07/schema"]);
@@ -2051,10 +3324,10 @@ function nanoidOfLength(length) {
 var duration = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/;
 var extendedDuration = /^[-+]?P(?!$)(?:(?:[-+]?\d+Y)|(?:[-+]?\d+[.,]\d+Y$))?(?:(?:[-+]?\d+M)|(?:[-+]?\d+[.,]\d+M$))?(?:(?:[-+]?\d+W)|(?:[-+]?\d+[.,]\d+W$))?(?:(?:[-+]?\d+D)|(?:[-+]?\d+[.,]\d+D$))?(?:T(?=[\d+-])(?:(?:[-+]?\d+H)|(?:[-+]?\d+[.,]\d+H$))?(?:(?:[-+]?\d+M)|(?:[-+]?\d+[.,]\d+M$))?(?:[-+]?\d+(?:[.,]\d+)?S)?)??$/;
 var guid = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
-var uuid = (version3) => {
-  if (!version3)
+var uuid = (version4) => {
+  if (!version4)
     return /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
-  return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version3}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
+  return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version4}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
 };
 var uuid4 = /* @__PURE__ */ uuid(4);
 var uuid6 = /* @__PURE__ */ uuid(6);
@@ -4928,9 +6201,9 @@ function partPattern(schema) {
     return own2;
   }
   if (def.options) {
-    const sources = def.options.map(partPattern);
-    if (sources.every(Boolean))
-      return `^(${sources.map((s2) => cleanRegex(s2)).join("|")})$`;
+    const sources2 = def.options.map(partPattern);
+    if (sources2.every(Boolean))
+      return `^(${sources2.map((s2) => cleanRegex(s2)).join("|")})$`;
   }
   return leafPattern(schema);
 }
@@ -15673,8 +16946,8 @@ function _stringFormat(Class2, format, fnOrRegex, _params = {}) {
 }
 
 // node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/to-json-schema.js
-function assignProps(target, ...sources) {
-  for (const source of sources) {
+function assignProps(target, ...sources2) {
+  for (const source of sources2) {
     for (const key of Reflect.ownKeys(source)) {
       if (Object.prototype.propertyIsEnumerable.call(source, key)) {
         assignProp(target, key, source[key]);
@@ -17270,15 +18543,15 @@ var initializer2 = (inst, issues) => {
   if (_installedErrorProtos.has(proto))
     return;
   _installedErrorProtos.add(proto);
-  _lazyMethod(proto, "format", (self) => (mapper) => formatError(self, mapper));
-  _lazyMethod(proto, "flatten", (self) => (mapper) => flattenError(self, mapper));
-  _lazyMethod(proto, "addIssue", (self) => (issue2) => {
-    self.issues.push(issue2);
-    self.message = JSON.stringify(self.issues, jsonStringifyReplacer, 2);
+  _lazyMethod(proto, "format", (self2) => (mapper) => formatError(self2, mapper));
+  _lazyMethod(proto, "flatten", (self2) => (mapper) => flattenError(self2, mapper));
+  _lazyMethod(proto, "addIssue", (self2) => (issue2) => {
+    self2.issues.push(issue2);
+    self2.message = JSON.stringify(self2.issues, jsonStringifyReplacer, 2);
   });
-  _lazyMethod(proto, "addIssues", (self) => (issues2) => {
-    self.issues.push(...issues2);
-    self.message = JSON.stringify(self.issues, jsonStringifyReplacer, 2);
+  _lazyMethod(proto, "addIssues", (self2) => (issues2) => {
+    self2.issues.push(...issues2);
+    self2.message = JSON.stringify(self2.issues, jsonStringifyReplacer, 2);
   });
   Object.defineProperty(proto, "isEmpty", {
     configurable: true,
@@ -18124,7 +19397,7 @@ var ZodObject = /* @__PURE__ */ $constructor("ZodObject", (inst, def) => {
   $ZodObjectJIT.init(inst, def);
   ZodType.init(inst, def);
   inst._zod.processJSONSchema = (ctx, json2, params) => objectProcessor(inst, ctx, json2, params);
-  util_exports.installLazyProp(inst, "shape", (self) => self._zod.def.shape, false);
+  util_exports.installLazyProp(inst, "shape", (self2) => self2._zod.def.shape, false);
 }, {
   keyof() {
     return _enum2(Object.keys(this._zod.def.shape));
@@ -19543,10 +20816,10 @@ function fromJSONSchema(schema, params) {
   } catch {
     throw new Error("fromJSONSchema input is not valid JSON (possibly cyclic); use $defs/$ref for recursive schemas");
   }
-  const version3 = detectVersion(normalized, params?.defaultTarget);
+  const version4 = detectVersion(normalized, params?.defaultTarget);
   const defs = normalized.$defs || normalized.definitions || {};
   const ctx = {
-    version: version3,
+    version: version4,
     defs,
     refs: /* @__PURE__ */ new Map(),
     processing: /* @__PURE__ */ new Set(),
@@ -19778,7 +21051,7 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
-// node_modules/.pnpm/@modelcontextprotocol+core@2.4.0/node_modules/@modelcontextprotocol/core/dist/schemas-DscsoNZN.mjs
+// node_modules/.pnpm/@modelcontextprotocol+core@2.6.0/node_modules/@modelcontextprotocol/core/dist/schemas-BYQFHtSy.mjs
 var LATEST_PROTOCOL_VERSION = "2025-11-25";
 var DEFAULT_NEGOTIATED_PROTOCOL_VERSION = "2025-03-26";
 var SUPPORTED_PROTOCOL_VERSIONS = [
@@ -19795,15 +21068,65 @@ var SERVER_INFO_META_KEY = "io.modelcontextprotocol/serverInfo";
 var CLIENT_CAPABILITIES_META_KEY = "io.modelcontextprotocol/clientCapabilities";
 var SUBSCRIPTION_ID_META_KEY = "io.modelcontextprotocol/subscriptionId";
 var LOG_LEVEL_META_KEY = "io.modelcontextprotocol/logLevel";
+var TRACEPARENT_META_KEY = "traceparent";
+var TRACESTATE_META_KEY = "tracestate";
+var BAGGAGE_META_KEY = "baggage";
 var JSONRPC_VERSION = "2.0";
+var MAX_ISSUES = 10;
+function limitIssues(schema) {
+  let count = 0;
+  let limited;
+  function build2() {
+    const def = schema._zod.def;
+    const item = def.type === "array" ? def.element : def.valueType;
+    const counted = clone(item);
+    counted._zod.run = (payload, ctx) => {
+      if (count >= MAX_ISSUES) return payload;
+      const result = item._zod.run(payload, ctx);
+      count += result.issues.length;
+      return result;
+    };
+    return clone(schema, {
+      ...def,
+      [def.type === "array" ? "element" : "valueType"]: counted
+    });
+  }
+  schema._zod.run = (payload, ctx) => {
+    const outer = count;
+    count = 0;
+    try {
+      const result = (limited ??= build2())._zod.run(payload, ctx);
+      if (count >= MAX_ISSUES) {
+        if (result.issues.length === 0) result.issues.push({
+          code: "custom",
+          input: payload.value
+        });
+        for (const issue2 of result.issues) Object.assign(issue2, { continue: false });
+      }
+      return result;
+    } finally {
+      count = outer;
+    }
+  };
+  return schema;
+}
+function arrayOf(item) {
+  return limitIssues(array(item));
+}
+function recordOf(value) {
+  return limitIssues(record(string2(), value));
+}
+var JSONNumberSchema = any().refine((value) => typeof value === "number" && !Number.isNaN(value)).meta({ type: "number" });
 var JSONValueSchema = lazy(() => union([
   string2(),
-  number2(),
+  JSONNumberSchema,
   boolean2(),
   _null3(),
   record(string2(), JSONValueSchema),
   array(JSONValueSchema)
-]));
+]).check((ctx) => {
+  for (const issue2 of ctx.issues) Object.assign(issue2, { continue: false });
+}));
 var JSONObjectSchema = record(string2(), JSONValueSchema);
 var JSONArraySchema = array(JSONValueSchema);
 var ProgressTokenSchema = union([string2(), number2().int()]);
@@ -19872,10 +21195,10 @@ var CancelledNotificationSchema = NotificationSchema.extend({
 var IconSchema = object({
   src: string2(),
   mimeType: string2().optional(),
-  sizes: array(string2()).optional(),
+  sizes: arrayOf(string2()).optional(),
   theme: _enum2(["light", "dark"]).optional()
 });
-var IconsSchema = object({ icons: array(IconSchema).optional() });
+var IconsSchema = object({ icons: arrayOf(IconSchema).optional() });
 var BaseMetadataSchema = object({
   name: string2(),
   title: string2().optional()
@@ -19887,14 +21210,14 @@ var ImplementationSchema = BaseMetadataSchema.extend({
   websiteUrl: string2().optional(),
   description: string2().optional()
 });
-var FormElicitationCapabilitySchema = intersection(object({ applyDefaults: boolean2().optional() }), JSONObjectSchema);
+var FormElicitationCapabilitySchema = intersection(object({ applyDefaults: boolean2().optional() }), JSONObjectSchema.overwrite(({ applyDefaults: _applyDefaults, ...rest }) => rest));
 var ElicitationCapabilitySchema = preprocess((value) => {
   if (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0) return { form: {} };
   return value;
 }, intersection(object({
   form: FormElicitationCapabilitySchema.optional(),
   url: JSONObjectSchema.optional()
-}), JSONObjectSchema.optional()));
+}), JSONObjectSchema.overwrite(({ form: _form, url: _url2, ...rest }) => rest).optional()));
 var ClientTasksCapabilitySchema = looseObject({
   list: JSONObjectSchema.optional(),
   cancel: JSONObjectSchema.optional(),
@@ -19909,7 +21232,7 @@ var ServerTasksCapabilitySchema = looseObject({
   requests: looseObject({ tools: looseObject({ call: JSONObjectSchema.optional() }).optional() }).optional()
 });
 var ClientCapabilitiesSchema = object({
-  experimental: record(string2(), JSONObjectSchema).optional(),
+  experimental: recordOf(JSONObjectSchema).optional(),
   sampling: object({
     context: JSONObjectSchema.optional(),
     tools: JSONObjectSchema.optional()
@@ -19917,7 +21240,7 @@ var ClientCapabilitiesSchema = object({
   elicitation: ElicitationCapabilitySchema.optional(),
   roots: object({ listChanged: boolean2().optional() }).optional(),
   tasks: ClientTasksCapabilitySchema.optional(),
-  extensions: record(string2(), JSONObjectSchema).optional()
+  extensions: recordOf(JSONObjectSchema).optional()
 });
 var InitializeRequestParamsSchema = BaseRequestParamsSchema.extend({
   protocolVersion: string2(),
@@ -19929,7 +21252,7 @@ var InitializeRequestSchema = RequestSchema.extend({
   params: InitializeRequestParamsSchema
 });
 var ServerCapabilitiesSchema = object({
-  experimental: record(string2(), JSONObjectSchema).optional(),
+  experimental: recordOf(JSONObjectSchema).optional(),
   logging: JSONObjectSchema.optional(),
   completions: JSONObjectSchema.optional(),
   prompts: object({ listChanged: boolean2().optional() }).optional(),
@@ -19939,7 +21262,7 @@ var ServerCapabilitiesSchema = object({
   }).optional(),
   tools: object({ listChanged: boolean2().optional() }).optional(),
   tasks: ServerTasksCapabilitySchema.optional(),
-  extensions: record(string2(), JSONObjectSchema).optional()
+  extensions: recordOf(JSONObjectSchema).optional()
 });
 var InitializeResultSchema = ResultSchema.extend({
   protocolVersion: string2(),
@@ -19956,7 +21279,7 @@ var DiscoverRequestSchema = RequestSchema.extend({
   params: BaseRequestParamsSchema.optional()
 });
 var DiscoverResultSchema = ResultSchema.extend({
-  supportedVersions: array(string2()),
+  supportedVersions: arrayOf(string2()),
   capabilities: ServerCapabilitiesSchema,
   instructions: string2().optional()
 });
@@ -19998,7 +21321,7 @@ var Base64Schema = string2().refine((val) => {
 var BlobResourceContentsSchema = ResourceContentsSchema.extend({ blob: Base64Schema });
 var RoleSchema = _enum2(["user", "assistant"]);
 var AnnotationsSchema = object({
-  audience: array(RoleSchema).optional(),
+  audience: arrayOf(RoleSchema).optional(),
   priority: number2().min(0).max(1).optional(),
   lastModified: iso_exports.datetime({ offset: true }).optional()
 });
@@ -20022,16 +21345,16 @@ var ResourceTemplateSchema = object({
   _meta: optional(looseObject({}))
 });
 var ListResourcesRequestSchema = PaginatedRequestSchema.extend({ method: literal("resources/list") });
-var ListResourcesResultSchema = PaginatedResultSchema.extend({ resources: array(ResourceSchema) });
+var ListResourcesResultSchema = PaginatedResultSchema.extend({ resources: arrayOf(ResourceSchema) });
 var ListResourceTemplatesRequestSchema = PaginatedRequestSchema.extend({ method: literal("resources/templates/list") });
-var ListResourceTemplatesResultSchema = PaginatedResultSchema.extend({ resourceTemplates: array(ResourceTemplateSchema) });
+var ListResourceTemplatesResultSchema = PaginatedResultSchema.extend({ resourceTemplates: arrayOf(ResourceTemplateSchema) });
 var ResourceRequestParamsSchema = BaseRequestParamsSchema.extend({ uri: string2() });
 var ReadResourceRequestParamsSchema = ResourceRequestParamsSchema;
 var ReadResourceRequestSchema = RequestSchema.extend({
   method: literal("resources/read"),
   params: ReadResourceRequestParamsSchema
 });
-var ReadResourceResultSchema = ResultSchema.extend({ contents: array(union([TextResourceContentsSchema, BlobResourceContentsSchema])) });
+var ReadResourceResultSchema = ResultSchema.extend({ contents: arrayOf(union([TextResourceContentsSchema, BlobResourceContentsSchema])) });
 var ResourceListChangedNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/resources/list_changed"),
   params: NotificationsParamsSchema.optional()
@@ -20050,7 +21373,7 @@ var SubscriptionFilterSchema = object({
   toolsListChanged: boolean2().optional(),
   promptsListChanged: boolean2().optional(),
   resourcesListChanged: boolean2().optional(),
-  resourceSubscriptions: array(string2()).optional()
+  resourceSubscriptions: arrayOf(string2()).optional()
 });
 var SubscriptionsListenRequestParamsSchema = BaseRequestParamsSchema.extend({ notifications: SubscriptionFilterSchema });
 var SubscriptionsListenRequestSchema = RequestSchema.extend({
@@ -20078,14 +21401,14 @@ var PromptSchema = object({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
   description: optional(string2()),
-  arguments: optional(array(PromptArgumentSchema)),
+  arguments: optional(arrayOf(PromptArgumentSchema)),
   _meta: optional(looseObject({}))
 });
 var ListPromptsRequestSchema = PaginatedRequestSchema.extend({ method: literal("prompts/list") });
-var ListPromptsResultSchema = PaginatedResultSchema.extend({ prompts: array(PromptSchema) });
+var ListPromptsResultSchema = PaginatedResultSchema.extend({ prompts: arrayOf(PromptSchema) });
 var GetPromptRequestParamsSchema = BaseRequestParamsSchema.extend({
   name: string2(),
-  arguments: record(string2(), string2()).optional()
+  arguments: recordOf(string2()).optional()
 });
 var GetPromptRequestSchema = RequestSchema.extend({
   method: literal("prompts/get"),
@@ -20138,7 +21461,7 @@ var PromptMessageSchema = object({
 });
 var GetPromptResultSchema = ResultSchema.extend({
   description: string2().optional(),
-  messages: array(PromptMessageSchema)
+  messages: arrayOf(PromptMessageSchema)
 });
 var PromptListChangedNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/prompts/list_changed"),
@@ -20162,8 +21485,8 @@ var ToolSchema = object({
   description: string2().optional(),
   inputSchema: object({
     type: literal("object"),
-    properties: record(string2(), JSONValueSchema).optional(),
-    required: array(string2()).optional()
+    properties: recordOf(JSONValueSchema).optional(),
+    required: arrayOf(string2()).optional()
   }).catchall(unknown()),
   outputSchema: looseObject({ $schema: string2().optional() }).optional(),
   annotations: ToolAnnotationsSchema.optional(),
@@ -20171,9 +21494,9 @@ var ToolSchema = object({
   _meta: record(string2(), unknown()).optional()
 });
 var ListToolsRequestSchema = PaginatedRequestSchema.extend({ method: literal("tools/list") });
-var ListToolsResultSchema = PaginatedResultSchema.extend({ tools: array(ToolSchema) });
+var ListToolsResultSchema = PaginatedResultSchema.extend({ tools: arrayOf(ToolSchema) });
 var CallToolResultSchema = ResultSchema.extend({
-  content: array(ContentBlockSchema).default([]),
+  content: arrayOf(ContentBlockSchema).default([]),
   structuredContent: unknown().optional(),
   isError: boolean2().optional()
 });
@@ -20220,7 +21543,7 @@ var LoggingMessageNotificationSchema = NotificationSchema.extend({
 });
 var ModelHintSchema = object({ name: string2().optional() });
 var ModelPreferencesSchema = object({
-  hints: array(ModelHintSchema).optional(),
+  hints: arrayOf(ModelHintSchema).optional(),
   costPriority: number2().min(0).max(1).optional(),
   speedPriority: number2().min(0).max(1).optional(),
   intelligencePriority: number2().min(0).max(1).optional()
@@ -20233,7 +21556,7 @@ var ToolChoiceSchema = object({ mode: _enum2([
 var ToolResultContentSchema = object({
   type: literal("tool_result"),
   toolUseId: string2().describe("The unique identifier for the corresponding tool call."),
-  content: array(ContentBlockSchema),
+  content: arrayOf(ContentBlockSchema),
   structuredContent: unknown().optional(),
   isError: boolean2().optional(),
   _meta: record(string2(), unknown()).optional()
@@ -20252,11 +21575,11 @@ var SamplingMessageContentBlockSchema = discriminatedUnion("type", [
 ]);
 var SamplingMessageSchema = object({
   role: RoleSchema,
-  content: union([SamplingMessageContentBlockSchema, array(SamplingMessageContentBlockSchema)]),
+  content: union([SamplingMessageContentBlockSchema, arrayOf(SamplingMessageContentBlockSchema)]),
   _meta: record(string2(), unknown()).optional()
 });
 var CreateMessageRequestParamsSchema = TaskAugmentedRequestParamsSchema.extend({
-  messages: array(SamplingMessageSchema),
+  messages: arrayOf(SamplingMessageSchema),
   modelPreferences: ModelPreferencesSchema.optional(),
   systemPrompt: string2().optional(),
   includeContext: _enum2([
@@ -20266,9 +21589,9 @@ var CreateMessageRequestParamsSchema = TaskAugmentedRequestParamsSchema.extend({
   ]).optional(),
   temperature: number2().optional(),
   maxTokens: number2().int(),
-  stopSequences: array(string2()).optional(),
+  stopSequences: arrayOf(string2()).optional(),
   metadata: JSONObjectSchema.optional(),
-  tools: array(ToolSchema).optional(),
+  tools: arrayOf(ToolSchema).optional(),
   toolChoice: ToolChoiceSchema.optional()
 });
 var CreateMessageRequestSchema = RequestSchema.extend({
@@ -20294,7 +21617,7 @@ var CreateMessageResultWithToolsSchema = ResultSchema.extend({
     "toolUse"
   ]).or(string2())),
   role: RoleSchema,
-  content: union([SamplingMessageContentBlockSchema, array(SamplingMessageContentBlockSchema)])
+  content: union([SamplingMessageContentBlockSchema, arrayOf(SamplingMessageContentBlockSchema)])
 });
 var BooleanSchemaSchema = object({
   type: literal("boolean"),
@@ -20328,14 +21651,14 @@ var UntitledSingleSelectEnumSchemaSchema = object({
   type: literal("string"),
   title: string2().optional(),
   description: string2().optional(),
-  enum: array(string2()),
+  enum: arrayOf(string2()),
   default: string2().optional()
 });
 var TitledSingleSelectEnumSchemaSchema = object({
   type: literal("string"),
   title: string2().optional(),
   description: string2().optional(),
-  oneOf: array(object({
+  oneOf: arrayOf(object({
     const: string2(),
     title: string2()
   })),
@@ -20345,8 +21668,8 @@ var LegacyTitledEnumSchemaSchema = object({
   type: literal("string"),
   title: string2().optional(),
   description: string2().optional(),
-  enum: array(string2()),
-  enumNames: array(string2()).optional(),
+  enum: arrayOf(string2()),
+  enumNames: arrayOf(string2()).optional(),
   default: string2().optional()
 });
 var SingleSelectEnumSchemaSchema = union([UntitledSingleSelectEnumSchemaSchema, TitledSingleSelectEnumSchemaSchema]);
@@ -20358,9 +21681,9 @@ var UntitledMultiSelectEnumSchemaSchema = object({
   maxItems: number2().optional(),
   items: object({
     type: literal("string"),
-    enum: array(string2())
+    enum: arrayOf(string2())
   }),
-  default: array(string2()).optional()
+  default: arrayOf(string2()).optional()
 });
 var TitledMultiSelectEnumSchemaSchema = object({
   type: literal("array"),
@@ -20368,11 +21691,11 @@ var TitledMultiSelectEnumSchemaSchema = object({
   description: string2().optional(),
   minItems: number2().optional(),
   maxItems: number2().optional(),
-  items: object({ anyOf: array(object({
+  items: object({ anyOf: arrayOf(object({
     const: string2(),
     title: string2()
   })) }),
-  default: array(string2()).optional()
+  default: arrayOf(string2()).optional()
 });
 var MultiSelectEnumSchemaSchema = union([UntitledMultiSelectEnumSchemaSchema, TitledMultiSelectEnumSchemaSchema]);
 var EnumSchemaSchema = union([
@@ -20391,8 +21714,8 @@ var ElicitRequestFormParamsSchema = TaskAugmentedRequestParamsSchema.extend({
   message: string2(),
   requestedSchema: object({
     type: literal("object"),
-    properties: record(string2(), PrimitiveSchemaDefinitionSchema),
-    required: array(string2()).optional()
+    properties: recordOf(PrimitiveSchemaDefinitionSchema),
+    required: arrayOf(string2()).optional()
   }).catchall(unknown())
 });
 var ElicitRequestURLParamsSchema = TaskAugmentedRequestParamsSchema.extend({
@@ -20417,11 +21740,11 @@ var ElicitResultSchema = ResultSchema.extend({
     "decline",
     "cancel"
   ]),
-  content: preprocess((val) => val === null ? void 0 : val, record(string2(), union([
+  content: preprocess((val) => val === null ? void 0 : val, recordOf(union([
     string2(),
     number2(),
     boolean2(),
-    array(string2())
+    arrayOf(string2())
   ])).optional())
 });
 var ResourceTemplateReferenceSchema = object({
@@ -20438,14 +21761,14 @@ var CompleteRequestParamsSchema = BaseRequestParamsSchema.extend({
     name: string2(),
     value: string2()
   }),
-  context: object({ arguments: record(string2(), string2()).optional() }).optional()
+  context: object({ arguments: recordOf(string2()).optional() }).optional()
 });
 var CompleteRequestSchema = RequestSchema.extend({
   method: literal("completion/complete"),
   params: CompleteRequestParamsSchema
 });
 var CompleteResultSchema = ResultSchema.extend({ completion: looseObject({
-  values: array(string2()).max(100),
+  values: limitIssues(array(string2()).max(100)),
   total: optional(number2().int()),
   hasMore: optional(boolean2())
 }) });
@@ -20458,7 +21781,7 @@ var ListRootsRequestSchema = RequestSchema.extend({
   method: literal("roots/list"),
   params: BaseRequestParamsSchema.optional()
 });
-var ListRootsResultSchema = ResultSchema.extend({ roots: array(RootSchema) });
+var ListRootsResultSchema = ResultSchema.extend({ roots: arrayOf(RootSchema) });
 var RootsListChangedNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/roots/list_changed"),
   params: NotificationsParamsSchema.optional()
@@ -20500,7 +21823,7 @@ var GetTaskPayloadRequestSchema = RequestSchema.extend({
 });
 var GetTaskPayloadResultSchema = ResultSchema.loose();
 var ListTasksRequestSchema = PaginatedRequestSchema.extend({ method: literal("tasks/list") });
-var ListTasksResultSchema = PaginatedResultSchema.extend({ tasks: array(TaskSchema) });
+var ListTasksResultSchema = PaginatedResultSchema.extend({ tasks: arrayOf(TaskSchema) });
 var CancelTaskRequestSchema = RequestSchema.extend({
   method: literal("tasks/cancel"),
   params: BaseRequestParamsSchema.extend({ taskId: string2() })
@@ -20568,161 +21891,8 @@ var ServerResultSchema = union([
   SubscriptionsListenResultSchema
 ]);
 
-// node_modules/.pnpm/@modelcontextprotocol+core@2.4.0/node_modules/@modelcontextprotocol/core/dist/auth-UMQCo-ad.mjs
-var SafeUrlSchema = url().superRefine((val, ctx) => {
-  if (!URL.canParse(val)) {
-    ctx.addIssue({
-      code: ZodIssueCode.custom,
-      message: "URL must be parseable",
-      fatal: true
-    });
-    return NEVER;
-  }
-}).refine((url2) => {
-  const u = new URL(url2);
-  return u.protocol !== "javascript:" && u.protocol !== "data:" && u.protocol !== "vbscript:";
-}, { message: "URL cannot use javascript:, data:, or vbscript: scheme" });
-var OAuthProtectedResourceMetadataSchema = looseObject({
-  resource: string2().url(),
-  authorization_servers: array(SafeUrlSchema).optional(),
-  jwks_uri: string2().url().optional(),
-  scopes_supported: array(string2()).optional(),
-  bearer_methods_supported: array(string2()).optional(),
-  resource_signing_alg_values_supported: array(string2()).optional(),
-  resource_name: string2().optional(),
-  resource_documentation: string2().optional(),
-  resource_policy_uri: string2().url().optional(),
-  resource_tos_uri: string2().url().optional(),
-  tls_client_certificate_bound_access_tokens: boolean2().optional(),
-  authorization_details_types_supported: array(string2()).optional(),
-  dpop_signing_alg_values_supported: array(string2()).optional(),
-  dpop_bound_access_tokens_required: boolean2().optional()
-});
-var OAuthMetadataSchema = looseObject({
-  issuer: string2(),
-  authorization_endpoint: SafeUrlSchema,
-  token_endpoint: SafeUrlSchema,
-  registration_endpoint: SafeUrlSchema.optional(),
-  scopes_supported: array(string2()).optional(),
-  response_types_supported: array(string2()),
-  response_modes_supported: array(string2()).optional(),
-  grant_types_supported: array(string2()).optional(),
-  token_endpoint_auth_methods_supported: array(string2()).optional(),
-  token_endpoint_auth_signing_alg_values_supported: array(string2()).optional(),
-  service_documentation: SafeUrlSchema.optional(),
-  revocation_endpoint: SafeUrlSchema.optional(),
-  revocation_endpoint_auth_methods_supported: array(string2()).optional(),
-  revocation_endpoint_auth_signing_alg_values_supported: array(string2()).optional(),
-  introspection_endpoint: string2().optional(),
-  introspection_endpoint_auth_methods_supported: array(string2()).optional(),
-  introspection_endpoint_auth_signing_alg_values_supported: array(string2()).optional(),
-  code_challenge_methods_supported: array(string2()).optional(),
-  client_id_metadata_document_supported: boolean2().optional(),
-  authorization_response_iss_parameter_supported: boolean2().optional().catch(void 0),
-  dpop_signing_alg_values_supported: array(string2()).optional()
-});
-var OpenIdProviderMetadataSchema = looseObject({
-  issuer: string2(),
-  authorization_endpoint: SafeUrlSchema,
-  token_endpoint: SafeUrlSchema,
-  userinfo_endpoint: SafeUrlSchema.optional(),
-  jwks_uri: SafeUrlSchema,
-  registration_endpoint: SafeUrlSchema.optional(),
-  scopes_supported: array(string2()).optional(),
-  response_types_supported: array(string2()),
-  response_modes_supported: array(string2()).optional(),
-  grant_types_supported: array(string2()).optional(),
-  acr_values_supported: array(string2()).optional(),
-  subject_types_supported: array(string2()),
-  id_token_signing_alg_values_supported: array(string2()),
-  id_token_encryption_alg_values_supported: array(string2()).optional(),
-  id_token_encryption_enc_values_supported: array(string2()).optional(),
-  userinfo_signing_alg_values_supported: array(string2()).optional(),
-  userinfo_encryption_alg_values_supported: array(string2()).optional(),
-  userinfo_encryption_enc_values_supported: array(string2()).optional(),
-  request_object_signing_alg_values_supported: array(string2()).optional(),
-  request_object_encryption_alg_values_supported: array(string2()).optional(),
-  request_object_encryption_enc_values_supported: array(string2()).optional(),
-  token_endpoint_auth_methods_supported: array(string2()).optional(),
-  token_endpoint_auth_signing_alg_values_supported: array(string2()).optional(),
-  display_values_supported: array(string2()).optional(),
-  claim_types_supported: array(string2()).optional(),
-  claims_supported: array(string2()).optional(),
-  service_documentation: string2().optional(),
-  claims_locales_supported: array(string2()).optional(),
-  ui_locales_supported: array(string2()).optional(),
-  claims_parameter_supported: boolean2().optional(),
-  request_parameter_supported: boolean2().optional(),
-  request_uri_parameter_supported: boolean2().optional(),
-  require_request_uri_registration: boolean2().optional(),
-  op_policy_uri: SafeUrlSchema.optional(),
-  op_tos_uri: SafeUrlSchema.optional(),
-  client_id_metadata_document_supported: boolean2().optional(),
-  authorization_response_iss_parameter_supported: boolean2().optional().catch(void 0)
-});
-var OpenIdProviderDiscoveryMetadataSchema = object({
-  ...OpenIdProviderMetadataSchema.shape,
-  ...OAuthMetadataSchema.pick({ code_challenge_methods_supported: true }).shape
-});
-var OAuthTokensSchema = object({
-  access_token: string2(),
-  id_token: string2().optional(),
-  token_type: string2(),
-  expires_in: coerce_exports.number().optional(),
-  scope: string2().optional(),
-  refresh_token: string2().optional(),
-  issuer: string2().optional().catch(void 0)
-}).strip();
-var IdJagTokenExchangeResponseSchema = object({
-  issued_token_type: literal("urn:ietf:params:oauth:token-type:id-jag"),
-  access_token: string2(),
-  token_type: string2().optional(),
-  expires_in: number2().optional(),
-  scope: string2().optional()
-}).strip();
-var OAuthErrorResponseSchema = object({
-  error: string2(),
-  error_description: string2().optional(),
-  error_uri: string2().optional()
-});
-var OptionalSafeUrlSchema = SafeUrlSchema.optional().or(literal("").transform(() => void 0));
-var OAuthClientMetadataSchema = object({
-  redirect_uris: array(SafeUrlSchema),
-  token_endpoint_auth_method: string2().optional(),
-  grant_types: array(string2()).optional(),
-  response_types: array(string2()).optional(),
-  application_type: string2().optional(),
-  client_name: string2().optional(),
-  client_uri: SafeUrlSchema.optional(),
-  logo_uri: OptionalSafeUrlSchema,
-  scope: string2().optional(),
-  contacts: array(string2()).optional(),
-  tos_uri: OptionalSafeUrlSchema,
-  policy_uri: string2().optional(),
-  jwks_uri: SafeUrlSchema.optional(),
-  jwks: any().optional(),
-  software_id: string2().optional(),
-  software_version: string2().optional(),
-  software_statement: string2().optional()
-}).strip();
-var OAuthClientInformationSchema = object({
-  client_id: string2(),
-  client_secret: string2().optional(),
-  client_id_issued_at: number2().optional(),
-  client_secret_expires_at: number2().optional(),
-  issuer: string2().optional().catch(void 0)
-}).strip();
-var OAuthClientInformationFullSchema = OAuthClientMetadataSchema.merge(OAuthClientInformationSchema);
-var OAuthClientRegistrationErrorSchema = object({
-  error: string2(),
-  error_description: string2().optional()
-}).strip();
-var OAuthTokenRevocationRequestSchema = object({
-  token: string2(),
-  token_type_hint: string2().optional()
-}).strip();
-
-// node_modules/.pnpm/@modelcontextprotocol+server@2.4.0/node_modules/@modelcontextprotocol/server/dist/src-DdvbAHrR.mjs
+// node_modules/.pnpm/@modelcontextprotocol+server@2.6.0/node_modules/@modelcontextprotocol/server/dist/src-Bhyim4Xz.mjs
+init_esm();
 var BRANDS = /* @__PURE__ */ Symbol.for("mcp.sdk.errorBrands");
 function stampErrorBrands(instance, ctor) {
   const brands = /* @__PURE__ */ new Set();
@@ -20940,27 +22110,58 @@ function missingClientCapabilities(required2, declared) {
 }
 var FIRST_MODERN_PROTOCOL_VERSION = "2026-07-28";
 var SUPPORTED_MODERN_PROTOCOL_VERSIONS = [FIRST_MODERN_PROTOCOL_VERSION];
-function isModernProtocolVersion(version3) {
-  return version3 >= FIRST_MODERN_PROTOCOL_VERSION;
+function isModernProtocolVersion(version4) {
+  return version4 >= FIRST_MODERN_PROTOCOL_VERSION;
 }
 function legacyProtocolVersions(versions) {
-  return versions.filter((version3) => !isModernProtocolVersion(version3));
+  return versions.filter((version4) => !isModernProtocolVersion(version4));
 }
 function modernProtocolVersions(versions) {
-  return versions.filter((version3) => isModernProtocolVersion(version3));
+  return versions.filter((version4) => isModernProtocolVersion(version4));
 }
-function appendTextFallbackForNonObject(result) {
-  const sc = result.structuredContent;
-  if (sc === void 0) return result;
-  if (!(typeof sc !== "object" || sc === null || Array.isArray(sc))) return result;
-  if (result.content?.some((c) => c.type === "text") ?? false) return result;
-  return {
-    ...result,
-    content: [...result.content ?? [], {
-      type: "text",
-      text: JSON.stringify(sc)
-    }]
+var MAX_ISSUES2 = 10;
+function limitIssues2(schema) {
+  let count = 0;
+  let limited;
+  function build$2() {
+    const def = schema._zod.def;
+    const item = def.type === "array" ? def.element : def.valueType;
+    const counted = clone(item);
+    counted._zod.run = (payload, ctx) => {
+      if (count >= MAX_ISSUES2) return payload;
+      const result = item._zod.run(payload, ctx);
+      count += result.issues.length;
+      return result;
+    };
+    return clone(schema, {
+      ...def,
+      [def.type === "array" ? "element" : "valueType"]: counted
+    });
+  }
+  schema._zod.run = (payload, ctx) => {
+    const outer = count;
+    count = 0;
+    try {
+      const result = (limited ??= build$2())._zod.run(payload, ctx);
+      if (count >= MAX_ISSUES2) {
+        if (result.issues.length === 0) result.issues.push({
+          code: "custom",
+          input: payload.value
+        });
+        for (const issue2 of result.issues) Object.assign(issue2, { continue: false });
+      }
+      return result;
+    } finally {
+      count = outer;
+    }
   };
+  return schema;
+}
+function arrayOf2(item) {
+  return limitIssues2(array(item));
+}
+function recordOf2(value) {
+  return limitIssues2(record(string2(), value));
 }
 var TOOL_RESULT_FOREIGN_FAMILY_KEYS = [
   "task",
@@ -20975,14 +22176,17 @@ function normalizeContentlessToolResult(value) {
   };
 }
 function build$1() {
+  const JSONNumberSchema2 = any().refine((value) => typeof value === "number" && !Number.isNaN(value)).meta({ type: "number" });
   const JSONValueSchema$1 = lazy(() => union([
     string2(),
-    number2(),
+    JSONNumberSchema2,
     boolean2(),
     _null3(),
     record(string2(), JSONValueSchema$1),
     array(JSONValueSchema$1)
-  ]));
+  ]).check((ctx) => {
+    for (const issue2 of ctx.issues) Object.assign(issue2, { continue: false });
+  }));
   const JSONObjectSchema$1 = record(string2(), JSONValueSchema$1);
   const ProgressTokenSchema$1 = union([string2(), number2().int()]);
   const CursorSchema$1 = string2();
@@ -21017,10 +22221,10 @@ function build$1() {
   const IconSchema$1 = object({
     src: string2(),
     mimeType: string2().optional(),
-    sizes: array(string2()).optional(),
+    sizes: arrayOf2(string2()).optional(),
     theme: _enum2(["light", "dark"]).optional()
   });
-  const IconsSchema$1 = object({ icons: array(IconSchema$1).optional() });
+  const IconsSchema$1 = object({ icons: arrayOf2(IconSchema$1).optional() });
   const BaseMetadataSchema$1 = object({
     name: string2(),
     title: string2().optional()
@@ -21032,14 +22236,14 @@ function build$1() {
     websiteUrl: string2().optional(),
     description: string2().optional()
   });
-  const FormElicitationCapabilitySchema2 = intersection(object({ applyDefaults: boolean2().optional() }), JSONObjectSchema$1);
+  const FormElicitationCapabilitySchema2 = intersection(object({ applyDefaults: boolean2().optional() }), JSONObjectSchema$1.overwrite(({ applyDefaults: _applyDefaults, ...rest }) => rest));
   const ElicitationCapabilitySchema2 = preprocess((value) => {
     if (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0) return { form: {} };
     return value;
   }, intersection(object({
     form: FormElicitationCapabilitySchema2.optional(),
     url: JSONObjectSchema$1.optional()
-  }), JSONObjectSchema$1.optional()));
+  }), JSONObjectSchema$1.overwrite(({ form: _form, url: _url2, ...rest }) => rest).optional()));
   const ClientTasksCapabilitySchema$1 = looseObject({
     list: JSONObjectSchema$1.optional(),
     cancel: JSONObjectSchema$1.optional(),
@@ -21054,7 +22258,7 @@ function build$1() {
     requests: looseObject({ tools: looseObject({ call: JSONObjectSchema$1.optional() }).optional() }).optional()
   });
   const ClientCapabilitiesSchema$1 = object({
-    experimental: record(string2(), JSONObjectSchema$1).optional(),
+    experimental: recordOf2(JSONObjectSchema$1).optional(),
     sampling: object({
       context: JSONObjectSchema$1.optional(),
       tools: JSONObjectSchema$1.optional()
@@ -21062,7 +22266,7 @@ function build$1() {
     elicitation: ElicitationCapabilitySchema2.optional(),
     roots: object({ listChanged: boolean2().optional() }).optional(),
     tasks: ClientTasksCapabilitySchema$1.optional(),
-    extensions: record(string2(), JSONObjectSchema$1).optional()
+    extensions: recordOf2(JSONObjectSchema$1).optional()
   });
   const InitializeRequestParamsSchema$1 = BaseRequestParamsSchema$1.extend({
     protocolVersion: string2(),
@@ -21074,7 +22278,7 @@ function build$1() {
     params: InitializeRequestParamsSchema$1
   });
   const ServerCapabilitiesSchema$1 = object({
-    experimental: record(string2(), JSONObjectSchema$1).optional(),
+    experimental: recordOf2(JSONObjectSchema$1).optional(),
     logging: JSONObjectSchema$1.optional(),
     completions: JSONObjectSchema$1.optional(),
     prompts: object({ listChanged: boolean2().optional() }).optional(),
@@ -21084,7 +22288,7 @@ function build$1() {
     }).optional(),
     tools: object({ listChanged: boolean2().optional() }).optional(),
     tasks: ServerTasksCapabilitySchema$1.optional(),
-    extensions: record(string2(), JSONObjectSchema$1).optional()
+    extensions: recordOf2(JSONObjectSchema$1).optional()
   });
   const InitializeResultSchema$1 = ResultSchema$1.extend({
     protocolVersion: string2(),
@@ -21134,7 +22338,7 @@ function build$1() {
   const BlobResourceContentsSchema$1 = ResourceContentsSchema$1.extend({ blob: Base64Schema2 });
   const RoleSchema$1 = _enum2(["user", "assistant"]);
   const AnnotationsSchema$1 = object({
-    audience: array(RoleSchema$1).optional(),
+    audience: arrayOf2(RoleSchema$1).optional(),
     priority: number2().min(0).max(1).optional(),
     lastModified: iso_exports.datetime({ offset: true }).optional()
   });
@@ -21158,16 +22362,16 @@ function build$1() {
     _meta: optional(looseObject({}))
   });
   const ListResourcesRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: literal("resources/list") });
-  const ListResourcesResultSchema$1 = PaginatedResultSchema$1.extend({ resources: array(ResourceSchema$1) });
+  const ListResourcesResultSchema$1 = PaginatedResultSchema$1.extend({ resources: arrayOf2(ResourceSchema$1) });
   const ListResourceTemplatesRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: literal("resources/templates/list") });
-  const ListResourceTemplatesResultSchema$1 = PaginatedResultSchema$1.extend({ resourceTemplates: array(ResourceTemplateSchema$1) });
+  const ListResourceTemplatesResultSchema$1 = PaginatedResultSchema$1.extend({ resourceTemplates: arrayOf2(ResourceTemplateSchema$1) });
   const ResourceRequestParamsSchema$1 = BaseRequestParamsSchema$1.extend({ uri: string2() });
   const ReadResourceRequestParamsSchema$1 = ResourceRequestParamsSchema$1;
   const ReadResourceRequestSchema$1 = RequestSchema$1.extend({
     method: literal("resources/read"),
     params: ReadResourceRequestParamsSchema$1
   });
-  const ReadResourceResultSchema$1 = ResultSchema$1.extend({ contents: array(union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1])) });
+  const ReadResourceResultSchema$1 = ResultSchema$1.extend({ contents: arrayOf2(union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1])) });
   const ResourceListChangedNotificationSchema$1 = NotificationSchema$1.extend({
     method: literal("notifications/resources/list_changed"),
     params: NotificationsParamsSchema$1.optional()
@@ -21196,14 +22400,14 @@ function build$1() {
     ...BaseMetadataSchema$1.shape,
     ...IconsSchema$1.shape,
     description: optional(string2()),
-    arguments: optional(array(PromptArgumentSchema$1)),
+    arguments: optional(arrayOf2(PromptArgumentSchema$1)),
     _meta: optional(looseObject({}))
   });
   const ListPromptsRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: literal("prompts/list") });
-  const ListPromptsResultSchema$1 = PaginatedResultSchema$1.extend({ prompts: array(PromptSchema$1) });
+  const ListPromptsResultSchema$1 = PaginatedResultSchema$1.extend({ prompts: arrayOf2(PromptSchema$1) });
   const GetPromptRequestParamsSchema$1 = BaseRequestParamsSchema$1.extend({
     name: string2(),
-    arguments: record(string2(), string2()).optional()
+    arguments: recordOf2(string2()).optional()
   });
   const GetPromptRequestSchema$1 = RequestSchema$1.extend({
     method: literal("prompts/get"),
@@ -21256,7 +22460,7 @@ function build$1() {
   });
   const GetPromptResultSchema$1 = ResultSchema$1.extend({
     description: string2().optional(),
-    messages: array(PromptMessageSchema$1)
+    messages: arrayOf2(PromptMessageSchema$1)
   });
   const PromptListChangedNotificationSchema$1 = NotificationSchema$1.extend({
     method: literal("notifications/prompts/list_changed"),
@@ -21280,22 +22484,22 @@ function build$1() {
     description: string2().optional(),
     inputSchema: object({
       type: literal("object"),
-      properties: record(string2(), JSONValueSchema$1).optional(),
-      required: array(string2()).optional()
+      properties: recordOf2(JSONValueSchema$1).optional(),
+      required: arrayOf2(string2()).optional()
     }).catchall(unknown()),
     outputSchema: object({
       type: literal("object"),
-      properties: record(string2(), JSONValueSchema$1).optional(),
-      required: array(string2()).optional()
+      properties: recordOf2(JSONValueSchema$1).optional(),
+      required: arrayOf2(string2()).optional()
     }).catchall(unknown()).optional(),
     annotations: ToolAnnotationsSchema$1.optional(),
     execution: ToolExecutionSchema$1.optional(),
     _meta: record(string2(), unknown()).optional()
   });
   const ListToolsRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: literal("tools/list") });
-  const ListToolsResultSchema$1 = PaginatedResultSchema$1.extend({ tools: array(ToolSchema$1) });
+  const ListToolsResultSchema$1 = PaginatedResultSchema$1.extend({ tools: arrayOf2(ToolSchema$1) });
   const CallToolResultSchema$1 = ResultSchema$1.extend({
-    content: array(ContentBlockSchema$1),
+    content: arrayOf2(ContentBlockSchema$1),
     structuredContent: record(string2(), unknown()).optional(),
     isError: boolean2().optional()
   });
@@ -21337,7 +22541,7 @@ function build$1() {
   });
   const ModelHintSchema$1 = object({ name: string2().optional() });
   const ModelPreferencesSchema$1 = object({
-    hints: array(ModelHintSchema$1).optional(),
+    hints: arrayOf2(ModelHintSchema$1).optional(),
     costPriority: number2().min(0).max(1).optional(),
     speedPriority: number2().min(0).max(1).optional(),
     intelligencePriority: number2().min(0).max(1).optional()
@@ -21350,7 +22554,7 @@ function build$1() {
   const ToolResultContentSchema$1 = object({
     type: literal("tool_result"),
     toolUseId: string2().describe("The unique identifier for the corresponding tool call."),
-    content: array(ContentBlockSchema$1),
+    content: arrayOf2(ContentBlockSchema$1),
     structuredContent: object({}).loose().optional(),
     isError: boolean2().optional(),
     _meta: record(string2(), unknown()).optional()
@@ -21369,11 +22573,11 @@ function build$1() {
   ]);
   const SamplingMessageSchema$1 = object({
     role: RoleSchema$1,
-    content: union([SamplingMessageContentBlockSchema$1, array(SamplingMessageContentBlockSchema$1)]),
+    content: union([SamplingMessageContentBlockSchema$1, arrayOf2(SamplingMessageContentBlockSchema$1)]),
     _meta: record(string2(), unknown()).optional()
   });
   const CreateMessageRequestParamsSchema$1 = TaskAugmentedRequestParamsSchema$1.extend({
-    messages: array(SamplingMessageSchema$1),
+    messages: arrayOf2(SamplingMessageSchema$1),
     modelPreferences: ModelPreferencesSchema$1.optional(),
     systemPrompt: string2().optional(),
     includeContext: _enum2([
@@ -21383,9 +22587,9 @@ function build$1() {
     ]).optional(),
     temperature: number2().optional(),
     maxTokens: number2().int(),
-    stopSequences: array(string2()).optional(),
+    stopSequences: arrayOf2(string2()).optional(),
     metadata: JSONObjectSchema$1.optional(),
-    tools: array(ToolSchema$1).optional(),
+    tools: arrayOf2(ToolSchema$1).optional(),
     toolChoice: ToolChoiceSchema$1.optional()
   });
   const CreateMessageRequestSchema$1 = RequestSchema$1.extend({
@@ -21411,7 +22615,7 @@ function build$1() {
       "toolUse"
     ]).or(string2())),
     role: RoleSchema$1,
-    content: union([SamplingMessageContentBlockSchema$1, array(SamplingMessageContentBlockSchema$1)])
+    content: union([SamplingMessageContentBlockSchema$1, arrayOf2(SamplingMessageContentBlockSchema$1)])
   });
   const BooleanSchemaSchema$1 = object({
     type: literal("boolean"),
@@ -21445,14 +22649,14 @@ function build$1() {
     type: literal("string"),
     title: string2().optional(),
     description: string2().optional(),
-    enum: array(string2()),
+    enum: arrayOf2(string2()),
     default: string2().optional()
   });
   const TitledSingleSelectEnumSchemaSchema$1 = object({
     type: literal("string"),
     title: string2().optional(),
     description: string2().optional(),
-    oneOf: array(object({
+    oneOf: arrayOf2(object({
       const: string2(),
       title: string2()
     })),
@@ -21462,8 +22666,8 @@ function build$1() {
     type: literal("string"),
     title: string2().optional(),
     description: string2().optional(),
-    enum: array(string2()),
-    enumNames: array(string2()).optional(),
+    enum: arrayOf2(string2()),
+    enumNames: arrayOf2(string2()).optional(),
     default: string2().optional()
   });
   const SingleSelectEnumSchemaSchema$1 = union([UntitledSingleSelectEnumSchemaSchema$1, TitledSingleSelectEnumSchemaSchema$1]);
@@ -21475,9 +22679,9 @@ function build$1() {
     maxItems: number2().optional(),
     items: object({
       type: literal("string"),
-      enum: array(string2())
+      enum: arrayOf2(string2())
     }),
-    default: array(string2()).optional()
+    default: arrayOf2(string2()).optional()
   });
   const TitledMultiSelectEnumSchemaSchema$1 = object({
     type: literal("array"),
@@ -21485,11 +22689,11 @@ function build$1() {
     description: string2().optional(),
     minItems: number2().optional(),
     maxItems: number2().optional(),
-    items: object({ anyOf: array(object({
+    items: object({ anyOf: arrayOf2(object({
       const: string2(),
       title: string2()
     })) }),
-    default: array(string2()).optional()
+    default: arrayOf2(string2()).optional()
   });
   const MultiSelectEnumSchemaSchema$1 = union([UntitledMultiSelectEnumSchemaSchema$1, TitledMultiSelectEnumSchemaSchema$1]);
   const EnumSchemaSchema$1 = union([
@@ -21508,8 +22712,8 @@ function build$1() {
     message: string2(),
     requestedSchema: object({
       type: literal("object"),
-      properties: record(string2(), PrimitiveSchemaDefinitionSchema$1),
-      required: array(string2()).optional()
+      properties: recordOf2(PrimitiveSchemaDefinitionSchema$1),
+      required: arrayOf2(string2()).optional()
     }).catchall(unknown())
   });
   const ElicitRequestURLParamsSchema$1 = TaskAugmentedRequestParamsSchema$1.extend({
@@ -21534,11 +22738,11 @@ function build$1() {
       "decline",
       "cancel"
     ]),
-    content: preprocess((val) => val === null ? void 0 : val, record(string2(), union([
+    content: preprocess((val) => val === null ? void 0 : val, recordOf2(union([
       string2(),
       number2(),
       boolean2(),
-      array(string2())
+      arrayOf2(string2())
     ])).optional())
   });
   const ResourceTemplateReferenceSchema$1 = object({
@@ -21555,14 +22759,14 @@ function build$1() {
       name: string2(),
       value: string2()
     }),
-    context: object({ arguments: record(string2(), string2()).optional() }).optional()
+    context: object({ arguments: recordOf2(string2()).optional() }).optional()
   });
   const CompleteRequestSchema$1 = RequestSchema$1.extend({
     method: literal("completion/complete"),
     params: CompleteRequestParamsSchema$1
   });
   const CompleteResultSchema$1 = ResultSchema$1.extend({ completion: looseObject({
-    values: array(string2()).max(100),
+    values: limitIssues2(array(string2()).max(100)),
     total: optional(number2().int()),
     hasMore: optional(boolean2())
   }) });
@@ -21575,7 +22779,7 @@ function build$1() {
     method: literal("roots/list"),
     params: BaseRequestParamsSchema$1.optional()
   });
-  const ListRootsResultSchema$1 = ResultSchema$1.extend({ roots: array(RootSchema$1) });
+  const ListRootsResultSchema$1 = ResultSchema$1.extend({ roots: arrayOf2(RootSchema$1) });
   const RootsListChangedNotificationSchema$1 = NotificationSchema$1.extend({
     method: literal("notifications/roots/list_changed"),
     params: NotificationsParamsSchema$1.optional()
@@ -21617,7 +22821,7 @@ function build$1() {
   });
   const GetTaskPayloadResultSchema$1 = ResultSchema$1.loose();
   const ListTasksRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: literal("tasks/list") });
-  const ListTasksResultSchema$1 = PaginatedResultSchema$1.extend({ tasks: array(TaskSchema$1) });
+  const ListTasksResultSchema$1 = PaginatedResultSchema$1.extend({ tasks: arrayOf2(TaskSchema$1) });
   const CancelTaskRequestSchema$1 = RequestSchema$1.extend({
     method: literal("tasks/cancel"),
     params: BaseRequestParamsSchema$1.extend({ taskId: string2() })
@@ -21852,6 +23056,25 @@ var memo$1;
 function buildSchemas2025() {
   return memo$1 ??= build$1();
 }
+function appendTextFallbackForNonObject(result) {
+  const sc = result.structuredContent;
+  if (sc === void 0) return result;
+  if (!(typeof sc !== "object" || sc === null || Array.isArray(sc))) return result;
+  if (result.content?.some((c) => c.type === "text") ?? false) return result;
+  return {
+    ...result,
+    content: [...result.content ?? [], {
+      type: "text",
+      text: JSON.stringify(sc)
+    }]
+  };
+}
+var MAX_LENGTH = 8192;
+function validationMessage(error62) {
+  const text = String(error62);
+  if (text.length <= MAX_LENGTH) return text;
+  return text.slice(0, MAX_LENGTH).replace(/[\uD800-\uDBFF]$/, "") + "... (truncated)";
+}
 function isNonObjectJsonSchemaRoot(json2) {
   return json2["type"] !== "object";
 }
@@ -22053,7 +23276,7 @@ function triState$1(schema, raw) {
   } : {
     ok: false,
     reason: "invalid",
-    message: String(parsed.error)
+    message: validationMessage(parsed.error)
   };
 }
 var NOT_IN_ERA$1 = {
@@ -22124,14 +23347,17 @@ var rev2025Codec = {
   checkInboundEnvelope: (_material) => void 0
 };
 function build() {
+  const JSONNumberSchema2 = any().refine((value) => typeof value === "number" && !Number.isNaN(value)).meta({ type: "number" });
   const JSONValueSchema$1 = lazy(() => union([
     string2(),
-    number2(),
+    JSONNumberSchema2,
     boolean2(),
     _null3(),
     record(string2(), JSONValueSchema$1),
     array(JSONValueSchema$1)
-  ]));
+  ]).check((ctx) => {
+    for (const issue2 of ctx.issues) Object.assign(issue2, { continue: false });
+  }));
   const JSONObjectSchema$1 = record(string2(), JSONValueSchema$1);
   const ProgressTokenSchema$1 = union([string2(), number2().int()]);
   const CursorSchema$1 = string2();
@@ -22171,10 +23397,10 @@ function build() {
   const IconSchema$1 = object({
     src: string2(),
     mimeType: string2().optional(),
-    sizes: array(string2()).optional(),
+    sizes: arrayOf2(string2()).optional(),
     theme: _enum2(["light", "dark"]).optional()
   });
-  const IconsSchema$1 = object({ icons: array(IconSchema$1).optional() });
+  const IconsSchema$1 = object({ icons: arrayOf2(IconSchema$1).optional() });
   const BaseMetadataSchema$1 = object({
     name: string2(),
     title: string2().optional()
@@ -22186,14 +23412,14 @@ function build() {
     websiteUrl: string2().optional(),
     description: string2().optional()
   });
-  const FormElicitationCapabilitySchema2 = intersection(object({ applyDefaults: boolean2().optional() }), JSONObjectSchema$1);
+  const FormElicitationCapabilitySchema2 = intersection(object({ applyDefaults: boolean2().optional() }), JSONObjectSchema$1.overwrite(({ applyDefaults: _applyDefaults, ...rest }) => rest));
   const ElicitationCapabilitySchema2 = preprocess((value) => {
     if (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0) return { form: {} };
     return value;
   }, intersection(object({
     form: FormElicitationCapabilitySchema2.optional(),
     url: JSONObjectSchema$1.optional()
-  }), JSONObjectSchema$1.optional()));
+  }), JSONObjectSchema$1.overwrite(({ form: _form, url: _url2, ...rest }) => rest).optional()));
   const ClientTasksCapabilitySchema$1 = looseObject({
     list: JSONObjectSchema$1.optional(),
     cancel: JSONObjectSchema$1.optional(),
@@ -22208,7 +23434,7 @@ function build() {
     requests: looseObject({ tools: looseObject({ call: JSONObjectSchema$1.optional() }).optional() }).optional()
   });
   const ClientCapabilitiesSchema$1 = object({
-    experimental: record(string2(), JSONObjectSchema$1).optional(),
+    experimental: recordOf2(JSONObjectSchema$1).optional(),
     sampling: object({
       context: JSONObjectSchema$1.optional(),
       tools: JSONObjectSchema$1.optional()
@@ -22216,10 +23442,10 @@ function build() {
     elicitation: ElicitationCapabilitySchema2.optional(),
     roots: object({ listChanged: boolean2().optional() }).optional(),
     tasks: ClientTasksCapabilitySchema$1.optional(),
-    extensions: record(string2(), JSONObjectSchema$1).optional()
+    extensions: recordOf2(JSONObjectSchema$1).optional()
   });
   const ServerCapabilitiesSchema$1 = object({
-    experimental: record(string2(), JSONObjectSchema$1).optional(),
+    experimental: recordOf2(JSONObjectSchema$1).optional(),
     logging: JSONObjectSchema$1.optional(),
     completions: JSONObjectSchema$1.optional(),
     prompts: object({ listChanged: boolean2().optional() }).optional(),
@@ -22229,7 +23455,7 @@ function build() {
     }).optional(),
     tools: object({ listChanged: boolean2().optional() }).optional(),
     tasks: ServerTasksCapabilitySchema$1.optional(),
-    extensions: record(string2(), JSONObjectSchema$1).optional()
+    extensions: recordOf2(JSONObjectSchema$1).optional()
   });
   const ProgressSchema$1 = object({
     progress: number2(),
@@ -22262,7 +23488,7 @@ function build() {
   const TextResourceContentsSchema$1 = ResourceContentsSchema$1.extend({ text: string2() });
   const BlobResourceContentsSchema$1 = ResourceContentsSchema$1.extend({ blob: Base64Schema2 });
   const AnnotationsSchema$1 = object({
-    audience: array(RoleSchema$1).optional(),
+    audience: arrayOf2(RoleSchema$1).optional(),
     priority: number2().min(0).max(1).optional(),
     lastModified: iso_exports.datetime({ offset: true }).optional()
   });
@@ -22303,7 +23529,7 @@ function build() {
     ...BaseMetadataSchema$1.shape,
     ...IconsSchema$1.shape,
     description: optional(string2()),
-    arguments: optional(array(PromptArgumentSchema$1)),
+    arguments: optional(arrayOf2(PromptArgumentSchema$1)),
     _meta: optional(looseObject({}))
   });
   const PromptListChangedNotificationSchema$1 = NotificationSchema$1.extend({
@@ -22368,7 +23594,7 @@ function build() {
   });
   const ModelHintSchema$1 = object({ name: string2().optional() });
   const ModelPreferencesSchema$1 = object({
-    hints: array(ModelHintSchema$1).optional(),
+    hints: arrayOf2(ModelHintSchema$1).optional(),
     costPriority: number2().min(0).max(1).optional(),
     speedPriority: number2().min(0).max(1).optional(),
     intelligencePriority: number2().min(0).max(1).optional()
@@ -22410,14 +23636,14 @@ function build() {
     type: literal("string"),
     title: string2().optional(),
     description: string2().optional(),
-    enum: array(string2()),
+    enum: arrayOf2(string2()),
     default: string2().optional()
   });
   const TitledSingleSelectEnumSchemaSchema$1 = object({
     type: literal("string"),
     title: string2().optional(),
     description: string2().optional(),
-    oneOf: array(object({
+    oneOf: arrayOf2(object({
       const: string2(),
       title: string2()
     })),
@@ -22427,8 +23653,8 @@ function build() {
     type: literal("string"),
     title: string2().optional(),
     description: string2().optional(),
-    enum: array(string2()),
-    enumNames: array(string2()).optional(),
+    enum: arrayOf2(string2()),
+    enumNames: arrayOf2(string2()).optional(),
     default: string2().optional()
   });
   const SingleSelectEnumSchemaSchema$1 = union([UntitledSingleSelectEnumSchemaSchema$1, TitledSingleSelectEnumSchemaSchema$1]);
@@ -22440,9 +23666,9 @@ function build() {
     maxItems: number2().optional(),
     items: object({
       type: literal("string"),
-      enum: array(string2())
+      enum: arrayOf2(string2())
     }),
-    default: array(string2()).optional()
+    default: arrayOf2(string2()).optional()
   });
   const TitledMultiSelectEnumSchemaSchema$1 = object({
     type: literal("array"),
@@ -22450,11 +23676,11 @@ function build() {
     description: string2().optional(),
     minItems: number2().optional(),
     maxItems: number2().optional(),
-    items: object({ anyOf: array(object({
+    items: object({ anyOf: arrayOf2(object({
       const: string2(),
       title: string2()
     })) }),
-    default: array(string2()).optional()
+    default: arrayOf2(string2()).optional()
   });
   const MultiSelectEnumSchemaSchema$1 = union([UntitledMultiSelectEnumSchemaSchema$1, TitledMultiSelectEnumSchemaSchema$1]);
   const EnumSchemaSchema$1 = union([
@@ -22473,8 +23699,8 @@ function build() {
     message: string2(),
     requestedSchema: object({
       type: literal("object"),
-      properties: record(string2(), PrimitiveSchemaDefinitionSchema$1),
-      required: array(string2()).optional()
+      properties: recordOf2(PrimitiveSchemaDefinitionSchema$1),
+      required: arrayOf2(string2()).optional()
     }).catchall(unknown())
   });
   const ResourceTemplateReferenceSchema$1 = object({
@@ -22530,7 +23756,7 @@ function build() {
   const ToolResultContentSchema$1 = object({
     type: literal("tool_result"),
     toolUseId: string2(),
-    content: array(ContentBlockSchema$1),
+    content: arrayOf2(ContentBlockSchema$1),
     structuredContent: unknown().optional(),
     isError: boolean2().optional(),
     _meta: record(string2(), unknown()).optional()
@@ -22544,7 +23770,7 @@ function build() {
   ]);
   const SamplingMessageSchema$1 = object({
     role: RoleSchema$1,
-    content: union([SamplingMessageContentBlockSchema$1, array(SamplingMessageContentBlockSchema$1)]),
+    content: union([SamplingMessageContentBlockSchema$1, arrayOf2(SamplingMessageContentBlockSchema$1)]),
     _meta: record(string2(), unknown()).optional()
   });
   const ResultTypeSchema = string2();
@@ -22560,45 +23786,45 @@ function build() {
   const ResultSchema$1 = wireResult({});
   const PaginatedResultSchema$1 = wireResult({ nextCursor: CursorSchema$1.optional() });
   const CallToolResultSchema$1 = wireResult({
-    content: array(ContentBlockSchema$1),
+    content: arrayOf2(ContentBlockSchema$1),
     structuredContent: unknown().optional(),
     isError: boolean2().optional()
   });
   const ListToolsResultSchema$1 = wireResult({
     ttlMs: number2().int().min(0),
     cacheScope: _enum2(["public", "private"]),
-    tools: array(ToolSchema$1),
+    tools: arrayOf2(ToolSchema$1),
     nextCursor: CursorSchema$1.optional()
   });
   const ListPromptsResultSchema$1 = wireResult({
     ttlMs: number2().int().min(0),
     cacheScope: _enum2(["public", "private"]),
-    prompts: array(PromptSchema$1),
+    prompts: arrayOf2(PromptSchema$1),
     nextCursor: CursorSchema$1.optional()
   });
   const GetPromptResultSchema$1 = wireResult({
     description: string2().optional(),
-    messages: array(PromptMessageSchema$1)
+    messages: arrayOf2(PromptMessageSchema$1)
   });
   const ListResourcesResultSchema$1 = wireResult({
     ttlMs: number2().int().min(0),
     cacheScope: _enum2(["public", "private"]),
-    resources: array(ResourceSchema$1),
+    resources: arrayOf2(ResourceSchema$1),
     nextCursor: CursorSchema$1.optional()
   });
   const ListResourceTemplatesResultSchema$1 = wireResult({
     ttlMs: number2().int().min(0),
     cacheScope: _enum2(["public", "private"]),
-    resourceTemplates: array(ResourceTemplateSchema$1),
+    resourceTemplates: arrayOf2(ResourceTemplateSchema$1),
     nextCursor: CursorSchema$1.optional()
   });
   const ReadResourceResultSchema$1 = wireResult({
     ttlMs: number2().int().min(0),
     cacheScope: _enum2(["public", "private"]),
-    contents: array(union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1]))
+    contents: arrayOf2(union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1]))
   });
   const CompleteResultSchema$1 = wireResult({ completion: object({
-    values: array(string2()).max(100),
+    values: limitIssues2(array(string2()).max(100)),
     total: number2().int().optional(),
     hasMore: boolean2().optional()
   }).loose() });
@@ -22609,12 +23835,12 @@ function build() {
   const DiscoverResultSchema$1 = wireResult({
     ttlMs: number2().int().min(0).catch(0),
     cacheScope: _enum2(["public", "private"]).catch("private"),
-    supportedVersions: array(string2()),
+    supportedVersions: arrayOf2(string2()),
     capabilities: ServerCapabilities2026Schema,
     instructions: string2().optional()
   });
   const CreateMessageRequestParamsSchema$1 = object({
-    messages: array(SamplingMessageSchema$1),
+    messages: arrayOf2(SamplingMessageSchema$1),
     modelPreferences: ModelPreferencesSchema$1.optional(),
     systemPrompt: string2().optional(),
     includeContext: _enum2([
@@ -22624,9 +23850,9 @@ function build() {
     ]).optional(),
     temperature: number2().optional(),
     maxTokens: number2().int(),
-    stopSequences: array(string2()).optional(),
+    stopSequences: arrayOf2(string2()).optional(),
     metadata: JSONObjectSchema$1.optional(),
-    tools: array(ToolSchema$1).optional(),
+    tools: arrayOf2(ToolSchema$1).optional(),
     toolChoice: ToolChoiceSchema$1.optional()
   });
   const CreateMessageRequestSchema$1 = object({
@@ -22642,18 +23868,18 @@ function build() {
     model: string2(),
     stopReason: string2().optional()
   });
-  const ListRootsResultSchema$1 = object({ roots: array(RootSchema$1) });
+  const ListRootsResultSchema$1 = object({ roots: arrayOf2(RootSchema$1) });
   const ElicitResultSchema$1 = object({
     action: _enum2([
       "accept",
       "decline",
       "cancel"
     ]),
-    content: record(string2(), union([
+    content: recordOf2(union([
       string2(),
       number2(),
       boolean2(),
-      array(string2())
+      arrayOf2(string2())
     ])).optional()
   });
   const ElicitRequestURLParamsSchema$1 = object({
@@ -22676,8 +23902,8 @@ function build() {
     ListRootsResultSchema$1,
     ElicitResultSchema$1
   ]);
-  const InputRequestsSchema = record(string2(), InputRequestSchema);
-  const InputResponsesSchema = record(string2(), InputResponseSchema);
+  const InputRequestsSchema = recordOf2(InputRequestSchema);
+  const InputResponsesSchema = recordOf2(InputResponseSchema);
   const InputRequiredResultSchema = wireResult({
     inputRequests: InputRequestsSchema.optional(),
     requestState: string2().optional()
@@ -22720,7 +23946,7 @@ function build() {
   const ListPromptsRequestSchema$1 = wireRequest("prompts/list", paginatedParamsShape);
   const GetPromptRequestSchema$1 = wireRequest("prompts/get", {
     name: string2(),
-    arguments: record(string2(), string2()).optional(),
+    arguments: recordOf2(string2()).optional(),
     ...retryParamsShape
   });
   const ListResourcesRequestSchema$1 = wireRequest("resources/list", paginatedParamsShape);
@@ -22735,7 +23961,7 @@ function build() {
       name: string2(),
       value: string2()
     }),
-    context: object({ arguments: record(string2(), string2()).optional() }).optional()
+    context: object({ arguments: recordOf2(string2()).optional() }).optional()
   };
   const CompleteRequestSchema$1 = wireRequest("completion/complete", completeParamsShape);
   const DiscoverRequestSchema$1 = wireRequest("server/discover", {});
@@ -22743,7 +23969,7 @@ function build() {
     toolsListChanged: boolean2().optional(),
     promptsListChanged: boolean2().optional(),
     resourcesListChanged: boolean2().optional(),
-    resourceSubscriptions: array(string2()).optional()
+    resourceSubscriptions: arrayOf2(string2()).optional()
   });
   const subscriptionsListenParamsShape = { notifications: SubscriptionFilterSchema$1 };
   const SubscriptionsListenRequestSchema$1 = wireRequest("subscriptions/listen", subscriptionsListenParamsShape);
@@ -22757,7 +23983,7 @@ function build() {
     "tools/list": dispatchRequest("tools/list", paginatedParamsShape),
     "prompts/get": dispatchRequest("prompts/get", {
       name: string2(),
-      arguments: record(string2(), string2()).optional()
+      arguments: recordOf2(string2()).optional()
     }),
     "prompts/list": dispatchRequest("prompts/list", paginatedParamsShape),
     "resources/list": dispatchRequest("resources/list", paginatedParamsShape),
@@ -22775,52 +24001,52 @@ function build() {
   }
   const dispatchResultSchemas = {
     "tools/call": liftedResult({
-      content: array(ContentBlockSchema$1),
+      content: arrayOf2(ContentBlockSchema$1),
       structuredContent: unknown().optional(),
       isError: boolean2().optional()
     }),
     "tools/list": liftedResult({
       ttlMs: number2().int().min(0),
       cacheScope: _enum2(["public", "private"]),
-      tools: array(ToolSchema$1),
+      tools: arrayOf2(ToolSchema$1),
       nextCursor: CursorSchema$1.optional()
     }),
     "prompts/get": liftedResult({
       description: string2().optional(),
-      messages: array(PromptMessageSchema$1)
+      messages: arrayOf2(PromptMessageSchema$1)
     }),
     "prompts/list": liftedResult({
       ttlMs: number2().int().min(0),
       cacheScope: _enum2(["public", "private"]),
-      prompts: array(PromptSchema$1),
+      prompts: arrayOf2(PromptSchema$1),
       nextCursor: CursorSchema$1.optional()
     }),
     "resources/list": liftedResult({
       ttlMs: number2().int().min(0),
       cacheScope: _enum2(["public", "private"]),
-      resources: array(ResourceSchema$1),
+      resources: arrayOf2(ResourceSchema$1),
       nextCursor: CursorSchema$1.optional()
     }),
     "resources/templates/list": liftedResult({
       ttlMs: number2().int().min(0),
       cacheScope: _enum2(["public", "private"]),
-      resourceTemplates: array(ResourceTemplateSchema$1),
+      resourceTemplates: arrayOf2(ResourceTemplateSchema$1),
       nextCursor: CursorSchema$1.optional()
     }),
     "resources/read": liftedResult({
       ttlMs: number2().int().min(0),
       cacheScope: _enum2(["public", "private"]),
-      contents: array(union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1]))
+      contents: arrayOf2(union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1]))
     }),
     "completion/complete": liftedResult({ completion: object({
-      values: array(string2()).max(100),
+      values: limitIssues2(array(string2()).max(100)),
       total: number2().int().optional(),
       hasMore: boolean2().optional()
     }).loose() }),
     "server/discover": liftedResult({
       ttlMs: number2().int().min(0).catch(0),
       cacheScope: _enum2(["public", "private"]).catch("private"),
-      supportedVersions: array(string2()),
+      supportedVersions: arrayOf2(string2()),
       capabilities: ServerCapabilities2026Schema,
       instructions: string2().optional()
     }),
@@ -23038,9 +24264,9 @@ function isValidCacheTtlMs(value) {
 function isValidCacheScope(value) {
   return value === "public" || value === "private";
 }
-function assertValidCacheHint(hint, context) {
-  if (hint.ttlMs !== void 0 && !isValidCacheTtlMs(hint.ttlMs)) throw new RangeError(`Invalid cache hint for ${context}: ttlMs must be a non-negative safe integer (got ${String(hint.ttlMs)})`);
-  if (hint.cacheScope !== void 0 && !isValidCacheScope(hint.cacheScope)) throw new RangeError(`Invalid cache hint for ${context}: cacheScope must be 'public' or 'private' (got ${String(hint.cacheScope)})`);
+function assertValidCacheHint(hint, context$1) {
+  if (hint.ttlMs !== void 0 && !isValidCacheTtlMs(hint.ttlMs)) throw new RangeError(`Invalid cache hint for ${context$1}: ttlMs must be a non-negative safe integer (got ${String(hint.ttlMs)})`);
+  if (hint.cacheScope !== void 0 && !isValidCacheScope(hint.cacheScope)) throw new RangeError(`Invalid cache hint for ${context$1}: cacheScope must be 'public' or 'private' (got ${String(hint.cacheScope)})`);
 }
 var ProtocolErrorCode = /* @__PURE__ */ (function(ProtocolErrorCode$1) {
   ProtocolErrorCode$1[ProtocolErrorCode$1["ParseError"] = -32700] = "ParseError";
@@ -23325,7 +24551,7 @@ function triState(schema, raw) {
   } : {
     ok: false,
     reason: "invalid",
-    message: String(parsed.error)
+    message: validationMessage(parsed.error)
   };
 }
 var NOT_IN_ERA = {
@@ -23450,7 +24676,7 @@ var rev2026Codec = {
       const parsed = wireSchema.safeParse(raw);
       if (!parsed.success) return {
         kind: "invalid",
-        error: new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${method}: ${parsed.error}`, { method })
+        error: new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${method}: ${validationMessage(parsed.error)}`, { method })
       };
     }
     const lifted = { ...raw };
@@ -23467,7 +24693,7 @@ var rev2026Codec = {
   checkInboundEnvelope(material) {
     if (material.envelope === void 0) return "Request is missing the required _meta envelope for protocol revision 2026-07-28 (io.modelcontextprotocol/protocolVersion, io.modelcontextprotocol/clientCapabilities)";
     const parsed = buildSchemas2026().RequestMetaEnvelopeSchema.safeParse(material.envelope);
-    if (!parsed.success) return `Invalid _meta envelope for protocol revision 2026-07-28: ${parsed.error.issues.map((issue2) => issue2.message).join("; ")}`;
+    if (!parsed.success) return `Invalid _meta envelope for protocol revision 2026-07-28: ${validationMessage(parsed.error.issues.map((issue2) => issue2.message).join("; "))}`;
   }
 };
 var wireResultSchemasMemo;
@@ -23488,8 +24714,8 @@ function getWireResultSchemas() {
   return wireResultSchemasMemo;
 }
 var MODERN_WIRE_REVISION = "2026-07-28";
-function codecForVersion(version3) {
-  return version3 !== void 0 && isModernProtocolVersion(version3) ? rev2026Codec : rev2025Codec;
+function codecForVersion(version4) {
+  return version4 !== void 0 && isModernProtocolVersion(version4) ? rev2026Codec : rev2025Codec;
 }
 function classifiedWireEra(classification) {
   if (classification.revision !== void 0) return codecForVersion(classification.revision).era;
@@ -23500,6 +24726,15 @@ function isSpecRequestMethod(method) {
 }
 function isSpecNotificationMethod(method) {
   return ALL_CODECS.some((codec2) => codec2.hasNotificationMethod(method));
+}
+var methodsOf = (union2) => union2.options.map((option) => String(option.shape.method.value));
+var coreRequestsReceived;
+function isCoreRequestReceivedBy(side, method) {
+  coreRequestsReceived ??= {
+    server: /* @__PURE__ */ new Set([...methodsOf(buildSchemas2025().ClientRequestSchema), ...rev2026RequestMethods]),
+    client: new Set(methodsOf(buildSchemas2025().ServerRequestSchema))
+  };
+  return coreRequestsReceived[side].has(method);
 }
 function isExtensionReusedRequestMethod(method) {
   return method === "tasks/get" || method === "tasks/cancel";
@@ -23524,174 +24759,88 @@ function envelopeClaimVersion(params) {
 function validateEnvelopeMeta(meta3) {
   return codecForVersion(MODERN_WIRE_REVISION).validateEnvelopeMeta(meta3);
 }
-var schemas_exports3 = /* @__PURE__ */ __exportAll({
-  AnnotationsSchema: () => AnnotationsSchema,
-  AudioContentSchema: () => AudioContentSchema,
-  BaseMetadataSchema: () => BaseMetadataSchema,
-  BaseRequestParamsSchema: () => BaseRequestParamsSchema,
-  BlobResourceContentsSchema: () => BlobResourceContentsSchema,
-  BooleanSchemaSchema: () => BooleanSchemaSchema,
-  CallToolRequestParamsSchema: () => CallToolRequestParamsSchema,
-  CallToolRequestSchema: () => CallToolRequestSchema,
-  CallToolResultSchema: () => CallToolResultSchema,
-  CancelTaskRequestSchema: () => CancelTaskRequestSchema,
-  CancelTaskResultSchema: () => CancelTaskResultSchema,
-  CancelledNotificationParamsSchema: () => CancelledNotificationParamsSchema,
-  CancelledNotificationSchema: () => CancelledNotificationSchema,
-  ClientCapabilitiesSchema: () => ClientCapabilitiesSchema,
-  ClientNotificationSchema: () => ClientNotificationSchema,
-  ClientRequestSchema: () => ClientRequestSchema,
-  ClientResultSchema: () => ClientResultSchema,
-  ClientTasksCapabilitySchema: () => ClientTasksCapabilitySchema,
-  CompatibilityCallToolResultSchema: () => CompatibilityCallToolResultSchema,
-  CompleteRequestParamsSchema: () => CompleteRequestParamsSchema,
-  CompleteRequestSchema: () => CompleteRequestSchema,
-  CompleteResultSchema: () => CompleteResultSchema,
-  ContentBlockSchema: () => ContentBlockSchema,
-  CreateMessageRequestParamsSchema: () => CreateMessageRequestParamsSchema,
-  CreateMessageRequestSchema: () => CreateMessageRequestSchema,
-  CreateMessageResultSchema: () => CreateMessageResultSchema,
-  CreateMessageResultWithToolsSchema: () => CreateMessageResultWithToolsSchema,
-  CreateTaskResultSchema: () => CreateTaskResultSchema,
-  CursorSchema: () => CursorSchema,
-  DiscoverRequestSchema: () => DiscoverRequestSchema,
-  DiscoverResultSchema: () => DiscoverResultSchema,
-  ElicitRequestFormParamsSchema: () => ElicitRequestFormParamsSchema,
-  ElicitRequestParamsSchema: () => ElicitRequestParamsSchema,
-  ElicitRequestSchema: () => ElicitRequestSchema,
-  ElicitRequestURLParamsSchema: () => ElicitRequestURLParamsSchema,
-  ElicitResultSchema: () => ElicitResultSchema,
-  ElicitationCompleteNotificationParamsSchema: () => ElicitationCompleteNotificationParamsSchema,
-  ElicitationCompleteNotificationSchema: () => ElicitationCompleteNotificationSchema,
-  EmbeddedResourceSchema: () => EmbeddedResourceSchema,
-  EmptyResultSchema: () => EmptyResultSchema,
-  EnumSchemaSchema: () => EnumSchemaSchema,
-  GetPromptRequestParamsSchema: () => GetPromptRequestParamsSchema,
-  GetPromptRequestSchema: () => GetPromptRequestSchema,
-  GetPromptResultSchema: () => GetPromptResultSchema,
-  GetTaskPayloadRequestSchema: () => GetTaskPayloadRequestSchema,
-  GetTaskPayloadResultSchema: () => GetTaskPayloadResultSchema,
-  GetTaskRequestSchema: () => GetTaskRequestSchema,
-  GetTaskResultSchema: () => GetTaskResultSchema,
-  IconSchema: () => IconSchema,
-  IconsSchema: () => IconsSchema,
-  ImageContentSchema: () => ImageContentSchema,
-  ImplementationSchema: () => ImplementationSchema,
-  InitializeRequestParamsSchema: () => InitializeRequestParamsSchema,
-  InitializeRequestSchema: () => InitializeRequestSchema,
-  InitializeResultSchema: () => InitializeResultSchema,
-  InitializedNotificationSchema: () => InitializedNotificationSchema,
-  JSONArraySchema: () => JSONArraySchema,
-  JSONObjectSchema: () => JSONObjectSchema,
-  JSONRPCErrorResponseSchema: () => JSONRPCErrorResponseSchema,
-  JSONRPCMessageSchema: () => JSONRPCMessageSchema,
-  JSONRPCNotificationSchema: () => JSONRPCNotificationSchema,
-  JSONRPCRequestSchema: () => JSONRPCRequestSchema,
-  JSONRPCResponseSchema: () => JSONRPCResponseSchema,
-  JSONRPCResultResponseSchema: () => JSONRPCResultResponseSchema,
-  JSONValueSchema: () => JSONValueSchema,
-  LegacyTitledEnumSchemaSchema: () => LegacyTitledEnumSchemaSchema,
-  ListChangedOptionsBaseSchema: () => ListChangedOptionsBaseSchema,
-  ListPromptsRequestSchema: () => ListPromptsRequestSchema,
-  ListPromptsResultSchema: () => ListPromptsResultSchema,
-  ListResourceTemplatesRequestSchema: () => ListResourceTemplatesRequestSchema,
-  ListResourceTemplatesResultSchema: () => ListResourceTemplatesResultSchema,
-  ListResourcesRequestSchema: () => ListResourcesRequestSchema,
-  ListResourcesResultSchema: () => ListResourcesResultSchema,
-  ListRootsRequestSchema: () => ListRootsRequestSchema,
-  ListRootsResultSchema: () => ListRootsResultSchema,
-  ListTasksRequestSchema: () => ListTasksRequestSchema,
-  ListTasksResultSchema: () => ListTasksResultSchema,
-  ListToolsRequestSchema: () => ListToolsRequestSchema,
-  ListToolsResultSchema: () => ListToolsResultSchema,
-  LoggingLevelSchema: () => LoggingLevelSchema,
-  LoggingMessageNotificationParamsSchema: () => LoggingMessageNotificationParamsSchema,
-  LoggingMessageNotificationSchema: () => LoggingMessageNotificationSchema,
-  ModelHintSchema: () => ModelHintSchema,
-  ModelPreferencesSchema: () => ModelPreferencesSchema,
-  MultiSelectEnumSchemaSchema: () => MultiSelectEnumSchemaSchema,
-  NotificationSchema: () => NotificationSchema,
-  NotificationsParamsSchema: () => NotificationsParamsSchema,
-  NumberSchemaSchema: () => NumberSchemaSchema,
-  PaginatedRequestParamsSchema: () => PaginatedRequestParamsSchema,
-  PaginatedRequestSchema: () => PaginatedRequestSchema,
-  PaginatedResultSchema: () => PaginatedResultSchema,
-  PingRequestSchema: () => PingRequestSchema,
-  PrimitiveSchemaDefinitionSchema: () => PrimitiveSchemaDefinitionSchema,
-  ProgressNotificationParamsSchema: () => ProgressNotificationParamsSchema,
-  ProgressNotificationSchema: () => ProgressNotificationSchema,
-  ProgressSchema: () => ProgressSchema,
-  ProgressTokenSchema: () => ProgressTokenSchema,
-  PromptArgumentSchema: () => PromptArgumentSchema,
-  PromptListChangedNotificationSchema: () => PromptListChangedNotificationSchema,
-  PromptMessageSchema: () => PromptMessageSchema,
-  PromptReferenceSchema: () => PromptReferenceSchema,
-  PromptSchema: () => PromptSchema,
-  ReadResourceRequestParamsSchema: () => ReadResourceRequestParamsSchema,
-  ReadResourceRequestSchema: () => ReadResourceRequestSchema,
-  ReadResourceResultSchema: () => ReadResourceResultSchema,
-  RelatedTaskMetadataSchema: () => RelatedTaskMetadataSchema,
-  RequestIdSchema: () => RequestIdSchema,
-  RequestMetaSchema: () => RequestMetaSchema,
-  RequestSchema: () => RequestSchema,
-  ResourceContentsSchema: () => ResourceContentsSchema,
-  ResourceLinkSchema: () => ResourceLinkSchema,
-  ResourceListChangedNotificationSchema: () => ResourceListChangedNotificationSchema,
-  ResourceRequestParamsSchema: () => ResourceRequestParamsSchema,
-  ResourceSchema: () => ResourceSchema,
-  ResourceTemplateReferenceSchema: () => ResourceTemplateReferenceSchema,
-  ResourceTemplateSchema: () => ResourceTemplateSchema,
-  ResourceUpdatedNotificationParamsSchema: () => ResourceUpdatedNotificationParamsSchema,
-  ResourceUpdatedNotificationSchema: () => ResourceUpdatedNotificationSchema,
-  ResultMetaObjectSchema: () => ResultMetaObjectSchema,
-  ResultSchema: () => ResultSchema,
-  RoleSchema: () => RoleSchema,
-  RootSchema: () => RootSchema,
-  RootsListChangedNotificationSchema: () => RootsListChangedNotificationSchema,
-  SamplingContentSchema: () => SamplingContentSchema,
-  SamplingMessageContentBlockSchema: () => SamplingMessageContentBlockSchema,
-  SamplingMessageSchema: () => SamplingMessageSchema,
-  ServerCapabilitiesSchema: () => ServerCapabilitiesSchema,
-  ServerNotificationSchema: () => ServerNotificationSchema,
-  ServerRequestSchema: () => ServerRequestSchema,
-  ServerResultSchema: () => ServerResultSchema,
-  ServerTasksCapabilitySchema: () => ServerTasksCapabilitySchema,
-  SetLevelRequestParamsSchema: () => SetLevelRequestParamsSchema,
-  SetLevelRequestSchema: () => SetLevelRequestSchema,
-  SingleSelectEnumSchemaSchema: () => SingleSelectEnumSchemaSchema,
-  StringSchemaSchema: () => StringSchemaSchema,
-  SubscribeRequestParamsSchema: () => SubscribeRequestParamsSchema,
-  SubscribeRequestSchema: () => SubscribeRequestSchema,
-  SubscriptionFilterSchema: () => SubscriptionFilterSchema,
-  SubscriptionsAcknowledgedNotificationParamsSchema: () => SubscriptionsAcknowledgedNotificationParamsSchema,
-  SubscriptionsAcknowledgedNotificationSchema: () => SubscriptionsAcknowledgedNotificationSchema,
-  SubscriptionsListenRequestParamsSchema: () => SubscriptionsListenRequestParamsSchema,
-  SubscriptionsListenRequestSchema: () => SubscriptionsListenRequestSchema,
-  SubscriptionsListenResultMetaSchema: () => SubscriptionsListenResultMetaSchema,
-  SubscriptionsListenResultSchema: () => SubscriptionsListenResultSchema,
-  TaskAugmentedRequestParamsSchema: () => TaskAugmentedRequestParamsSchema,
-  TaskCreationParamsSchema: () => TaskCreationParamsSchema,
-  TaskMetadataSchema: () => TaskMetadataSchema,
-  TaskSchema: () => TaskSchema,
-  TaskStatusNotificationParamsSchema: () => TaskStatusNotificationParamsSchema,
-  TaskStatusNotificationSchema: () => TaskStatusNotificationSchema,
-  TaskStatusSchema: () => TaskStatusSchema,
-  TextContentSchema: () => TextContentSchema,
-  TextResourceContentsSchema: () => TextResourceContentsSchema,
-  TitledMultiSelectEnumSchemaSchema: () => TitledMultiSelectEnumSchemaSchema,
-  TitledSingleSelectEnumSchemaSchema: () => TitledSingleSelectEnumSchemaSchema,
-  ToolAnnotationsSchema: () => ToolAnnotationsSchema,
-  ToolChoiceSchema: () => ToolChoiceSchema,
-  ToolExecutionSchema: () => ToolExecutionSchema,
-  ToolListChangedNotificationSchema: () => ToolListChangedNotificationSchema,
-  ToolResultContentSchema: () => ToolResultContentSchema,
-  ToolSchema: () => ToolSchema,
-  ToolUseContentSchema: () => ToolUseContentSchema,
-  UnsubscribeRequestParamsSchema: () => UnsubscribeRequestParamsSchema,
-  UnsubscribeRequestSchema: () => UnsubscribeRequestSchema,
-  UntitledMultiSelectEnumSchemaSchema: () => UntitledMultiSelectEnumSchemaSchema,
-  UntitledSingleSelectEnumSchemaSchema: () => UntitledSingleSelectEnumSchemaSchema
-});
+var states = /* @__PURE__ */ new WeakMap();
+function extensionStateOf(protocol) {
+  return states.get(protocol);
+}
+async function extensionsSettled(protocol) {
+  const ready = states.get(protocol)?.ready;
+  if (ready !== void 0) await ready;
+}
+function assertExtensionCapabilitiesUnowned(protocol, capabilities) {
+  const state = states.get(protocol);
+  if (state === void 0 || capabilities.extensions === void 0) return;
+  for (const id of Object.keys(capabilities.extensions)) if (state.owned.has(id) && state.writing !== id) throw new Error(`capabilities.extensions["${id}"] belongs to the installed "${id}" extension; set it from the extension with ctx.capability`);
+}
+function writeExtensionCapability(protocol, id, settings, register) {
+  const state = states.get(protocol);
+  if (state !== void 0) state.writing = id;
+  try {
+    register({ extensions: { [id]: settings } });
+  } finally {
+    if (state !== void 0) state.writing = void 0;
+  }
+}
+function assertWrappable(side, method) {
+  if (side === "server" && method === "subscriptions/listen") throw new TypeError("use: subscriptions/listen is answered by the HTTP and stdio entries before middleware runs");
+  if (isSpecNotificationMethod(method)) throw new TypeError(`use: "${method}" is a notification; use() wraps requests this ${side} receives`);
+  if (isSpecRequestMethod(method) && !isCoreRequestReceivedBy(side, method)) throw new TypeError(`use: this ${side} never receives "${method}"; use() wraps requests this ${side} receives`);
+}
+function installExtensions(protocol, extensions, existing, register, contextFor2) {
+  const ids = uniqueExtensionIds(extensions);
+  for (const extension of extensions) if (typeof extension.setup !== "function") throw new TypeError(`Extension "${String(extension.id)}" has no setup`);
+  for (const id of ids) if (existing?.extensions !== void 0 && id in existing.extensions) throw new Error(`Extension "${id}" is also set in capabilities.extensions; drop that entry and set its settings from the extension with ctx.capability`);
+  if (ids.size === 0) return;
+  const state = {
+    owned: ids,
+    extensions: [...extensions]
+  };
+  states.set(protocol, state);
+  const setUp = (extension) => {
+    writeExtensionCapability(protocol, extension.id, {}, register);
+    return extension.setup(contextFor2(extension.id, ids));
+  };
+  let pending;
+  for (const extension of extensions) {
+    if (pending !== void 0) {
+      pending = pending.then(() => setUp(extension));
+      continue;
+    }
+    const result = setUp(extension);
+    if (isThenable(result)) pending = Promise.resolve(result);
+  }
+  if (pending !== void 0) {
+    state.ready = pending;
+    pending.then(() => {
+      state.ready = void 0;
+    }, () => {
+    });
+  }
+}
+function isThenable(value) {
+  return (typeof value === "object" || typeof value === "function") && value !== null && typeof value.then === "function";
+}
+function uniqueExtensionIds(extensions) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const { id } of extensions) {
+    if (ids.has(id)) throw new Error(`Extension "${id}" is listed more than once; pass each extension once`);
+    ids.add(id);
+  }
+  return ids;
+}
+function requireExtension(side, installed, extension, required2) {
+  if (!installed.has(required2)) throw new Error(`Extension "${extension}" requires the "${required2}" extension, which this ${side} does not install`);
+}
+function setExtensionRequestHandler(protocol, extension, name2, schemas, handler2) {
+  if (isSpecNotificationMethod(name2)) throw new Error(`Extension "${extension}" cannot register "${name2}": it is a core notification`);
+  if (isSpecRequestMethod(name2) && !isExtensionReusedRequestMethod(name2)) throw new Error(`Extension "${extension}" cannot register "${name2}": it is a core method; wrap it with use() instead`);
+  try {
+    protocol.assertCanSetRequestHandler(name2);
+  } catch {
+    throw new Error(`Extension "${extension}" cannot register "${name2}": another handler already serves it`);
+  }
+  protocol.setRequestHandler(name2, schemas, handler2);
+}
 var isJSONRPCRequest = (value) => JSONRPCRequestSchema.safeParse(value).success;
 var isJSONRPCNotification = (value) => JSONRPCNotificationSchema.safeParse(value).success;
 var isJSONRPCResultResponse = (value) => JSONRPCResultResponseSchema.safeParse(value).success;
@@ -23841,8 +24990,12 @@ function validateMcpParamHeaders(declarations, args, headers) {
     const headerValue = headers.get(headerKey);
     const bodyRaw = valueAtPath(args, decl.path);
     if (bodyRaw === void 0 || bodyRaw === null) continue;
+    if (typeof bodyRaw === "object") return headerValue === null ? paramHeaderMismatchRejection("param-header-missing", headerKey, `the body carries a non-primitive ${pathName(decl.path)} but the ${headerKey} header is absent`) : paramHeaderMismatchRejection("param-header-mismatch", headerKey, `the ${headerKey} header is present but the body carries a non-primitive ${pathName(decl.path)}`);
     const bodyString = mcpParamPrimitiveToString(bodyRaw);
-    if (bodyString === void 0) continue;
+    if (bodyString === void 0) {
+      if (headerValue === null) continue;
+      return paramHeaderMismatchRejection("param-header-mismatch", headerKey, `the ${headerKey} header cannot be compared with ${pathName(decl.path)}=${JSON.stringify(bodyRaw)}, which has no header form`);
+    }
     if (headerValue === null) return paramHeaderMismatchRejection("param-header-missing", headerKey, `the body carries ${pathName(decl.path)}=${JSON.stringify(bodyRaw)} but the ${headerKey} header is absent`);
     const decoded = decodeMcpParamValue(headerValue);
     if (decoded === void 0) return paramHeaderMismatchRejection("param-header-invalid-encoding", headerKey, `the ${headerKey} header carries an invalid Base64 sentinel value`);
@@ -23865,84 +25018,6 @@ function paramHeaderMismatchRejection(cell, header2, body) {
   };
 }
 var HEADER_MISMATCH_ERROR_CODE = -32020;
-var INBOUND_VALIDATION_LADDER = [
-  {
-    rung: "http-method",
-    order: 1,
-    evaluatedAt: "edge",
-    codes: [-32e3],
-    conformance: [],
-    rationale: "The modern era is POST-only; GET/DELETE are body-less 2025-era session operations and are method-routed to legacy serving (405 when legacy serving is not configured), before any body is read."
-  },
-  {
-    rung: "jsonrpc-shape",
-    order: 2,
-    evaluatedAt: "edge",
-    codes: [ProtocolErrorCode.InvalidRequest],
-    conformance: ["server-stateless"],
-    rationale: "The body must be a JSON-RPC request or notification: posted responses and batch arrays containing a modern or invalid element are rejected before classification (element-wise batch rule); all-legacy arrays stay legacy traffic."
-  },
-  {
-    rung: "era-classification",
-    order: 3,
-    evaluatedAt: "edge",
-    codes: [HEADER_MISMATCH_ERROR_CODE, ProtocolErrorCode.UnsupportedProtocolVersion],
-    conformance: [
-      "server-stateless",
-      "http-header-validation",
-      "http-custom-header-server-validation"
-    ],
-    rationale: "Body-primary era classification with the protocol-version header as a cross-check; a header/body disagreement is rejected with -32020 (HeaderMismatch), and an envelope-less request on a modern-only endpoint is answered with the unsupported-protocol-version error naming the supported revisions."
-  },
-  {
-    rung: "envelope",
-    order: 4,
-    evaluatedAt: "edge",
-    codes: [ProtocolErrorCode.InvalidParams],
-    conformance: ["server-stateless"],
-    rationale: "A present envelope claim with a malformed envelope \u2014 and a missing envelope on a request whose protocol-version header names a modern revision \u2014 is an invalid-params rejection naming the offending or missing key(s); never a silent fall back to legacy handling. This is the only place an invalid-params rejection maps to HTTP 400."
-  },
-  {
-    rung: "method-registry",
-    order: 5,
-    evaluatedAt: "dispatch",
-    codes: [ProtocolErrorCode.MethodNotFound],
-    conformance: ["server-stateless"],
-    rationale: "Method existence outranks parameter validity: a method absent from the negotiated revision\u2019s registry (or with no handler installed) answers method-not-found before params or capabilities are looked at."
-  },
-  {
-    rung: "request-params",
-    order: 6,
-    evaluatedAt: "dispatch",
-    codes: [ProtocolErrorCode.InvalidParams],
-    conformance: [],
-    rationale: "Per-method params validation; emitted in-band by the dispatch layer (HTTP 200), never via the ladder status table."
-  },
-  {
-    rung: "standard-header-validation",
-    order: 7,
-    evaluatedAt: "pre-dispatch",
-    codes: [HEADER_MISMATCH_ERROR_CODE],
-    conformance: ["http-header-validation"],
-    rationale: "SEP-2243 standard `MCP-Protocol-Version` / `Mcp-Method` / `Mcp-Name` headers \u2014 presence, sentinel decoding, and `Mcp-Name` \u2194 body cross-check \u2014 are validated by the HTTP entry on a modern-classified request after the supported-revision gate and before dispatch. The spec requires `MCP-Protocol-Version` and `Mcp-Method` on every modern *request* POST (`Mcp-Name` only for the methods that mirror `params.name` / `params.uri` / `params.taskId`, see `MCP_NAME_HEADER_SOURCE`) and names them in that order, so a request missing several is answered by the earliest. Notification POSTs are exempt: the presence half runs on requests only, so a modern-enveloped notification is dispatched even with no standard headers at all. The classifier\u2019s own header-mismatch cells (protocol-version, `Mcp-Method` mismatch) stay on the edge `era-classification` rung; this rung carries the entry-layer presence/`Mcp-Name` half \u2014 including the missing `MCP-Protocol-Version` cell, which cannot live on the edge rung without breaking body-primary classification. Evaluated before the capability gate, the factory call, and the `Mcp-Param-*` rung so a request that fails several rungs is answered by the standard-header rung first. The documented order (after method-registry 5 and request-params 6) is NOT the observed precedence: serveModern evaluates this rung immediately after the supported-revision gate, so a request that also fails a dispatch rung is answered here before the dispatch rungs (5\u20136) are consulted."
-  },
-  {
-    rung: "client-capabilities",
-    order: 8,
-    evaluatedAt: "pre-dispatch",
-    codes: [ProtocolErrorCode.MissingRequiredClientCapability],
-    conformance: ["server-stateless"],
-    rationale: "The capability requirement is checked by the HTTP entry, pre-dispatch, against the validated envelope the classifier produced \u2014 pinning the spec-mandated HTTP 400 independently of how dispatch- and handler-produced errors are mapped. The documented order (after method resolution and params validation) is preserved observably only while the requirement table is empty: once a served method gains a requirement entry, a request that is missing the capability and would also fail a dispatch rung is answered by this gate first, so the entry must consult the method registry before the gate if the documented precedence is to stay observable."
-  },
-  {
-    rung: "param-header-validation",
-    order: 9,
-    evaluatedAt: "pre-dispatch",
-    codes: [HEADER_MISMATCH_ERROR_CODE],
-    conformance: ["http-custom-header-server-validation"],
-    rationale: "SEP-2243 `Mcp-Param-*` headers are validated against the named tool\u2019s `x-mcp-header` declarations and the body `arguments` after the tool registry is known and before dispatch reaches the handler; a missing/disagreeing/malformed header is rejected 400 / -32020 with the same shape as the standard-header cross-checks. The documented order (after method resolution and params validation) is preserved observably only when the body `arguments` would otherwise validate: the check runs pre-dispatch, so a `tools/call` that fails BOTH this rung and a dispatch-time rung (e.g. order-6 `request-params`, -32602) is answered by this gate first with 400 / -32020, not by the earlier-ordered rung."
-  }
-];
 var LADDER_ERROR_HTTP_STATUS = {
   [ProtocolErrorCode.ParseError]: 400,
   [ProtocolErrorCode.InvalidRequest]: 400,
@@ -23979,7 +25054,11 @@ var MCP_NAME_HEADER_SOURCE = {
   "resources/read": "uri",
   "tasks/get": "taskId",
   "tasks/update": "taskId",
-  "tasks/cancel": "taskId"
+  "tasks/cancel": "taskId",
+  "events/poll": "name",
+  "events/stream": "name",
+  "events/subscribe": "name",
+  "events/unsubscribe": "name"
 };
 function mcpNameSource(method, params) {
   const field = Object.hasOwn(MCP_NAME_HEADER_SOURCE, method) ? MCP_NAME_HEADER_SOURCE[method] : void 0;
@@ -24180,9 +25259,6 @@ function modernOnlyStrictRejection(route, supportedVersions) {
 function parseSchema(schema, data) {
   return safeParse2(schema, data);
 }
-function shapeKeys(schemas) {
-  return new Set(schemas.flatMap((schema) => Object.keys(schema.shape)));
-}
 function isStandardSchema(schema) {
   if (schema == null) return false;
   const schemaType = typeof schema;
@@ -24192,7 +25268,7 @@ function isStandardSchema(schema) {
 }
 var warnedZodFallback = false;
 var JSON_SCHEMA_CONVERSION_TARGET = "draft-2020-12";
-function standardSchemaToJsonSchema(schema, io = "input") {
+function standardSchemaToJsonSchema(schema, io = "input", logger2 = console) {
   const std = schema["~standard"];
   let result;
   if (std.jsonSchema) result = std.jsonSchema[io]({ target: JSON_SCHEMA_CONVERSION_TARGET });
@@ -24200,7 +25276,7 @@ function standardSchemaToJsonSchema(schema, io = "input") {
     if (!("_zod" in schema)) throw new Error("Schema appears to be from zod 3, which the SDK cannot convert to JSON Schema. Upgrade to zod >=4.2.0, or wrap your JSON Schema with fromJsonSchema().");
     if (!warnedZodFallback) {
       warnedZodFallback = true;
-      console.warn("[mcp-sdk] Your zod version does not implement `~standard.jsonSchema` (added in zod 4.2.0). Falling back to z.toJSONSchema(). Upgrade to zod >=4.2.0 to silence this warning.");
+      logger2.warn?.("[mcp-sdk] Your zod version does not implement `~standard.jsonSchema` (added in zod 4.2.0). Falling back to z.toJSONSchema(). Upgrade to zod >=4.2.0 to silence this warning.");
     }
     result = toJSONSchema(schema, {
       target: JSON_SCHEMA_CONVERSION_TARGET,
@@ -24250,52 +25326,8 @@ async function validateStandardSchema(schema, data) {
     data: result.value
   };
 }
-function zodEmittedPattern(schema) {
-  const jsonSchema = toJSONSchema(schema, {
-    target: JSON_SCHEMA_CONVERSION_TARGET,
-    io: "input"
-  });
-  return typeof jsonSchema.pattern === "string" ? jsonSchema.pattern : void 0;
-}
-var DATETIME_FRACTION_DIGITS = /\\\.\\d\{(\d+)\}/;
-function datetimeReferenceSchemas(pattern) {
-  const fractionDigits = DATETIME_FRACTION_DIGITS.exec(pattern);
-  const precisions = [
-    void 0,
-    -1,
-    0
-  ];
-  if (fractionDigits) precisions.push(Number(fractionDigits[1]));
-  return [false, true].flatMap((local) => [false, true].flatMap((offset) => precisions.map((precision) => iso_exports.datetime({
-    local,
-    offset,
-    precision
-  }))));
-}
-function referencePatternsForFormat(format, pattern) {
-  let referenceSchemas;
-  switch (format) {
-    case "email":
-      referenceSchemas = [email2()];
-      break;
-    case "uri":
-      referenceSchemas = [url()];
-      break;
-    case "date":
-      referenceSchemas = [iso_exports.date()];
-      break;
-    case "date-time":
-      referenceSchemas = datetimeReferenceSchemas(pattern);
-      break;
-  }
-  return new Set(referenceSchemas.map((schema) => zodEmittedPattern(schema)).filter((emitted) => emitted !== void 0));
-}
-function isLibraryFormatPattern(format, pattern, vendor) {
-  if (vendor !== "zod") return true;
-  return referencePatternsForFormat(format, pattern).has(pattern);
-}
-function promptArgumentsFromStandardSchema(schema) {
-  const jsonSchema = standardSchemaToJsonSchema(schema, "input");
+function promptArgumentsFromStandardSchema(schema, logger2 = console) {
+  const jsonSchema = standardSchemaToJsonSchema(schema, "input", logger2);
   const properties = jsonSchema.properties || {};
   const required2 = jsonSchema.required || [];
   return Object.entries(properties).map(([name2, prop]) => ({
@@ -24304,138 +25336,6 @@ function promptArgumentsFromStandardSchema(schema) {
     required: required2.includes(name2)
   }));
 }
-function isJsonObject(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function convertStandardElicitationSchema(schema) {
-  try {
-    return standardSchemaToJsonSchema(schema, "input");
-  } catch (error62) {
-    const detail = error62 instanceof Error ? error62.message : String(error62);
-    throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Elicitation requestedSchema must describe an object with flat primitive properties: ${detail}`);
-  }
-}
-var ANNOTATION_ONLY_JSON_SCHEMA_KEYWORDS = /* @__PURE__ */ new Set([
-  "$comment",
-  "deprecated",
-  "description",
-  "examples",
-  "readOnly",
-  "title",
-  "writeOnly"
-]);
-function isAnnotationOnlyJsonSchemaKeyword(key) {
-  return ANNOTATION_ONLY_JSON_SCHEMA_KEYWORDS.has(key) || key.startsWith("x-");
-}
-var ROOT_KEYS = /* @__PURE__ */ new Set(["$schema", ...Object.keys(ElicitRequestFormParamsSchema.shape.requestedSchema.shape)]);
-var PROPERTY_KEYS_BY_TYPE = {
-  string: shapeKeys([
-    StringSchemaSchema,
-    UntitledSingleSelectEnumSchemaSchema,
-    TitledSingleSelectEnumSchemaSchema,
-    LegacyTitledEnumSchemaSchema
-  ]),
-  number: shapeKeys([NumberSchemaSchema]),
-  integer: shapeKeys([NumberSchemaSchema]),
-  boolean: shapeKeys([BooleanSchemaSchema]),
-  array: shapeKeys([UntitledMultiSelectEnumSchemaSchema, TitledMultiSelectEnumSchemaSchema])
-};
-var SUPPORTED_STRING_FORMATS = new Set(StringSchemaSchema.shape.format.unwrap().options);
-function walkProperty(node2, path, vendor, unsupported) {
-  if (!isJsonObject(node2)) return node2;
-  const allowedKeys = typeof node2.type === "string" && Object.hasOwn(PROPERTY_KEYS_BY_TYPE, node2.type) ? PROPERTY_KEYS_BY_TYPE[node2.type] : void 0;
-  if (allowedKeys === void 0) return node2;
-  const pruned = {};
-  for (const [key, value] of Object.entries(node2)) if (allowedKeys.has(key) || isAnnotationOnlyJsonSchemaKeyword(key)) pruned[key] = value;
-  else if (key === "pattern" && node2.type === "string" && typeof node2.format === "string") {
-    if (!SUPPORTED_STRING_FORMATS.has(node2.format)) pruned[key] = value;
-    else if (typeof value !== "string" || !isLibraryFormatPattern(node2.format, value, vendor)) unsupported.push(`${path}.${key}`);
-  } else unsupported.push(`${path}.${key}`);
-  return pruned;
-}
-function walkRequestedSchema(converted, vendor) {
-  const pruned = {};
-  const unsupported = [];
-  for (const [key, value] of Object.entries(converted)) if (key === "properties" && isJsonObject(value)) pruned[key] = Object.fromEntries(Object.entries(value).map(([name2, node2]) => [name2, walkProperty(node2, `properties.${name2}`, vendor, unsupported)]));
-  else if (ROOT_KEYS.has(key)) pruned[key] = value;
-  else if (!isAnnotationOnlyJsonSchemaKeyword(key)) unsupported.push(key);
-  if (unsupported.length > 0) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Elicitation requestedSchema contains unsupported JSON Schema constraint(s) after Standard Schema conversion: ${unsupported.join(", ")}`);
-  return pruned;
-}
-function describeUnsupportedProperties(pruned, fallback) {
-  if (!isJsonObject(pruned.properties)) return fallback;
-  const offenders = Object.entries(pruned.properties).filter(([, node2]) => !parseSchema(PrimitiveSchemaDefinitionSchema, node2).success).map(([name2]) => `properties.${name2}`);
-  return offenders.length > 0 ? offenders.join(", ") : fallback;
-}
-function findDroppedConstraintPaths(original, parsed, path = "") {
-  if (Array.isArray(original) && Array.isArray(parsed)) return original.flatMap((item, index) => findDroppedConstraintPaths(item, parsed[index], `${path}[${index}]`));
-  if (!isJsonObject(original) || !isJsonObject(parsed)) return [];
-  return Object.entries(original).flatMap(([key, value]) => {
-    const childPath = path ? `${path}.${key}` : key;
-    if (!Object.prototype.hasOwnProperty.call(parsed, key)) return isAnnotationOnlyJsonSchemaKeyword(key) ? [] : [childPath];
-    return findDroppedConstraintPaths(value, parsed[key], childPath);
-  });
-}
-function normalizeElicitInputParams(input2) {
-  if (!isStandardSchema(input2.requestedSchema)) return {
-    ...input2,
-    mode: "form",
-    requestedSchema: input2.requestedSchema
-  };
-  const vendor = input2.requestedSchema["~standard"].vendor;
-  const pruned = walkRequestedSchema(convertStandardElicitationSchema(input2.requestedSchema), vendor);
-  const parsed = parseSchema(ElicitRequestFormParamsSchema.shape.requestedSchema, pruned);
-  if (!parsed.success) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Elicitation requestedSchema only supports flat primitive properties (string, number, integer, boolean, and string enums): ${describeUnsupportedProperties(pruned, parsed.error.message)}`);
-  const droppedConstraints = findDroppedConstraintPaths(pruned, parsed.data);
-  if (droppedConstraints.length > 0) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Elicitation requestedSchema contains unsupported JSON Schema constraint(s) after Standard Schema conversion: ${droppedConstraints.join(", ")}`);
-  const danglingRequired = (parsed.data.required ?? []).filter((key) => !Object.prototype.hasOwnProperty.call(parsed.data.properties, key));
-  if (danglingRequired.length > 0) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Elicitation requestedSchema lists required properties that are not defined in properties: ${danglingRequired.join(", ")}`);
-  return {
-    ...input2,
-    mode: "form",
-    requestedSchema: parsed.data
-  };
-}
-function buildInputRequired(spec) {
-  const hasInputRequests = spec.inputRequests !== void 0 && Object.keys(spec.inputRequests).length > 0;
-  const hasRequestState = typeof spec.requestState === "string";
-  if (!hasInputRequests && !hasRequestState) throw new TypeError("inputRequired() requires at least one of inputRequests (with at least one entry) or requestState (spec: every InputRequiredResult MUST include at least one of the two)");
-  return {
-    resultType: "input_required",
-    ...spec.inputRequests !== void 0 && { inputRequests: spec.inputRequests },
-    ...spec.requestState !== void 0 && { requestState: spec.requestState }
-  };
-}
-var inputRequired = Object.assign(buildInputRequired, {
-  elicit(params) {
-    try {
-      return {
-        method: "elicitation/create",
-        params: normalizeElicitInputParams(params)
-      };
-    } catch (error62) {
-      throw error62 instanceof ProtocolError ? new TypeError(error62.message, { cause: error62 }) : error62;
-    }
-  },
-  elicitUrl(params) {
-    return {
-      method: "elicitation/create",
-      params: {
-        ...params,
-        mode: "url"
-      }
-    };
-  },
-  createMessage(params) {
-    return {
-      method: "sampling/createMessage",
-      params
-    };
-  },
-  listRoots() {
-    return { method: "roots/list" };
-  }
-});
 var REQUEST_STATE_ONLY_LEG_PACING_MS = 250;
 function inputRequiredRoundsExceededMessage(method, maxRounds) {
   return `Multi-round-trip request '${method}' still required input after ${maxRounds} rounds (inputRequired.maxRounds)`;
@@ -24468,194 +25368,6 @@ function linkedRoundAbort(outer) {
     dispose: () => outer?.removeEventListener("abort", onOuterAbort)
   };
 }
-var SPEC_SCHEMA_KEYS = [
-  "AnnotationsSchema",
-  "AudioContentSchema",
-  "BaseMetadataSchema",
-  "BlobResourceContentsSchema",
-  "BooleanSchemaSchema",
-  "CallToolRequestSchema",
-  "CallToolRequestParamsSchema",
-  "CallToolResultSchema",
-  "CancelledNotificationSchema",
-  "CancelledNotificationParamsSchema",
-  "CancelTaskRequestSchema",
-  "CancelTaskResultSchema",
-  "ClientCapabilitiesSchema",
-  "ClientNotificationSchema",
-  "ClientRequestSchema",
-  "ClientResultSchema",
-  "CompatibilityCallToolResultSchema",
-  "CompleteRequestSchema",
-  "CompleteRequestParamsSchema",
-  "CompleteResultSchema",
-  "ContentBlockSchema",
-  "CreateMessageRequestSchema",
-  "CreateMessageRequestParamsSchema",
-  "CreateMessageResultSchema",
-  "CreateMessageResultWithToolsSchema",
-  "CreateTaskResultSchema",
-  "CursorSchema",
-  "DiscoverRequestSchema",
-  "DiscoverResultSchema",
-  "ElicitationCompleteNotificationSchema",
-  "ElicitationCompleteNotificationParamsSchema",
-  "ElicitRequestSchema",
-  "ElicitRequestFormParamsSchema",
-  "ElicitRequestParamsSchema",
-  "ElicitRequestURLParamsSchema",
-  "ElicitResultSchema",
-  "EmbeddedResourceSchema",
-  "EmptyResultSchema",
-  "EnumSchemaSchema",
-  "GetPromptRequestSchema",
-  "GetPromptRequestParamsSchema",
-  "GetPromptResultSchema",
-  "GetTaskPayloadRequestSchema",
-  "GetTaskPayloadResultSchema",
-  "GetTaskRequestSchema",
-  "GetTaskResultSchema",
-  "IconSchema",
-  "IconsSchema",
-  "ImageContentSchema",
-  "ImplementationSchema",
-  "InitializedNotificationSchema",
-  "InitializeRequestSchema",
-  "InitializeRequestParamsSchema",
-  "InitializeResultSchema",
-  "JSONArraySchema",
-  "JSONObjectSchema",
-  "JSONRPCErrorResponseSchema",
-  "JSONRPCMessageSchema",
-  "JSONRPCNotificationSchema",
-  "JSONRPCRequestSchema",
-  "JSONRPCResponseSchema",
-  "JSONRPCResultResponseSchema",
-  "JSONValueSchema",
-  "LegacyTitledEnumSchemaSchema",
-  "ListPromptsRequestSchema",
-  "ListPromptsResultSchema",
-  "ListResourcesRequestSchema",
-  "ListResourcesResultSchema",
-  "ListResourceTemplatesRequestSchema",
-  "ListResourceTemplatesResultSchema",
-  "ListRootsRequestSchema",
-  "ListRootsResultSchema",
-  "ListTasksRequestSchema",
-  "ListTasksResultSchema",
-  "ListToolsRequestSchema",
-  "ListToolsResultSchema",
-  "LoggingLevelSchema",
-  "LoggingMessageNotificationSchema",
-  "LoggingMessageNotificationParamsSchema",
-  "ModelHintSchema",
-  "ModelPreferencesSchema",
-  "MultiSelectEnumSchemaSchema",
-  "NotificationSchema",
-  "NumberSchemaSchema",
-  "PaginatedRequestSchema",
-  "PaginatedRequestParamsSchema",
-  "PaginatedResultSchema",
-  "PingRequestSchema",
-  "PrimitiveSchemaDefinitionSchema",
-  "ProgressSchema",
-  "ProgressNotificationSchema",
-  "ProgressNotificationParamsSchema",
-  "ProgressTokenSchema",
-  "PromptSchema",
-  "PromptArgumentSchema",
-  "PromptListChangedNotificationSchema",
-  "PromptMessageSchema",
-  "PromptReferenceSchema",
-  "ReadResourceRequestSchema",
-  "ReadResourceRequestParamsSchema",
-  "ReadResourceResultSchema",
-  "RelatedTaskMetadataSchema",
-  "RequestSchema",
-  "RequestIdSchema",
-  "RequestMetaSchema",
-  "ResourceSchema",
-  "ResourceContentsSchema",
-  "ResourceLinkSchema",
-  "ResourceListChangedNotificationSchema",
-  "ResourceRequestParamsSchema",
-  "ResourceTemplateSchema",
-  "ResourceTemplateReferenceSchema",
-  "ResourceUpdatedNotificationSchema",
-  "ResourceUpdatedNotificationParamsSchema",
-  "ResultMetaObjectSchema",
-  "ResultSchema",
-  "RoleSchema",
-  "RootSchema",
-  "RootsListChangedNotificationSchema",
-  "SamplingContentSchema",
-  "SamplingMessageSchema",
-  "SamplingMessageContentBlockSchema",
-  "ServerCapabilitiesSchema",
-  "ServerNotificationSchema",
-  "ServerRequestSchema",
-  "ServerResultSchema",
-  "SetLevelRequestSchema",
-  "SetLevelRequestParamsSchema",
-  "SingleSelectEnumSchemaSchema",
-  "StringSchemaSchema",
-  "SubscribeRequestSchema",
-  "SubscribeRequestParamsSchema",
-  "SubscriptionFilterSchema",
-  "SubscriptionsAcknowledgedNotificationSchema",
-  "SubscriptionsAcknowledgedNotificationParamsSchema",
-  "SubscriptionsListenRequestSchema",
-  "SubscriptionsListenRequestParamsSchema",
-  "SubscriptionsListenResultSchema",
-  "SubscriptionsListenResultMetaSchema",
-  "TaskAugmentedRequestParamsSchema",
-  "TaskCreationParamsSchema",
-  "TaskMetadataSchema",
-  "TaskSchema",
-  "TaskStatusSchema",
-  "TaskStatusNotificationSchema",
-  "TaskStatusNotificationParamsSchema",
-  "TextContentSchema",
-  "TextResourceContentsSchema",
-  "TitledMultiSelectEnumSchemaSchema",
-  "TitledSingleSelectEnumSchemaSchema",
-  "ToolSchema",
-  "ToolAnnotationsSchema",
-  "ToolChoiceSchema",
-  "ToolExecutionSchema",
-  "ToolListChangedNotificationSchema",
-  "ToolResultContentSchema",
-  "ToolUseContentSchema",
-  "UnsubscribeRequestSchema",
-  "UnsubscribeRequestParamsSchema",
-  "UntitledMultiSelectEnumSchemaSchema",
-  "UntitledSingleSelectEnumSchemaSchema"
-];
-var authSchemas = {
-  IdJagTokenExchangeResponseSchema,
-  OAuthClientInformationFullSchema,
-  OAuthClientInformationSchema,
-  OAuthClientMetadataSchema,
-  OAuthClientRegistrationErrorSchema,
-  OAuthErrorResponseSchema,
-  OAuthMetadataSchema,
-  OAuthProtectedResourceMetadataSchema,
-  OAuthTokenRevocationRequestSchema,
-  OAuthTokensSchema,
-  OpenIdProviderDiscoveryMetadataSchema,
-  OpenIdProviderMetadataSchema
-};
-var _specTypeSchemas = {};
-var _isSpecType = {};
-function register(key, schema) {
-  const name2 = key.slice(0, -6);
-  _specTypeSchemas[name2] = schema;
-  _isSpecType[name2] = (v2) => schema.safeParse(v2).success;
-}
-for (const key of SPEC_SCHEMA_KEYS) register(key, schemas_exports3[key]);
-for (const [key, schema] of Object.entries(authSchemas)) register(key, schema);
-var specTypeSchemas = Object.freeze(_specTypeSchemas);
-var isSpecType = Object.freeze(_isSpecType);
 function bootstrapOutboundCodec(method) {
   switch (method) {
     case "initialize":
@@ -24667,6 +25379,97 @@ function bootstrapOutboundCodec(method) {
       return;
   }
 }
+var TRACE_CONTEXT_META_KEYS = [
+  TRACEPARENT_META_KEY,
+  TRACESTATE_META_KEY,
+  BAGGAGE_META_KEY
+];
+function traceContextCarrier(meta3) {
+  const carrier = {};
+  if (meta3 === null || typeof meta3 !== "object") return carrier;
+  for (const key of TRACE_CONTEXT_META_KEYS) {
+    const value = meta3[key];
+    if (typeof value === "string") carrier[key] = value;
+  }
+  return carrier;
+}
+function startScope(start, report) {
+  let scope;
+  try {
+    scope = start();
+  } catch (error62) {
+    report(asInstrumentationError(error62));
+    return;
+  }
+  return scope === void 0 ? void 0 : guardScope(scope, report);
+}
+function runInScope(scope, fn) {
+  return scope === void 0 ? fn() : scope.run(fn);
+}
+function outcomeForError(error62) {
+  if (error62 instanceof ProtocolError) return {
+    type: "error",
+    error: {
+      code: error62.code,
+      message: error62.message
+    },
+    cause: error62
+  };
+  if (error62 instanceof SdkError) {
+    if (error62.code === SdkErrorCode.ConnectionClosed) return { type: "closed" };
+    if (error62.code === SdkErrorCode.RequestTimeout) return { type: "timeout" };
+  }
+  return {
+    type: "failed",
+    error: error62
+  };
+}
+function outcomeForAbort(reason) {
+  return reason instanceof SdkError && reason.code === SdkErrorCode.ConnectionClosed ? { type: "closed" } : { type: "cancelled" };
+}
+function guardScope(scope, report) {
+  let settled = false;
+  return {
+    run(fn) {
+      let state = "pending";
+      let value;
+      let thrown;
+      let runError;
+      try {
+        scope.run(() => {
+          try {
+            value = fn();
+            state = "ok";
+            return value;
+          } catch (error62) {
+            state = "threw";
+            thrown = error62;
+            throw error62;
+          }
+        });
+      } catch (error62) {
+        if (state !== "threw") runError = error62;
+      }
+      if (runError !== void 0) report(asInstrumentationError(runError));
+      if (state === "ok") return value;
+      if (state === "threw") throw thrown;
+      if (runError === void 0) report(/* @__PURE__ */ new Error("Instrumentation failed: scope.run() did not call fn"));
+      return fn();
+    },
+    end(outcome) {
+      if (settled) return;
+      settled = true;
+      try {
+        scope.end(outcome);
+      } catch (error62) {
+        report(asInstrumentationError(error62));
+      }
+    }
+  };
+}
+function asInstrumentationError(error62) {
+  return new Error(`Instrumentation failed: ${error62 instanceof Error ? error62.message : String(error62)}`, { cause: error62 });
+}
 var DEFAULT_REQUEST_TIMEOUT_MSEC = 6e4;
 var RESERVED_ENVELOPE_META_KEYS = [
   PROTOCOL_VERSION_META_KEY,
@@ -24675,6 +25478,15 @@ var RESERVED_ENVELOPE_META_KEYS = [
   LOG_LEVEL_META_KEY
 ];
 var RETRY_PARAMS_KEYS = ["inputResponses", "requestState"];
+var noHandlerErrors = /* @__PURE__ */ new WeakSet();
+var noHandlerResponses = /* @__PURE__ */ new WeakSet();
+function isNoHandlerResponse(message) {
+  return noHandlerResponses.has(message);
+}
+var addExtensionMiddleware;
+function useAsExtension(protocol, method, middleware) {
+  addExtensionMiddleware(protocol, method, middleware);
+}
 function liftWireOnlyMaterial(message, kind) {
   const params = message.params;
   if (!isPlainObject$1(params)) return {
@@ -24741,8 +25553,12 @@ function withRequestStateValue(ctx, value) {
   };
 }
 var writeNegotiatedProtocolVersion;
-function setNegotiatedProtocolVersion(instance, version3) {
-  writeNegotiatedProtocolVersion(instance, version3);
+function setNegotiatedProtocolVersion(instance, version4) {
+  writeNegotiatedProtocolVersion(instance, version4);
+}
+var writeInstrumentation;
+function setProtocolInstrumentation(instance, instrumentation) {
+  writeInstrumentation(instance, instrumentation);
 }
 var Protocol = class {
   _transport;
@@ -24750,6 +25566,12 @@ var Protocol = class {
   _requestHandlers = /* @__PURE__ */ new Map();
   /** Methods registered with an explicit schema; the era gate in `_onrequest` reads it for the Tasks extension names. */
   _customSchemaRequestMethods = /* @__PURE__ */ new Set();
+  /** Middleware installed by `use`, in registration order across every method (see `_resolveRequestHandler`). */
+  _requestMiddleware = [];
+  /** Middleware installed by extensions with `ctx.use`; it runs outside `_requestMiddleware`. */
+  _extensionMiddleware = [];
+  /** Extension result kinds accepted per method (see `acceptResultType`). */
+  _acceptedResultTypes = /* @__PURE__ */ new Map();
   _requestHandlerAbortControllers = /* @__PURE__ */ new Map();
   _notificationHandlers = /* @__PURE__ */ new Map();
   _responseHandlers = /* @__PURE__ */ new Map();
@@ -24764,10 +25586,14 @@ var Protocol = class {
   */
   _negotiatedProtocolVersion;
   static {
-    writeNegotiatedProtocolVersion = (instance, version3) => {
-      instance._negotiatedProtocolVersion = version3;
+    writeNegotiatedProtocolVersion = (instance, version4) => {
+      instance._negotiatedProtocolVersion = version4;
+    };
+    writeInstrumentation = (instance, instrumentation) => {
+      instance._instrumentation = instrumentation;
     };
   }
+  _instrumentation;
   _supportedProtocolVersions;
   /**
   * Callback for when the connection is closed for any reason.
@@ -24796,7 +25622,7 @@ var Protocol = class {
       this._oncancel(notification);
     });
     this.setNotificationHandler("notifications/progress", (notification) => {
-      this._onprogress(notification);
+      return this._onprogress(notification);
     });
     this.setRequestHandler("ping", (_request) => ({}));
   }
@@ -24883,7 +25709,8 @@ var Protocol = class {
   * input request).
   */
   _getRequestHandler(method) {
-    return this._requestHandlers.get(method);
+    const handler2 = this._requestHandlers.get(method);
+    return handler2 === void 0 ? void 0 : this._withMiddleware(method, handler2);
   }
   async _oncancel(notification) {
     if (notification.params.requestId === void 0) return;
@@ -24927,6 +25754,8 @@ var Protocol = class {
   * The caller assumes ownership of the {@linkcode Transport}, replacing any callbacks that have already been set, and expects that it is the only user of the {@linkcode Transport} instance going forward.
   */
   async connect(transport) {
+    const extensionsReady = extensionStateOf(this)?.ready;
+    if (extensionsReady !== void 0) await extensionsReady;
     this._transport = transport;
     const _onclose = this.transport?.onclose;
     this._transport.onclose = () => {
@@ -24999,7 +25828,14 @@ var Protocol = class {
     const handler2 = this._notificationHandlers.get(notification.method);
     const fallback = this.fallbackNotificationHandler;
     if (handler2 === void 0 && fallback === void 0) return;
-    Promise.resolve().then(() => handler2 === void 0 ? fallback(notification) : handler2(notification, codec2)).catch((error62) => this._onerror(/* @__PURE__ */ new Error(`Uncaught error in notification handler: ${error62}`)));
+    const scope = this._startInbound(rawNotification, this._notificationHandlers.has(notification.method) || isSpecNotificationMethod(notification.method), extra);
+    runInScope(scope, () => Promise.resolve().then(() => handler2 === void 0 ? fallback(notification) : handler2(notification, codec2))).then(() => scope?.end({ type: "delivered" }), (error62) => {
+      scope?.end({
+        type: "failed",
+        error: error62
+      });
+      this._onerror(new Error(`Uncaught error in notification handler: ${error62}`, { cause: error62 }));
+    });
   }
   _onrequest(rawRequest, extra) {
     const { message: request, lifted } = liftWireOnlyMaterial(rawRequest, "request");
@@ -25009,8 +25845,16 @@ var Protocol = class {
       return;
     }
     const capturedTransport = this._transport;
+    const scope = this._startInbound(rawRequest, this._requestHandlers.has(request.method) || isSpecRequestMethod(request.method), extra);
     const sendErrorResponse = (code2, message, data) => {
-      const errorResponse = {
+      scope?.end({
+        type: "error",
+        error: {
+          code: code2,
+          message
+        }
+      });
+      const errorResponse2 = {
         jsonrpc: "2.0",
         id: request.id,
         error: {
@@ -25019,7 +25863,7 @@ var Protocol = class {
           ...data !== void 0 && { data }
         }
       };
-      capturedTransport?.send(errorResponse).catch((error62) => this._onerror(/* @__PURE__ */ new Error(`Failed to send an error response: ${error62}`)));
+      capturedTransport?.send(errorResponse2).catch((error62) => this._onerror(new Error(`Failed to send an error response: ${error62}`, { cause: error62 })));
     };
     if (extra?.classification !== void 0) {
       const classified = classifiedWireEra(extra.classification);
@@ -25037,7 +25881,7 @@ var Protocol = class {
       sendErrorResponse(ProtocolErrorCode.MethodNotFound, "Method not found");
       return;
     }
-    const handler2 = this._requestHandlers.get(request.method) ?? this.fallbackRequestHandler;
+    const handler2 = this._resolveRequestHandler(request.method);
     if (handler2 === void 0) {
       sendErrorResponse(ProtocolErrorCode.MethodNotFound, "Method not found");
       return;
@@ -25051,10 +25895,10 @@ var Protocol = class {
       ...options,
       relatedRequestId: request.id
     });
-    const sendRequest = (r, resultSchema, options) => this._requestWithSchemaViaCodec(this._resolveOutboundCodec(r.method), r, resultSchema, {
+    const sendRequest = (r, resultSchema, options, explicitSchema = false) => this._requestWithSchemaViaCodec(this._resolveOutboundCodec(r.method), r, resultSchema, {
       ...options,
       relatedRequestId: request.id
-    });
+    }, explicitSchema);
     const abortController = new AbortController();
     this._requestHandlerAbortControllers.set(request.id, abortController);
     const partitionedInputResponses = lifted.inputResponses === void 0 ? void 0 : partitionInputResponses(lifted.inputResponses);
@@ -25072,7 +25916,7 @@ var Protocol = class {
         send: ((r, schemaOrOptions, maybeOptions) => {
           const sendCodec = this._resolveOutboundCodec(r.method);
           this._assertOutboundRequestInEra(sendCodec, r.method);
-          if (isStandardSchema(schemaOrOptions)) return sendRequest(r, schemaOrOptions, maybeOptions);
+          if (isStandardSchema(schemaOrOptions)) return sendRequest(r, schemaOrOptions, maybeOptions, true);
           const validate2 = codecResultValidator(sendCodec, r.method);
           if (validate2 === void 0) throw new TypeError(`'${r.method}' is not a spec method; pass a result schema as the second argument to ctx.mcpReq.send().`);
           return sendRequest(r, validate2, schemaOrOptions);
@@ -25082,16 +25926,21 @@ var Protocol = class {
       http: extra?.authInfo ? { authInfo: extra.authInfo } : void 0
     };
     const ctx = this.buildContext(baseCtx, extra);
-    Promise.resolve().then(() => handler2(request, ctx)).then(async (result) => {
+    if (scope !== void 0) abortController.signal.addEventListener("abort", () => scope.end(outcomeForAbort(abortController.signal.reason)), { once: true });
+    runInScope(scope, () => Promise.resolve().then(() => handler2(request, ctx))).then(async (result) => {
       if (abortController.signal.aborted) return;
       let encoded;
       try {
         encoded = codec2.encodeResult(request.method, result, this._outboundServerInfo());
       } catch (error62) {
-        this._onerror(/* @__PURE__ */ new Error(`Failed to encode result for ${request.method}: ${error62}`));
+        this._onerror(new Error(`Failed to encode result for ${request.method}: ${error62}`, { cause: error62 }));
         sendErrorResponse(ProtocolErrorCode.InternalError, "Internal error");
         return;
       }
+      scope?.end({
+        type: "result",
+        result: encoded
+      });
       const response = {
         result: encoded,
         jsonrpc: "2.0",
@@ -25101,7 +25950,7 @@ var Protocol = class {
     }, async (error62) => {
       if (abortController.signal.aborted) return;
       const thrownCode = Number.isSafeInteger(error62["code"]) ? error62["code"] : ProtocolErrorCode.InternalError;
-      const errorResponse = {
+      const errorResponse2 = {
         jsonrpc: "2.0",
         id: request.id,
         error: {
@@ -25110,8 +25959,17 @@ var Protocol = class {
           ...error62["data"] !== void 0 && { data: error62["data"] }
         }
       };
-      await capturedTransport?.send(errorResponse);
-    }).catch((error62) => this._onerror(/* @__PURE__ */ new Error(`Failed to send response: ${error62}`))).finally(() => {
+      if (noHandlerErrors.has(error62)) noHandlerResponses.add(errorResponse2);
+      scope?.end({
+        type: "error",
+        error: {
+          code: errorResponse2.error.code,
+          message: errorResponse2.error.message
+        },
+        cause: error62
+      });
+      await capturedTransport?.send(errorResponse2);
+    }).catch((error62) => this._onerror(new Error(`Failed to send response: ${error62}`, { cause: error62 }))).finally(() => {
       if (this._requestHandlerAbortControllers.get(request.id) === abortController) this._requestHandlerAbortControllers.delete(request.id);
     });
   }
@@ -25134,7 +25992,7 @@ var Protocol = class {
       responseHandler(error62);
       return;
     }
-    handler2(params);
+    return handler2(params);
   }
   /**
   * Inbound-response dispatch. Subclass overrides MUST delegate unmatched
@@ -25151,7 +26009,7 @@ var Protocol = class {
     }
     this._responseHandlers.delete(messageId);
     this._cleanupTimeout(messageId);
-    this._progressHandlers.delete(messageId);
+    Promise.resolve().then(() => this._progressHandlers.delete(messageId));
     if (isJSONRPCResultResponse(response)) handler2(response);
     else handler2(ProtocolError.fromError(response.error.code, response.error.message, response.error.data));
   }
@@ -25168,7 +26026,7 @@ var Protocol = class {
     const codec2 = this._resolveOutboundCodec(request.method);
     if (isStandardSchema(schemaOrOptions)) {
       if (!isExtensionReusedRequestMethod(request.method)) this._assertOutboundRequestInEra(codec2, request.method);
-      return this._requestWithSchemaViaCodec(codec2, request, schemaOrOptions, maybeOptions);
+      return this._requestWithSchemaViaCodec(codec2, request, schemaOrOptions, maybeOptions, true);
     }
     this._assertOutboundRequestInEra(codec2, request.method);
     const validate2 = codecResultValidator(codec2, request.method);
@@ -25242,7 +26100,7 @@ var Protocol = class {
   * owns result decoding (raw-first `resultType` discrimination — V-1 —
   * and the era's lift posture) before the schema validation step.
   */
-  _requestWithSchemaViaCodec(codec2, request, resultSchema, options) {
+  _requestWithSchemaViaCodec(codec2, request, resultSchema, options, acceptExtensionResultTypes = false) {
     const { relatedRequestId, resumptionToken, onresumptiontoken, headers } = options ?? {};
     const flowStartedAt = Date.now();
     let onAbort;
@@ -25283,13 +26141,14 @@ var Protocol = class {
           }
         };
       }
-      const outbound = this._envelopeOutbound(jsonrpcRequest);
+      const { message: outbound, scope } = this._startOutbound(this._envelopeOutbound(jsonrpcRequest));
       let responseReceived = false;
-      const cancel = (reason) => {
+      const cancel = (reason, outcome) => {
         if (responseReceived) return;
         this._progressHandlers.delete(messageId);
+        scope?.end({ type: outcome });
         if (requestAbort === void 0) {
-          if (request.method !== "initialize") this._transport?.send(this._envelopeOutbound({
+          if (request.method !== "initialize") this._sendNotificationMessage(this._envelopeOutbound({
             jsonrpc: "2.0",
             method: "notifications/cancelled",
             params: {
@@ -25300,22 +26159,55 @@ var Protocol = class {
             relatedRequestId,
             resumptionToken,
             onresumptiontoken
-          }).catch((error62) => this._onerror(/* @__PURE__ */ new Error(`Failed to send cancellation: ${error62}`)));
+          }).catch((error62) => this._onerror(new Error(`Failed to send cancellation: ${error62}`, { cause: error62 })));
         } else requestAbort.abort();
         reject(reason instanceof SdkError ? reason : new SdkError(SdkErrorCode.RequestTimeout, String(reason)));
       };
       this._responseHandlers.set(messageId, (response) => {
         if (options?.signal?.aborted) return;
         responseReceived = true;
-        if (response instanceof Error) return reject(response);
+        if (response instanceof Error) {
+          scope?.end(outcomeForError(response));
+          return reject(response);
+        }
+        if (this._isAcceptedResultType(request.method, response.result)) {
+          if (!acceptExtensionResultTypes) {
+            const resultType = response.result.resultType;
+            reject(new SdkError(SdkErrorCode.UnsupportedResultType, `Unsupported result type '${resultType}' for ${request.method}: pass a result schema to request() to receive it`, {
+              resultType,
+              method: request.method
+            }));
+            return;
+          }
+          validateStandardSchema(resultSchema, response.result).then((parseResult) => {
+            if (parseResult.success) resolve(parseResult.data);
+            else reject(new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${request.method}: ${parseResult.error}`));
+          }, reject);
+          return;
+        }
         let decoded;
         try {
           decoded = codec2.decodeResult(request.method, response.result);
         } catch (error62) {
-          return reject(error62 instanceof Error ? error62 : new Error(String(error62)));
+          const decodeError = error62 instanceof Error ? error62 : new Error(String(error62));
+          scope?.end({
+            type: "failed",
+            error: decodeError
+          });
+          return reject(decodeError);
         }
-        if (decoded.kind === "invalid") return reject(decoded.error);
+        if (decoded.kind === "invalid") {
+          scope?.end({
+            type: "failed",
+            error: decoded.error
+          });
+          return reject(decoded.error);
+        }
         if (decoded.kind === "input_required") {
+          scope?.end({
+            type: "result",
+            result: response.result
+          });
           if (options?.allowInputRequired === true) return resolve(manualInputRequiredValue(decoded));
           const flow = {
             codec: codec2,
@@ -25326,29 +26218,53 @@ var Protocol = class {
             retry: (params, legOptions) => this._requestWithSchemaViaCodec(codec2, params === void 0 ? { method: request.method } : {
               method: request.method,
               params
-            }, resultSchema, legOptions)
+            }, resultSchema, legOptions, acceptExtensionResultTypes)
           };
-          return resolve(this._resolveNonCompleteResult(decoded, flow));
+          const inputRequired$1 = decoded;
+          return resolve(runInScope(scope, () => this._resolveNonCompleteResult(inputRequired$1, flow)));
         }
         const result = decoded.result;
         validateStandardSchema(resultSchema, result).then((parseResult) => {
-          if (parseResult.success) resolve(parseResult.data);
-          else reject(new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${request.method}: ${parseResult.error}`));
-        }, reject);
+          if (parseResult.success) {
+            scope?.end({
+              type: "result",
+              result: response.result
+            });
+            resolve(parseResult.data);
+          } else {
+            const error62 = new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${request.method}: ${parseResult.error}`);
+            scope?.end({
+              type: "failed",
+              error: error62
+            });
+            reject(error62);
+          }
+        }, (error62) => {
+          scope?.end({
+            type: "failed",
+            error: error62
+          });
+          reject(error62);
+        });
       });
-      onAbort = () => cancel(options?.signal?.reason);
+      onAbort = () => cancel(options?.signal?.reason, "cancelled");
       options?.signal?.addEventListener("abort", onAbort, { once: true });
       const timeout = options?.timeout ?? DEFAULT_REQUEST_TIMEOUT_MSEC;
-      const timeoutHandler = () => cancel(new SdkError(SdkErrorCode.RequestTimeout, "Request timed out", { timeout }));
+      const timeoutHandler = () => cancel(new SdkError(SdkErrorCode.RequestTimeout, "Request timed out", { timeout }), "timeout");
       this._setupTimeout(messageId, timeout, options?.maxTotalTimeout, timeoutHandler, options?.resetTimeoutOnProgress ?? false);
-      this._transport.send(outbound, {
+      const transport = this._transport;
+      runInScope(scope, () => transport.send(outbound, {
         relatedRequestId,
         resumptionToken,
         onresumptiontoken,
         headers,
         requestSignal: requestAbort?.signal
-      }).catch((error62) => {
+      })).catch((error62) => {
         this._progressHandlers.delete(messageId);
+        scope?.end({
+          type: "failed",
+          error: error62
+        });
         reject(error62);
       });
     }).finally(() => {
@@ -25387,11 +26303,86 @@ var Protocol = class {
       Promise.resolve().then(() => {
         this._pendingDebouncedNotifications.delete(notification.method);
         if (!this._transport) return;
-        this._transport?.send(jsonrpcNotification, options).catch((error62) => this._onerror(error62));
+        this._sendNotificationMessage(jsonrpcNotification, options).catch((error62) => this._onerror(error62));
       });
       return;
     }
-    await this._transport.send(jsonrpcNotification, options);
+    await this._sendNotificationMessage(jsonrpcNotification, options);
+  }
+  /** Writes an outbound notification to the transport, observed by the instrumentation when one is configured. */
+  async _sendNotificationMessage(message, options) {
+    const transport = this._transport;
+    if (!transport) return;
+    const { message: outbound, scope } = this._startOutbound(message);
+    if (scope === void 0) return transport.send(outbound, options);
+    try {
+      await scope.run(() => transport.send(outbound, options));
+    } catch (error62) {
+      scope.end({
+        type: "failed",
+        error: error62
+      });
+      throw error62;
+    }
+    scope.end({ type: "delivered" });
+  }
+  /** Starts the instrumentation scope for an outbound message and merges its trace-context carrier into `params._meta`. */
+  _startOutbound(message) {
+    const instrumentation = this._instrumentation;
+    if (instrumentation?.send === void 0) return {
+      message,
+      scope: void 0
+    };
+    const params = message.params;
+    const carrier = traceContextCarrier(params?._meta);
+    const scope = startScope(() => instrumentation.send?.({
+      method: message.method,
+      ..."id" in message && { id: message.id },
+      ...params !== void 0 && { params },
+      ...this._operationSession(),
+      carrier
+    }), (error62) => this._onerror(error62));
+    if (Object.keys(carrier).length === 0) return {
+      message,
+      scope
+    };
+    return {
+      message: {
+        ...message,
+        params: {
+          ...params,
+          _meta: {
+            ...params?._meta,
+            ...carrier
+          }
+        }
+      },
+      scope
+    };
+  }
+  /** Starts the instrumentation scope for an inbound request or notification. */
+  _startInbound(message, knownMethod, extra) {
+    const instrumentation = this._instrumentation;
+    if (instrumentation?.receive === void 0) return void 0;
+    const params = message.params;
+    const meta3 = params?._meta;
+    return startScope(() => instrumentation.receive?.({
+      method: message.method,
+      ..."id" in message && { id: message.id },
+      ...params !== void 0 && { params },
+      ...isPlainObject$1(meta3) && { meta: meta3 },
+      ...this._operationSession(),
+      knownMethod,
+      ...extra?.request !== void 0 && { httpRequest: extra.request }
+    }), this._onerror.bind(this));
+  }
+  _operationSession() {
+    const sessionId = this._transport?.sessionId;
+    const protocolVersion2 = this._negotiatedProtocolVersion;
+    return {
+      ...sessionId !== void 0 && { sessionId },
+      ...protocolVersion2 !== void 0 && { protocolVersion: protocolVersion2 }
+    };
   }
   setRequestHandler(method, schemasOrHandler, maybeHandler) {
     this.assertRequestHandlerCapability(method);
@@ -25404,7 +26395,7 @@ var Protocol = class {
         if (!outcome.ok && outcome.reason === "not-in-era") outcome = dispatchCodec.validateInputRequest(method, request);
         if (!outcome.ok) {
           if (outcome.reason === "not-in-era") throw new ProtocolError(ProtocolErrorCode.InternalError, `No wire schema for ${method} in the resolved era`);
-          throw new Error(outcome.message);
+          throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Invalid params for ${method}: ${outcome.message}`);
         }
         return Promise.resolve(schemasOrHandler(outcome.value, ctx));
       };
@@ -25417,6 +26408,128 @@ var Protocol = class {
     if (typeof schemasOrHandler === "function") this._customSchemaRequestMethods.delete(method);
     else this._customSchemaRequestMethods.add(method);
     this._requestHandlers.set(method, this._wrapHandler(method, stored));
+  }
+  /**
+  * Installs middleware on the request handler for `method`. The middleware
+  * receives the JSON-RPC request, the context, and `next` —
+  * the handler it wraps — and may answer itself, transform what `next`
+  * returns, or throw a `ProtocolError` that becomes the JSON-RPC error
+  * response. `setRequestHandler` is the route handler; this is the
+  * middleware around it, Koa-shaped: `await next(request, ctx)` yields the
+  * result and the middleware returns what goes on the wire.
+  *
+  * It wraps requests this side receives. A core notification,
+  * `subscriptions/listen` on a server (the HTTP and stdio entries answer
+  * it before any middleware) and a core request this side is never sent
+  * throw a `TypeError`.
+  *
+  * Middleware sits at the JSON-RPC level, before the handler's own
+  * steps: wire-only material (the reserved `_meta` envelope keys,
+  * `inputResponses`, `requestState`) is already lifted onto `ctx.mcpReq`,
+  * params are not validated yet, `ctx.mcpReq.requestState()` is
+  * the raw wire value (the server's `requestState.verify` hook has not run),
+  * and a result the middleware returns without calling `next` skips the
+  * handler's result validation.
+  *
+  * Middleware composes at dispatch time, so middleware installed before
+  * the underlying handler exists (e.g. `tools/call`, which `McpServer`
+  * registers on the first tool registration) still applies. With no
+  * underlying handler and no fallback, `next` throws `MethodNotFound`;
+  * passed through, it is answered as an unknown method (HTTP 404 on a
+  * per-request HTTP exchange), as a web framework answers 404 through route
+  * middleware. Middleware runs in registration order, the first installed
+  * outermost, and all of it inside middleware extensions add with
+  * `ctx.use`. Method names are exact — there is no wildcard; what an
+  * extension needs every peer to know belongs in its advertised
+  * capability, not in per-request middleware.
+  *
+  * Experimental: may change in a minor release while the extensions SEPs settle.
+  *
+  * @returns A function that removes the middleware.
+  * @experimental
+  */
+  use(method, middleware) {
+    if (typeof middleware !== "function") throw new TypeError("use: middleware is required");
+    this.assertMiddlewareMethod(method);
+    const entry = {
+      method,
+      middleware
+    };
+    this._requestMiddleware.push(entry);
+    return () => {
+      const index = this._requestMiddleware.indexOf(entry);
+      if (index !== -1) this._requestMiddleware.splice(index, 1);
+    };
+  }
+  /**
+  * Declares that results of `method` may carry `resultType` — a kind an
+  * extension defines beyond the spec's `complete` / `input_required`
+  * vocabulary (the Tasks extension answers `tools/call` with
+  * `resultType: "task"`). A raw response with that discriminator skips the
+  * era codec's decode and is validated against the caller's explicit
+  * result schema as-is, discriminator included, on the explicit-schema
+  * `request(request, resultSchema)` path. Typed spec calls such as
+  * `callTool` reject it with `UnsupportedResultType` on either protocol
+  * version. Client extensions reach this through
+  * `ctx.acceptResultType` in their `setup`.
+  *
+  * Experimental: may change in a minor release while the extensions SEPs settle.
+  *
+  * @returns A function that withdraws the declaration.
+  * @experimental
+  */
+  acceptResultType(method, resultType) {
+    const accepted = this._acceptedResultTypes.get(method) ?? /* @__PURE__ */ new Set();
+    accepted.add(resultType);
+    this._acceptedResultTypes.set(method, accepted);
+    return () => {
+      const current = this._acceptedResultTypes.get(method);
+      current?.delete(resultType);
+      if (current?.size === 0) this._acceptedResultTypes.delete(method);
+    };
+  }
+  _isAcceptedResultType(method, raw) {
+    const accepted = this._acceptedResultTypes.get(method);
+    if (accepted === void 0 || !isPlainObject$1(raw)) return false;
+    const resultType = raw["resultType"];
+    return typeof resultType === "string" && accepted.has(resultType);
+  }
+  /** The handler `_onrequest` dispatches `method` to, middleware included; `undefined` when there is none. */
+  _resolveRequestHandler(method) {
+    const base = this._requestHandlers.get(method) ?? this.fallbackRequestHandler;
+    if (this._middlewareFor(method).length === 0) return base;
+    return this._withMiddleware(method, base ?? (async () => {
+      const error62 = new ProtocolError(ProtocolErrorCode.MethodNotFound, "Method not found");
+      noHandlerErrors.add(error62);
+      throw error62;
+    }));
+  }
+  static {
+    addExtensionMiddleware = (protocol, method, middleware) => {
+      if (typeof middleware !== "function") throw new TypeError("use: middleware is required");
+      protocol.assertMiddlewareMethod(method);
+      protocol._extensionMiddleware.push({
+        method,
+        middleware
+      });
+    };
+  }
+  /** Throws when middleware on `method` could never run on this side; `Client` and `Server` check. */
+  assertMiddlewareMethod(_method) {
+  }
+  /** The middleware for `method`, outermost first: extension middleware (`ctx.use`), then `use()`. */
+  _middlewareFor(method) {
+    return [...this._extensionMiddleware, ...this._requestMiddleware].filter((entry) => entry.method === method).map((entry) => entry.middleware);
+  }
+  /** `handler` with the middleware for `method` composed around it, outermost first. */
+  _withMiddleware(method, handler2) {
+    const stack = this._middlewareFor(method);
+    let composed = handler2;
+    for (const middleware of stack.toReversed()) {
+      const next = composed;
+      composed = async (request, ctx) => middleware(request, ctx, next);
+    }
+    return composed;
   }
   /**
   * Hook for subclasses to wrap a registered request handler with role-specific
@@ -25501,10 +26614,10 @@ function isPlainObject2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function partitionInputResponses(inputResponses) {
-  const accepted = {};
+  const acceptedEntries = [];
   const droppedKeys = [];
   if (!isPlainObject2(inputResponses)) return {
-    accepted,
+    accepted: {},
     droppedKeys
   };
   for (const [key, entry] of Object.entries(inputResponses)) {
@@ -25512,10 +26625,10 @@ function partitionInputResponses(inputResponses) {
       droppedKeys.push(key);
       continue;
     }
-    accepted[key] = entry;
+    acceptedEntries.push([key, entry]);
   }
   return {
-    accepted,
+    accepted: Object.fromEntries(acceptedEntries),
     droppedKeys
   };
 }
@@ -25526,6 +26639,37 @@ function manualInputRequiredValue(decoded) {
     ...decoded.requestState !== void 0 && { requestState: decoded.requestState },
     ...decoded._meta !== void 0 && { _meta: decoded._meta }
   };
+}
+function guardLogger(logger2) {
+  if (logger2 === null || logger2 === void 0) return {
+    debug: (...args) => console.debug(...args),
+    warn: (...args) => console.warn(...args)
+  };
+  const target = logger2;
+  return {
+    debug: (...args) => {
+      try {
+        target.debug?.(...args);
+      } catch {
+      }
+    },
+    warn: (...args) => {
+      try {
+        target.warn?.(...args);
+      } catch {
+      }
+    }
+  };
+}
+var LOGGER = /* @__PURE__ */ Symbol("sdkLogger");
+function setInstanceLogger(instance, logger2) {
+  Object.defineProperty(instance, LOGGER, {
+    value: guardLogger(logger2),
+    configurable: true
+  });
+}
+function instanceLogger(instance) {
+  return instance[LOGGER] ?? guardLogger(void 0);
 }
 var require_content_type = /* @__PURE__ */ __commonJSMin(((exports) => {
   var PARAM_REGEXP = /; *([!#$%&'*+.^_`|~0-9A-Za-z-]+) *= *("(?:[\u000b\u0020\u0021\u0023-\u005b\u005d-\u007e\u0080-\u00ff]|\\[\u000b\u0020-\u00ff])*"|[!#$%&'*+.^_`|~0-9A-Za-z-]+) */g;
@@ -25587,6 +26731,237 @@ function isJsonContentType(header2) {
   if (header2 === "application/json") return true;
   return mediaTypeEssence(header2) === "application/json";
 }
+var DURATION_BUCKETS = [
+  0.01,
+  0.02,
+  0.05,
+  0.1,
+  0.2,
+  0.5,
+  1,
+  2,
+  5,
+  10,
+  30,
+  60,
+  120,
+  300
+];
+var NOT_RECEIVER_ERRORS = /* @__PURE__ */ new Set([
+  -32700,
+  -32600,
+  -32601,
+  -32602,
+  -32002
+]);
+var INVALID_PARAMS2 = -32602;
+var RESOURCE_URI_METHODS = /* @__PURE__ */ new Set([
+  "resources/read",
+  "resources/subscribe",
+  "resources/unsubscribe",
+  "notifications/resources/updated"
+]);
+var SKIPPED_METHODS = /* @__PURE__ */ new Set(["notifications/message"]);
+var KNOWN_PROTOCOL_VERSIONS = /* @__PURE__ */ new Set([...SUPPORTED_PROTOCOL_VERSIONS, ...SUPPORTED_MODERN_PROTOCOL_VERSIONS]);
+var STANDARD_ERROR_NAMES = /* @__PURE__ */ new Set([
+  "Error",
+  "TypeError",
+  "RangeError",
+  "SyntaxError",
+  "AbortError",
+  "TimeoutError"
+]);
+var METRIC_ATTRIBUTES = [
+  "mcp.method.name",
+  "mcp.protocol.version",
+  "gen_ai.operation.name",
+  "gen_ai.tool.name",
+  "gen_ai.prompt.name",
+  "network.transport",
+  "network.protocol.name"
+];
+var metaGetter = {
+  keys: (carrier) => Object.keys(carrier),
+  get: (carrier, key) => {
+    const value = carrier[key];
+    return typeof value === "string" ? value : void 0;
+  }
+};
+function openTelemetryInstrumentation(scopeName) {
+  const tracer = () => trace.getTracer(scopeName);
+  let durations;
+  let durationsProvider;
+  const duration3 = (side) => {
+    const provider = metrics.getMeterProvider();
+    if (durations === void 0 || durationsProvider !== provider) {
+      durationsProvider = provider;
+      const meter = provider.getMeter(scopeName);
+      const histogram = (name2, description) => meter.createHistogram(name2, {
+        unit: "s",
+        description,
+        advice: { explicitBucketBoundaries: DURATION_BUCKETS }
+      });
+      durations = {
+        client: histogram("mcp.client.operation.duration", "The duration of the MCP request or notification as observed on the sender from the time it was sent until the response or ack is received."),
+        server: histogram("mcp.server.operation.duration", "MCP request or notification duration as observed on the receiver from the time it was received until the result or ack is sent.")
+      };
+    }
+    return durations[side];
+  };
+  const extract = (ctx, carrier) => propagation.extract(ctx, carrier, metaGetter);
+  const finish = (span, side, method, target, metricAttributes, outcome, started) => {
+    let errorType;
+    switch (outcome.type) {
+      case "result":
+        if (method === "tools/call" && outcome.result.isError === true) {
+          errorType = "tool_error";
+          span.setStatus({ code: SpanStatusCode.ERROR });
+        }
+        break;
+      case "error": {
+        const { code: code2, message } = outcome.error;
+        span.setAttribute("rpc.response.status_code", String(code2));
+        const metricCode = side === "client" && !isReservedErrorCode(code2) ? "_OTHER" : String(code2);
+        metricAttributes["rpc.response.status_code"] = metricCode;
+        if (side === "client" || !NOT_RECEIVER_ERRORS.has(code2)) {
+          errorType = String(code2);
+          metricAttributes["error.type"] = metricCode;
+          span.setStatus({
+            code: SpanStatusCode.ERROR,
+            message
+          });
+          if (side === "server" && isUnexpectedException(outcome.cause)) span.recordException(outcome.cause);
+        }
+        break;
+      }
+      case "timeout":
+      case "cancelled":
+        errorType = outcome.type;
+        span.setStatus({ code: SpanStatusCode.ERROR });
+        break;
+      case "closed":
+        errorType = "connection_closed";
+        span.setStatus({ code: SpanStatusCode.ERROR });
+        break;
+      case "failed":
+        errorType = errorTypeOf(outcome.error);
+        span.setStatus({
+          code: SpanStatusCode.ERROR,
+          ...outcome.error instanceof Error && { message: outcome.error.message }
+        });
+        break;
+      case "delivered":
+        break;
+    }
+    if (errorType !== void 0) {
+      span.setAttribute("error.type", errorType);
+      metricAttributes["error.type"] ??= errorType;
+    }
+    if (side === "server" && target !== void 0 && !recognisedTarget(outcome)) {
+      span.updateName(method);
+      delete metricAttributes["gen_ai.tool.name"];
+      delete metricAttributes["gen_ai.prompt.name"];
+    }
+    span.end();
+    duration3(side).record((performance.now() - started) / 1e3, metricAttributes);
+  };
+  return {
+    send(operation) {
+      if (SKIPPED_METHODS.has(operation.method)) return;
+      const target = targetOf(operation);
+      const attributes = startAttributes(operation, operation.method, target, "client");
+      const parent = extract(context.active(), operation.carrier);
+      const span = tracer().startSpan(spanName(operation.method, target), {
+        kind: SpanKind.CLIENT,
+        attributes
+      }, parent);
+      const spanContext = trace.setSpan(parent, span);
+      const injected = {};
+      context.with(spanContext, () => propagation.inject(spanContext, injected, defaultTextMapSetter));
+      Object.assign(operation.carrier, injected);
+      const metricAttributes = pickMetricAttributes(attributes);
+      const started = performance.now();
+      return {
+        run: (fn) => context.with(spanContext, fn),
+        end: (outcome) => finish(span, "client", operation.method, target, metricAttributes, outcome, started)
+      };
+    },
+    receive(operation) {
+      if (SKIPPED_METHODS.has(operation.method)) return;
+      const method = operation.knownMethod ? operation.method : "_OTHER";
+      const target = operation.knownMethod ? targetOf(operation) : void 0;
+      const attributes = startAttributes(operation, method, target, "server");
+      if (operation.httpRequest !== void 0) {
+        attributes["network.protocol.name"] = "http";
+        attributes["network.transport"] = "tcp";
+      }
+      const active = context.active();
+      const parent = operation.meta === void 0 ? active : extract(active, operation.meta);
+      const ambient = trace.getSpanContext(active);
+      const remote = trace.getSpanContext(parent);
+      const links = remote !== void 0 && remote !== ambient && isSpanContextValid(remote) && ambient !== void 0 && isSpanContextValid(ambient) ? [{ context: ambient }] : [];
+      const span = tracer().startSpan(spanName(method, target), {
+        kind: SpanKind.SERVER,
+        attributes,
+        links
+      }, parent);
+      const spanContext = trace.setSpan(parent, span);
+      const metricAttributes = pickMetricAttributes(attributes);
+      const started = performance.now();
+      return {
+        run: (fn) => context.with(spanContext, fn),
+        end: (outcome) => finish(span, "server", method, target, metricAttributes, outcome, started)
+      };
+    }
+  };
+}
+function targetOf(operation) {
+  if (operation.method !== "tools/call" && operation.method !== "prompts/get") return void 0;
+  const name2 = operation.params?.name;
+  return typeof name2 === "string" ? name2 : void 0;
+}
+function spanName(method, target) {
+  return target === void 0 ? method : `${method} ${target}`;
+}
+function startAttributes(operation, method, target, side) {
+  const attributes = { "mcp.method.name": method };
+  if (operation.id !== void 0) attributes["jsonrpc.request.id"] = String(operation.id);
+  const requested = operation.method === "initialize" ? operation.params?.protocolVersion : void 0;
+  const requestedVersion = typeof requested === "string" && (side === "client" || KNOWN_PROTOCOL_VERSIONS.has(requested)) ? requested : void 0;
+  const protocolVersion2 = operation.protocolVersion ?? requestedVersion;
+  if (protocolVersion2 !== void 0) attributes["mcp.protocol.version"] = protocolVersion2;
+  if (operation.sessionId !== void 0) attributes["mcp.session.id"] = operation.sessionId;
+  if (method === "tools/call") {
+    attributes["gen_ai.operation.name"] = "execute_tool";
+    if (target !== void 0) attributes["gen_ai.tool.name"] = target;
+  }
+  if (method === "prompts/get" && target !== void 0) attributes["gen_ai.prompt.name"] = target;
+  if (RESOURCE_URI_METHODS.has(method)) {
+    const uri = operation.params?.uri;
+    if (typeof uri === "string") attributes["mcp.resource.uri"] = uri;
+  }
+  return attributes;
+}
+function pickMetricAttributes(attributes) {
+  const picked = {};
+  for (const key of METRIC_ATTRIBUTES) if (attributes[key] !== void 0) picked[key] = attributes[key];
+  return picked;
+}
+function recognisedTarget(outcome) {
+  return outcome.type === "result" || outcome.type === "error" && outcome.cause !== void 0 && outcome.error.code !== INVALID_PARAMS2;
+}
+function isReservedErrorCode(code2) {
+  return Number.isInteger(code2) && code2 >= -32768 && code2 <= -32e3;
+}
+function isUnexpectedException(cause) {
+  return cause instanceof Error && typeof cause.code !== "number";
+}
+function errorTypeOf(error62) {
+  if (!(error62 instanceof Error)) return "_OTHER";
+  const code2 = error62.code;
+  if (typeof code2 === "string" && /^[A-Z][A-Z0-9_]*$/.test(code2)) return code2;
+  return STANDARD_ERROR_NAMES.has(error62.name) ? error62.name : "_OTHER";
+}
 var STDIO_DEFAULT_MAX_BUFFER_SIZE = 10 * 1024 * 1024;
 var TOOL_NAME_REGEX = /^[A-Za-z0-9._-]{1,128}$/;
 function validateToolName(name2) {
@@ -25616,18 +26991,18 @@ function validateToolName(name2) {
     warnings
   };
 }
-function issueToolNameWarning(name2, warnings) {
+function issueToolNameWarning(name2, warnings, logger2 = console) {
   if (warnings.length > 0) {
-    console.warn(`Tool name validation warning for "${name2}":`);
-    for (const warning of warnings) console.warn(`  - ${warning}`);
-    console.warn("Tool registration will proceed, but this may cause compatibility issues.");
-    console.warn("Consider updating the tool name to conform to the MCP tool naming standard.");
-    console.warn("See SEP: Specify Format for Tool Names (https://github.com/modelcontextprotocol/modelcontextprotocol/issues/986) for more details.");
+    logger2.warn?.(`Tool name validation warning for "${name2}":`);
+    for (const warning of warnings) logger2.warn?.(`  - ${warning}`);
+    logger2.warn?.("Tool registration will proceed, but this may cause compatibility issues.");
+    logger2.warn?.("Consider updating the tool name to conform to the MCP tool naming standard.");
+    logger2.warn?.("See SEP: Specify Format for Tool Names (https://github.com/modelcontextprotocol/modelcontextprotocol/issues/986) for more details.");
   }
 }
-function validateAndWarnToolName(name2) {
+function validateAndWarnToolName(name2, logger2) {
   const result = validateToolName(name2);
-  issueToolNameWarning(name2, result.warnings);
+  issueToolNameWarning(name2, result.warnings, logger2);
   return result.isValid;
 }
 function isZodV4Schema(v2) {
@@ -25666,7 +27041,296 @@ function fromJsonSchema(schema, validator) {
   } };
 }
 
-// node_modules/.pnpm/@modelcontextprotocol+server@2.4.0/node_modules/@modelcontextprotocol/server/dist/ajvProvider-DyjnscPj.mjs
+// node_modules/.pnpm/@modelcontextprotocol+server@2.6.0/node_modules/@modelcontextprotocol/server/dist/modernOnlyExtensions-Cyp7Rv2W.mjs
+var DEFAULT_SSE_KEEP_ALIVE_MS = 15e3;
+var MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
+function armSseKeepAlive(intervalMs, onTick) {
+  if (!Number.isFinite(intervalMs) || intervalMs < 1) return;
+  const timer = setInterval(onTick, Math.min(intervalMs, MAX_TIMER_DELAY_MS));
+  timer.unref?.();
+  return timer;
+}
+var readClassification;
+var readFlow;
+var PerRequestHTTPServerTransport = class {
+  static {
+    readClassification = (transport) => transport._classification;
+    readFlow = (transport) => ({
+      backlog: () => transport.backlog(),
+      drained: () => transport.drained(),
+      abort: () => transport.abortStream()
+    });
+  }
+  onclose;
+  onerror;
+  onmessage;
+  _classification;
+  _responseMode;
+  _started = false;
+  _used = false;
+  _closed = false;
+  _terminalDelivered = false;
+  /**
+  * `true` only while the inbound message is being delivered synchronously
+  * to the connected protocol layer. The pre-handler gates (the era
+  * registry gate, the edge→instance handoff check, the missing-handler
+  * rejection) answer inside this window; request handlers always run
+  * after it (the protocol layer defers them to a microtask). An error
+  * sent inside the window is therefore ladder-originated, and an error
+  * sent after it is handler-produced.
+  */
+  _dispatchWindowOpen = false;
+  _requestId;
+  _deferredResponse;
+  _sse;
+  _abortCleanup;
+  _keepAliveMs;
+  _drained;
+  constructor(options) {
+    this._classification = options.classification;
+    this._responseMode = options.responseMode ?? "auto";
+    this._keepAliveMs = options.keepAliveMs ?? DEFAULT_SSE_KEEP_ALIVE_MS;
+  }
+  async start() {
+    if (this._started) throw new Error("PerRequestHTTPServerTransport is already started");
+    this._started = true;
+  }
+  /**
+  * Serves the single exchange: delivers the classified message to the
+  * connected server instance and resolves with the HTTP response.
+  *
+  * Throws when called a second time (the transport is strictly
+  * single-use), or before a server has been connected to the transport.
+  * The returned promise rejects with a connection-closed error when the
+  * transport is closed before a response was produced (for example because
+  * the client disconnected).
+  */
+  async handleMessage(message, extra) {
+    if (this._used) throw new Error("PerRequestHTTPServerTransport serves exactly one exchange; construct a new transport per request");
+    if (!this._started || this.onmessage === void 0) throw new Error("PerRequestHTTPServerTransport is not connected: connect a server to this transport before handling a message");
+    if (this._closed) throw new Error("PerRequestHTTPServerTransport is closed");
+    this._used = true;
+    const signal = extra?.request?.signal;
+    if (signal?.aborted) {
+      await this.close();
+      throw new SdkError(SdkErrorCode.ConnectionClosed, "The request was aborted before it could be handled");
+    }
+    const messageExtra = {
+      classification: this._classification,
+      ...extra?.request !== void 0 && { request: extra.request },
+      ...extra?.authInfo !== void 0 && { authInfo: extra.authInfo }
+    };
+    if (isJSONRPCRequest(message)) {
+      this._requestId = message.id;
+      let resolve;
+      let reject;
+      const promise2 = new Promise((promiseResolve, promiseReject) => {
+        resolve = promiseResolve;
+        reject = promiseReject;
+      });
+      this._deferredResponse = {
+        promise: promise2,
+        resolve,
+        reject,
+        settled: false
+      };
+      if (signal !== void 0) {
+        const onAbort = () => void this.close();
+        signal.addEventListener("abort", onAbort, { once: true });
+        this._abortCleanup = () => signal.removeEventListener("abort", onAbort);
+      }
+      this._dispatchWindowOpen = true;
+      try {
+        this.onmessage(message, messageExtra);
+      } finally {
+        this._dispatchWindowOpen = false;
+      }
+      if (this._responseMode === "sse" && !this._closed && !this._deferredResponse.settled) this.upgradeToSse();
+      return promise2;
+    }
+    this.onmessage(message, messageExtra);
+    return new Response(null, { status: 202 });
+  }
+  async send(message, options) {
+    if (this._closed) return;
+    const isResponse = isJSONRPCResultResponse(message) || isJSONRPCErrorResponse(message);
+    const relatedId = isResponse ? message.id : options?.relatedRequestId;
+    if (this._requestId === void 0 || relatedId === void 0 || relatedId !== this._requestId) {
+      if (isResponse) this.onerror?.(/* @__PURE__ */ new Error(`Received a response for an unknown request id: ${String(message.id)}`));
+      return;
+    }
+    if (isResponse) {
+      if (this._terminalDelivered) return;
+      this._terminalDelivered = true;
+      const errorCode = isJSONRPCErrorResponse(message) ? message.error.code : void 0;
+      const ladderStatus = errorCode !== void 0 && (this._dispatchWindowOpen || errorCode === ProtocolErrorCode.MissingRequiredClientCapability || isNoHandlerResponse(message)) ? LADDER_ERROR_HTTP_STATUS[errorCode] : void 0;
+      if (ladderStatus !== void 0 && this._sse === void 0) {
+        this.settleResponse(Response.json(message, {
+          status: ladderStatus,
+          headers: { "Content-Type": "application/json" }
+        }));
+        queueMicrotask(() => void this.close());
+        return;
+      }
+      if (this._sse !== void 0 || this._responseMode === "sse") {
+        if (this._sse === void 0) this.upgradeToSse();
+        this.writeMessageFrame(message);
+        this.finalizeStream();
+        return;
+      }
+      this.settleResponse(Response.json(message, {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      }));
+      queueMicrotask(() => void this.close());
+      return;
+    }
+    if (this._responseMode === "json") return;
+    if (this._sse === void 0) this.upgradeToSse();
+    this.writeMessageFrame(message);
+  }
+  /**
+  * Writes an SSE comment frame (a keep-alive heartbeat). Dropped when the
+  * exchange is not currently streaming.
+  */
+  writeCommentFrame(comment) {
+    if (this._closed || this._sse === void 0 || this._sse.closed) return;
+    const frame = comment.split("\n").map((line) => `: ${line}`).join("\n");
+    this.writeFrame(`${frame}
+
+`);
+  }
+  async close() {
+    if (this._closed) return;
+    this._closed = true;
+    this._abortCleanup?.();
+    this._abortCleanup = void 0;
+    if (this._sse?.keepAliveTimer !== void 0) clearInterval(this._sse.keepAliveTimer);
+    if (this._sse !== void 0 && !this._sse.closed) {
+      this._sse.closed = true;
+      try {
+        this._sse.controller.close();
+      } catch {
+      }
+    }
+    this.releaseDrained();
+    if (this._deferredResponse !== void 0 && !this._deferredResponse.settled) {
+      this._deferredResponse.settled = true;
+      this._deferredResponse.reject(new SdkError(SdkErrorCode.ConnectionClosed, "Connection closed before a response was produced"));
+    }
+    this.onclose?.();
+  }
+  settleResponse(response) {
+    if (this._deferredResponse === void 0 || this._deferredResponse.settled) return;
+    this._deferredResponse.settled = true;
+    this._deferredResponse.resolve(response);
+  }
+  upgradeToSse() {
+    let controller;
+    const readable = new ReadableStream({
+      start: (streamController) => {
+        controller = streamController;
+      },
+      pull: () => this.releaseDrained(),
+      cancel: () => {
+        this.close();
+      }
+    }, {
+      highWaterMark: 0,
+      size: (chunk) => chunk?.byteLength ?? 0
+    });
+    this._sse = {
+      controller,
+      encoder: new TextEncoder(),
+      closed: false
+    };
+    this._sse.keepAliveTimer = armSseKeepAlive(this._keepAliveMs, () => this.writeCommentFrame("keepalive"));
+    this.settleResponse(new Response(readable, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no"
+      }
+    }));
+  }
+  finalizeStream() {
+    if (this._sse?.keepAliveTimer !== void 0) clearInterval(this._sse.keepAliveTimer);
+    if (this._sse !== void 0 && !this._sse.closed) {
+      this._sse.closed = true;
+      try {
+        this._sse.controller.close();
+      } catch {
+      }
+    }
+    this.releaseDrained();
+    queueMicrotask(() => void this.close());
+  }
+  backlog() {
+    const sse = this._sse;
+    const desiredSize = sse === void 0 || sse.closed ? null : sse.controller.desiredSize;
+    return desiredSize === null ? 0 : Math.max(0, -desiredSize);
+  }
+  drained() {
+    if (this.backlog() === 0) return Promise.resolve();
+    if (this._drained === void 0) {
+      let resolve;
+      this._drained = {
+        promise: new Promise((settle2) => resolve = settle2),
+        resolve
+      };
+    }
+    return this._drained.promise;
+  }
+  releaseDrained() {
+    const drained = this._drained;
+    this._drained = void 0;
+    drained?.resolve();
+  }
+  abortStream() {
+    const sse = this._sse;
+    if (sse !== void 0 && !sse.closed) {
+      sse.closed = true;
+      if (sse.keepAliveTimer !== void 0) clearInterval(sse.keepAliveTimer);
+      try {
+        sse.controller.error(/* @__PURE__ */ new Error("The client stopped reading the response stream"));
+      } catch {
+      }
+    }
+    this.close();
+  }
+  writeMessageFrame(message) {
+    this.writeFrame(`event: message
+data: ${JSON.stringify(message)}
+
+`);
+  }
+  writeFrame(frame) {
+    if (this._sse === void 0 || this._sse.closed) return;
+    try {
+      this._sse.controller.enqueue(this._sse.encoder.encode(frame));
+    } catch (error62) {
+      this.onerror?.(new Error(`Failed to write to the response stream: ${error62}`, { cause: error62 }));
+    }
+  }
+};
+function perRequestClassificationOf(transport) {
+  return transport instanceof PerRequestHTTPServerTransport ? readClassification(transport) : void 0;
+}
+var modernOnly = /* @__PURE__ */ new WeakMap();
+function legacyAdvertisedCapabilities(server, capabilities) {
+  const ids = modernOnly.get(server);
+  if (ids === void 0 || capabilities.extensions === void 0) return capabilities;
+  const { extensions, ...rest } = capabilities;
+  const kept = Object.fromEntries(Object.entries(extensions).filter(([id]) => !ids.has(id)));
+  return Object.keys(kept).length === 0 ? rest : {
+    ...rest,
+    extensions: kept
+  };
+}
+
+// node_modules/.pnpm/@modelcontextprotocol+server@2.6.0/node_modules/@modelcontextprotocol/server/dist/ajvProvider-Dx1yqVkG.mjs
 var require_code$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.regexpCode = exports.getEsmExportName = exports.getProperty = exports.safeStringify = exports.stringify = exports.strConcat = exports.addCodeArg = exports.str = exports._ = exports.nil = exports._Code = exports.Name = exports.IDENTIFIER = exports._CodeOrName = void 0;
@@ -26625,10 +28289,10 @@ var require_util = /* @__PURE__ */ __commonJSMin(((exports) => {
   }
   exports.alwaysValidSchema = alwaysValidSchema;
   function checkUnknownRules(it, schema = it.schema) {
-    const { opts, self } = it;
+    const { opts, self: self2 } = it;
     if (!opts.strictSchema) return;
     if (typeof schema === "boolean") return;
-    const rules = self.RULES.keywords;
+    const rules = self2.RULES.keywords;
     for (const key in schema) if (!rules[key]) checkStrictMode(it, `unknown keyword: "${key}"`);
   }
   exports.checkUnknownRules = checkUnknownRules;
@@ -26960,8 +28624,8 @@ var require_rules = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_applicability = /* @__PURE__ */ __commonJSMin(((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.shouldUseRule = exports.shouldUseGroup = exports.schemaHasRulesForType = void 0;
-  function schemaHasRulesForType({ schema, self }, type) {
-    const group = self.RULES.types[type];
+  function schemaHasRulesForType({ schema, self: self2 }, type) {
+    const group = self2.RULES.types[type];
     return group && group !== true && shouldUseGroup(schema, group);
   }
   exports.schemaHasRulesForType = schemaHasRulesForType;
@@ -27217,7 +28881,7 @@ var require_code = /* @__PURE__ */ __commonJSMin(((exports) => {
     return allSchemaProperties(schemaMap).filter((p) => !(0, util_1.alwaysValidSchema)(it, schemaMap[p]));
   }
   exports.schemaProperties = schemaProperties;
-  function callValidateCode({ schemaCode, data, it: { gen, topSchemaRef, schemaPath, errorPath }, it }, func, context, passSchema) {
+  function callValidateCode({ schemaCode, data, it: { gen, topSchemaRef, schemaPath, errorPath }, it }, func, context2, passSchema) {
     const dataAndSchema = passSchema ? (0, codegen_1._)`${schemaCode}, ${data}, ${topSchemaRef}${schemaPath}` : data;
     const valCxt = [
       [names_1.default.instancePath, (0, codegen_1.strConcat)(names_1.default.instancePath, errorPath)],
@@ -27227,7 +28891,7 @@ var require_code = /* @__PURE__ */ __commonJSMin(((exports) => {
     ];
     if (it.opts.dynamicRef) valCxt.push([names_1.default.dynamicAnchors, names_1.default.dynamicAnchors]);
     const args = (0, codegen_1._)`${dataAndSchema}, ${gen.object(...valCxt)}`;
-    return context !== codegen_1.nil ? (0, codegen_1._)`${func}.call(${context}, ${args})` : (0, codegen_1._)`${func}(${args})`;
+    return context2 !== codegen_1.nil ? (0, codegen_1._)`${func}.call(${context2}, ${args})` : (0, codegen_1._)`${func}(${args})`;
   }
   exports.callValidateCode = callValidateCode;
   const newRegExp = (0, codegen_1._)`new RegExp`;
@@ -27374,14 +29038,14 @@ var require_keyword = /* @__PURE__ */ __commonJSMin(((exports) => {
     return !schemaType.length || schemaType.some((st) => st === "array" ? Array.isArray(schema) : st === "object" ? schema && typeof schema == "object" && !Array.isArray(schema) : typeof schema == st || allowUndefined && typeof schema == "undefined");
   }
   exports.validSchemaType = validSchemaType;
-  function validateKeywordUsage({ schema, opts, self, errSchemaPath }, def, keyword) {
+  function validateKeywordUsage({ schema, opts, self: self2, errSchemaPath }, def, keyword) {
     if (Array.isArray(def.keyword) ? !def.keyword.includes(keyword) : def.keyword !== keyword) throw new Error("ajv implementation error");
     const deps = def.dependencies;
     if (deps === null || deps === void 0 ? void 0 : deps.some((kwd) => !Object.prototype.hasOwnProperty.call(schema, kwd))) throw new Error(`parent schema must have dependencies of ${keyword}: ${deps.join(",")}`);
     if (def.validateSchema) {
       if (!def.validateSchema(schema[keyword])) {
-        const msg = `keyword "${keyword}" value is invalid at path "${errSchemaPath}": ` + self.errorsText(def.validateSchema.errors);
-        if (opts.validateSchema === "log") self.logger.error(msg);
+        const msg = `keyword "${keyword}" value is invalid at path "${errSchemaPath}": ` + self2.errorsText(def.validateSchema.errors);
+        if (opts.validateSchema === "log") self2.logger.error(msg);
         else throw new Error(msg);
       }
     }
@@ -27765,9 +29429,9 @@ var require_validate = /* @__PURE__ */ __commonJSMin(((exports) => {
     }
     (0, boolSchema_1.boolOrEmptySchema)(it, valid);
   }
-  function schemaCxtHasRules({ schema, self }) {
+  function schemaCxtHasRules({ schema, self: self2 }) {
     if (typeof schema == "boolean") return !schema;
-    for (const key in schema) if (self.RULES.all[key]) return true;
+    for (const key in schema) if (self2.RULES.all[key]) return true;
     return false;
   }
   function isSchemaObj(it) {
@@ -27792,8 +29456,8 @@ var require_validate = /* @__PURE__ */ __commonJSMin(((exports) => {
     schemaKeywords(it, types, !(0, dataType_1.coerceAndCheckDataType)(it, types), errsCount);
   }
   function checkRefsAndKeywords(it) {
-    const { schema, errSchemaPath, opts, self } = it;
-    if (schema.$ref && opts.ignoreKeywordsWithRef && (0, util_1.schemaHasRulesButRef)(schema, self.RULES)) self.logger.warn(`$ref: keywords ignored in schema at path "${errSchemaPath}"`);
+    const { schema, errSchemaPath, opts, self: self2 } = it;
+    if (schema.$ref && opts.ignoreKeywordsWithRef && (0, util_1.schemaHasRulesButRef)(schema, self2.RULES)) self2.logger.warn(`$ref: keywords ignored in schema at path "${errSchemaPath}"`);
   }
   function checkNoDefault(it) {
     const { schema, opts } = it;
@@ -27829,8 +29493,8 @@ var require_validate = /* @__PURE__ */ __commonJSMin(((exports) => {
     if (items instanceof codegen_1.Name) gen.assign((0, codegen_1._)`${evaluated}.items`, items);
   }
   function schemaKeywords(it, types, typeErrors, errsCount) {
-    const { gen, schema, data, allErrors, opts, self } = it;
-    const { RULES } = self;
+    const { gen, schema, data, allErrors, opts, self: self2 } = it;
+    const { RULES } = self2;
     if (schema.$ref && (opts.ignoreKeywordsWithRef || !(0, util_1.schemaHasRulesButRef)(schema, RULES))) {
       gen.block(() => keywordCode(it, "$ref", RULES.all.$ref.definition));
       return;
@@ -28571,6 +30235,24 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     }
     return output2.join("");
   }
+  function removeDotSegmentsRelative(path) {
+    if (path === "" || path[0] === "/") return removeDotSegments(path);
+    const segments = path.split("/");
+    const last = segments.length - 1;
+    const output2 = [];
+    let trailingDirectory = false;
+    for (let i2 = 0; i2 <= last; i2++) {
+      const segment = segments[i2];
+      if (segment === "." || segment === "..") {
+        if (segment === "..") if (output2.length !== 0 && output2[output2.length - 1] !== "..") output2.pop();
+        else output2.push("..");
+        trailingDirectory = i2 === last;
+      } else output2.push(segment);
+    }
+    if (trailingDirectory && output2[output2.length - 1] !== "..") output2.push("");
+    if (output2.length === 0 || output2[0] === "" || output2[0].includes(":")) output2.unshift(".");
+    return output2.join("/");
+  }
   const HOST_DELIMS = {
     "@": "%40",
     "/": "%2F",
@@ -28581,9 +30263,9 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
   const HOST_DELIM_RE = /[@/?#:]/g;
   const HOST_DELIM_NO_COLON_RE = /[@/?#]/g;
   function reescapeHostDelimiters(host, isIP) {
-    const re = isIP ? HOST_DELIM_NO_COLON_RE : HOST_DELIM_RE;
-    re.lastIndex = 0;
-    return host.replace(re, (ch) => HOST_DELIMS[ch]);
+    const re2 = isIP ? HOST_DELIM_NO_COLON_RE : HOST_DELIM_RE;
+    re2.lastIndex = 0;
+    return host.replace(re2, (ch) => HOST_DELIMS[ch]);
   }
   function normalizePercentEncoding(input2, decodeUnreserved = false) {
     if (input2.indexOf("%") === -1) return input2;
@@ -28791,6 +30473,7 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     encodeFragment,
     escapePreservingEscapes,
     removeDotSegments,
+    removeDotSegmentsRelative,
     isIPv4,
     isUUID,
     normalizeIPv6,
@@ -28946,14 +30629,16 @@ var require_schemes = /* @__PURE__ */ __commonJSMin(((exports, module) => {
   };
 }));
 var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-  const { normalizeIPv6, removeDotSegments, recomposeAuthority, normalizePercentEncoding, normalizePathEncoding, serializePathEncoding, normalizeQueryFragmentEncoding, encodeQuery, encodeFragment, reescapeHostDelimiters, isIPv4, nonSimpleDomain } = require_utils();
+  const { normalizeIPv6, removeDotSegments, removeDotSegmentsRelative, recomposeAuthority, normalizePercentEncoding, normalizePathEncoding, serializePathEncoding, normalizeQueryFragmentEncoding, encodeQuery, encodeFragment, reescapeHostDelimiters, isIPv4, nonSimpleDomain } = require_utils();
   const { SCHEMES, getSchemeHandler } = require_schemes();
   const VALID_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*$/u;
   const MALFORMED_SCHEME_ERROR = "URI scheme is malformed.";
-  function decodeValidScheme(scheme) {
-    const decodedScheme = unescape(String(scheme));
-    if (!VALID_SCHEME.test(decodedScheme)) throw new TypeError(MALFORMED_SCHEME_ERROR);
-    return decodedScheme;
+  const MALFORMED_HOST_ERROR = "URI host is malformed.";
+  const FORBIDDEN_DOMAIN_HOST_CHARACTER = /[\0-\x20"#/:<>?@[\\\]^`{|}\x7F]/u;
+  function validateScheme(scheme) {
+    const stringScheme = String(scheme);
+    if (!VALID_SCHEME.test(stringScheme)) throw new TypeError(MALFORMED_SCHEME_ERROR);
+    return stringScheme;
   }
   function normalize(uri, options) {
     if (typeof uri === "string") uri = normalizeString(uri, options);
@@ -28969,6 +30654,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     const resolvedSchemeHandler = getSchemeHandler(options && options.scheme || resolved.scheme);
     const resolvedHost = resolved.host;
     const resolvedHostIsIP = resolvedHost !== void 0 && resolvedHost !== "" && (isIPv4(resolvedHost) || normalizeIPv6(resolvedHost).isIPV6);
+    if (hasForbiddenDomainHost(resolved, options || {}, resolvedSchemeHandler, resolvedHostIsIP)) throw new Error(MALFORMED_HOST_ERROR);
     canonicalizeHost(resolved, options || {}, resolvedSchemeHandler, resolvedHostIsIP);
     const encodedASCIIHost = resolvedHost && resolvedHost.indexOf("%") !== -1 && !/\P{ASCII}/u.test(resolvedHost);
     if (resolved.error && !encodedASCIIHost) throw new Error(resolved.error);
@@ -29004,10 +30690,11 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
         } else {
           if (relative.path[0] === "/") target.path = removeDotSegments(relative.path);
           else {
-            if ((base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0) && !base.path) target.path = "/" + relative.path;
+            const baseHasAuthority = base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0;
+            if (baseHasAuthority && !base.path) target.path = "/" + relative.path;
             else if (!base.path) target.path = relative.path;
             else target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative.path;
-            target.path = removeDotSegments(target.path);
+            target.path = base.scheme === void 0 && !baseHasAuthority && target.path[0] !== "/" ? removeDotSegmentsRelative(target.path) : removeDotSegments(target.path);
           }
           target.query = relative.query;
         }
@@ -29044,15 +30731,16 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     };
     const options = Object.assign({}, opts);
     const uriTokens = [];
-    if (component.scheme) component.scheme = decodeValidScheme(component.scheme);
+    if (component.scheme) component.scheme = validateScheme(component.scheme);
     const schemeHandler = getSchemeHandler(options.scheme || component.scheme);
     if (schemeHandler && schemeHandler.serialize) schemeHandler.serialize(component, options);
     const hasAuthority = component.userinfo !== void 0 || component.host !== void 0 || component.port !== void 0;
-    const pathNoScheme = !options.skipEscape && component.scheme === void 0 && !hasAuthority;
+    const schemelessReference = (component.scheme === void 0 || options.reference === "suffix") && !hasAuthority;
+    const pathNoScheme = !options.skipEscape && schemelessReference;
     if (component.path !== void 0) if (!options.skipEscape) component.path = serializePathEncoding(component.path, pathNoScheme);
     else component.path = normalizePercentEncoding(component.path);
     if (options.reference !== "suffix" && component.scheme) {
-      component.scheme = decodeValidScheme(component.scheme);
+      component.scheme = validateScheme(component.scheme);
       uriTokens.push(component.scheme, ":");
     }
     const authority = recomposeAuthority(component);
@@ -29063,8 +30751,8 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     }
     if (component.path !== void 0) {
       let s2 = component.path;
-      if (!options.absolutePath && (!schemeHandler || !schemeHandler.absolutePath)) s2 = removeDotSegments(s2);
-      if (pathNoScheme) s2 = serializePathEncoding(s2, true);
+      if (!options.absolutePath && (!schemeHandler || !schemeHandler.absolutePath)) s2 = schemelessReference && s2[0] !== "/" ? removeDotSegmentsRelative(s2) : removeDotSegments(s2);
+      if (schemelessReference) s2 = serializePathEncoding(s2, true);
       if (authority === void 0 && s2[0] === "/" && s2[1] === "/") s2 = "/%2F" + s2.slice(2);
       uriTokens.push(s2);
     }
@@ -29096,13 +30784,31 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     return hasMalformedPercentEncoding(matches2[3]) || host !== void 0 && !isIPLiteral(host) && hasMalformedPercentEncoding(host) || hasMalformedPercentEncoding(matches2[6]) || hasMalformedPercentEncoding(matches2[7]) || hasMalformedPercentEncoding(matches2[8]);
   }
   function canonicalizeHost(parsed, options, schemeHandler, isIP) {
-    if (!options.unicodeSupport && (!schemeHandler || !schemeHandler.unicodeSupport) && parsed.host && !isIPLiteral(parsed.host) && (options.domainHost || schemeHandler && schemeHandler.domainHost) && isIP === false && nonSimpleDomain(parsed.host)) try {
-      parsed.host = new URL("http://" + parsed.host).hostname;
-    } catch (e) {
-      parsed.error = parsed.error || "Host's domain name can not be converted to ASCII: " + e;
+    if (hasForbiddenDomainHost(parsed, options, schemeHandler, isIP)) {
+      parsed.error = parsed.error || MALFORMED_HOST_ERROR;
       return true;
     }
+    if (!options.unicodeSupport && (!schemeHandler || !schemeHandler.unicodeSupport) && parsed.host && !isIPLiteral(parsed.host) && (options.domainHost || schemeHandler && schemeHandler.domainHost) && isIP === false && nonSimpleDomain(parsed.host)) {
+      let url2;
+      try {
+        url2 = new URL("http://" + parsed.host);
+      } catch (e) {
+        parsed.error = parsed.error || "Host's domain name can not be converted to ASCII: " + e;
+        return true;
+      }
+      if (!isHostOnlyURL(url2)) {
+        parsed.error = parsed.error || MALFORMED_HOST_ERROR;
+        return true;
+      }
+      parsed.host = url2.hostname;
+    }
     return false;
+  }
+  function hasForbiddenDomainHost(parsed, options, schemeHandler, isIP) {
+    return Boolean(parsed.host && isIP === false && !isIPLiteral(parsed.host) && (options.domainHost || schemeHandler && schemeHandler.domainHost) && FORBIDDEN_DOMAIN_HOST_CHARACTER.test(parsed.host));
+  }
+  function isHostOnlyURL(url2) {
+    return url2.username === "" && url2.password === "" && url2.port === "" && url2.pathname === "/" && url2.search === "" && url2.hash === "" && url2.hostname !== "";
   }
   function parseWithStatus(uri, opts) {
     const options = Object.assign({}, opts);
@@ -29152,13 +30858,10 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
       parsed.path = matches2[6] || "";
       parsed.query = matches2[7];
       parsed.fragment = matches2[8];
-      if (parsed.scheme !== void 0) {
-        const decodedScheme = unescape(parsed.scheme);
-        if (VALID_SCHEME.test(decodedScheme)) parsed.scheme = decodedScheme.toLowerCase();
-        else {
-          parsed.error = parsed.error || MALFORMED_SCHEME_ERROR;
-          malformedScheme = true;
-        }
+      if (parsed.scheme !== void 0) if (VALID_SCHEME.test(parsed.scheme)) parsed.scheme = parsed.scheme.toLowerCase();
+      else {
+        parsed.error = parsed.error || MALFORMED_SCHEME_ERROR;
+        malformedScheme = true;
       }
       malformedPercentEncoding = hasMalformedComponentPercentEncoding(matches2);
       if (malformedPercentEncoding) parsed.error = parsed.error || "URI contains malformed percent-encoding.";
@@ -29176,7 +30879,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
         malformedIPLiteral = hasIPLiteralBracket && (!bracketedIPLiteral || ipv6result.error === true);
         parsed.host = isIP ? ipv6result.host : ipv6result.host.toLowerCase();
         if (malformedIPLiteral) {
-          parsed.error = parsed.error || "URI host is malformed.";
+          parsed.error = parsed.error || MALFORMED_HOST_ERROR;
           malformedAuthorityOrPort = true;
         }
       } else isIP = true;
@@ -29190,7 +30893,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
       if (uri.indexOf("%") !== -1 && parsed.host !== void 0 && !malformedIPLiteral) {
         let host = isIP ? parsed.host : normalizePercentEncoding(parsed.host, true);
         if (!isIP) host = normalizePercentEncoding(host.toLowerCase());
-        parsed.host = reescapeHostDelimiters(host, isIP);
+        parsed.host = isIP || options.scheme !== "null" ? reescapeHostDelimiters(host, isIP) : host;
       }
       if (!schemeHandler || schemeHandler && !schemeHandler.skipNormalize) {
         if (parsed.path) parsed.path = normalizePathEncoding(parsed.path);
@@ -29852,10 +31555,10 @@ var require_ref = /* @__PURE__ */ __commonJSMin(((exports) => {
     schemaType: "string",
     code(cxt) {
       const { gen, schema: $ref, it } = cxt;
-      const { baseId, schemaEnv: env, validateName, opts, self } = it;
+      const { baseId, schemaEnv: env, validateName, opts, self: self2 } = it;
       const { root } = env;
       if (($ref === "#" || $ref === "#/") && baseId === root.baseId) return callRootRef();
-      const schOrEnv = compile_1.resolveRef.call(self, root, baseId, $ref);
+      const schOrEnv = compile_1.resolveRef.call(self2, root, baseId, $ref);
       if (schOrEnv === void 0) throw new ref_error_1.default(it.opts.uriResolver, baseId, $ref);
       if (schOrEnv instanceof compile_1.SchemaEnv) return callValidate(schOrEnv);
       return inlineRefSchema(schOrEnv);
@@ -31115,13 +32818,13 @@ var require_format$2 = /* @__PURE__ */ __commonJSMin(((exports) => {
     },
     code(cxt, ruleType) {
       const { gen, data, $data, schema, schemaCode, it } = cxt;
-      const { opts, errSchemaPath, schemaEnv, self } = it;
+      const { opts, errSchemaPath, schemaEnv, self: self2 } = it;
       if (!opts.validateFormats) return;
       if ($data) validate$DataFormat();
       else validateFormat();
       function validate$DataFormat() {
         const fmts = gen.scopeValue("formats", {
-          ref: self.formats,
+          ref: self2.formats,
           code: opts.code.formats
         });
         const fDef = gen.const("fDef", (0, codegen_1._)`${fmts}[${schemaCode}]`);
@@ -31140,7 +32843,7 @@ var require_format$2 = /* @__PURE__ */ __commonJSMin(((exports) => {
         }
       }
       function validateFormat() {
-        const formatDef = self.formats[schema];
+        const formatDef = self2.formats[schema];
         if (!formatDef) {
           unknownFormat();
           return;
@@ -31150,7 +32853,7 @@ var require_format$2 = /* @__PURE__ */ __commonJSMin(((exports) => {
         if (fmtType === ruleType) cxt.pass(validCondition());
         function unknownFormat() {
           if (opts.strictSchema === false) {
-            self.logger.warn(unknownMsg());
+            self2.logger.warn(unknownMsg());
             return;
           }
           throw new Error(unknownMsg());
@@ -31576,9 +33279,9 @@ var require_dynamicAnchor = /* @__PURE__ */ __commonJSMin(((exports) => {
   }
   exports.dynamicAnchor = dynamicAnchor;
   function _getValidate(cxt) {
-    const { schemaEnv, schema, self } = cxt.it;
+    const { schemaEnv, schema, self: self2 } = cxt.it;
     const { root, baseId, localRefs, meta: meta3 } = schemaEnv.root;
-    const { schemaId } = self.opts;
+    const { schemaId } = self2.opts;
     const sch = new compile_1.SchemaEnv({
       schema,
       schemaId,
@@ -31587,7 +33290,7 @@ var require_dynamicAnchor = /* @__PURE__ */ __commonJSMin(((exports) => {
       localRefs,
       meta: meta3
     });
-    compile_1.compileSchema.call(self, sch);
+    compile_1.compileSchema.call(self2, sch);
     return (0, ref_1.getValidate)(cxt, sch);
   }
   exports.default = def;
@@ -32887,14 +34590,14 @@ var require_limit = /* @__PURE__ */ __commonJSMin(((exports) => {
     error: error62,
     code(cxt) {
       const { gen, data, schemaCode, keyword, it } = cxt;
-      const { opts, self } = it;
+      const { opts, self: self2 } = it;
       if (!opts.validateFormats) return;
-      const fCxt = new ajv_1.KeywordCxt(it, self.RULES.all.format.definition, "format");
+      const fCxt = new ajv_1.KeywordCxt(it, self2.RULES.all.format.definition, "format");
       if (fCxt.$data) validate$DataFormat();
       else validateFormat();
       function validate$DataFormat() {
         const fmts = gen.scopeValue("formats", {
-          ref: self.formats,
+          ref: self2.formats,
           code: opts.code.formats
         });
         const fmt = gen.const("fmt", (0, codegen_1._)`${fmts}[${fCxt.schemaCode}]`);
@@ -32902,7 +34605,7 @@ var require_limit = /* @__PURE__ */ __commonJSMin(((exports) => {
       }
       function validateFormat() {
         const format = fCxt.schema;
-        const fmtDef = self.formats[format];
+        const fmtDef = self2.formats[format];
         if (!fmtDef || fmtDef === true) return;
         if (typeof fmtDef != "object" || fmtDef instanceof RegExp || typeof fmtDef.compare != "function") throw new Error(`"${keyword}": format "${format}" does not define "compare" function`);
         const fmt = gen.scopeValue("formats", {
@@ -33029,7 +34732,7 @@ var AjvJsonSchemaValidator = class {
 };
 var Ajv = import_ajv.Ajv;
 
-// node_modules/.pnpm/@modelcontextprotocol+server@2.4.0/node_modules/@modelcontextprotocol/server/dist/mcp-oHn3ureC.mjs
+// node_modules/.pnpm/@modelcontextprotocol+server@2.6.0/node_modules/@modelcontextprotocol/server/dist/mcp-BsZdsxbD.mjs
 var COMPLETABLE_SYMBOL = /* @__PURE__ */ Symbol.for("mcp.completable");
 function isCompletable(schema) {
   return !!schema && typeof schema === "object" && COMPLETABLE_SYMBOL in schema;
@@ -33037,235 +34740,27 @@ function isCompletable(schema) {
 function getCompleter(schema) {
   return schema[COMPLETABLE_SYMBOL]?.complete;
 }
-var DEFAULT_SSE_KEEP_ALIVE_MS = 15e3;
-var MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
-function armSseKeepAlive(intervalMs, onTick) {
-  if (!Number.isFinite(intervalMs) || intervalMs < 1) return;
-  const timer = setInterval(onTick, Math.min(intervalMs, MAX_TIMER_DELAY_MS));
-  timer.unref?.();
-  return timer;
+function installServerExtensions(mcp, extensions) {
+  const server = mcp.server;
+  installExtensions(server, extensions, server.getCapabilities(), (capabilities) => server.registerCapabilities(capabilities), (id, installed) => contextFor(mcp, id, installed));
 }
-var readClassification;
-var PerRequestHTTPServerTransport = class {
-  static {
-    readClassification = (transport) => transport._classification;
-  }
-  onclose;
-  onerror;
-  onmessage;
-  _classification;
-  _responseMode;
-  _started = false;
-  _used = false;
-  _closed = false;
-  _terminalDelivered = false;
-  /**
-  * `true` only while the inbound message is being delivered synchronously
-  * to the connected protocol layer. The pre-handler gates (the era
-  * registry gate, the edge→instance handoff check, the missing-handler
-  * rejection) answer inside this window; request handlers always run
-  * after it (the protocol layer defers them to a microtask). An error
-  * sent inside the window is therefore ladder-originated, and an error
-  * sent after it is handler-produced.
-  */
-  _dispatchWindowOpen = false;
-  _requestId;
-  _deferredResponse;
-  _sse;
-  _abortCleanup;
-  _keepAliveMs;
-  constructor(options) {
-    this._classification = options.classification;
-    this._responseMode = options.responseMode ?? "auto";
-    this._keepAliveMs = options.keepAliveMs ?? DEFAULT_SSE_KEEP_ALIVE_MS;
-  }
-  async start() {
-    if (this._started) throw new Error("PerRequestHTTPServerTransport is already started");
-    this._started = true;
-  }
-  /**
-  * Serves the single exchange: delivers the classified message to the
-  * connected server instance and resolves with the HTTP response.
-  *
-  * Throws when called a second time (the transport is strictly
-  * single-use), or before a server has been connected to the transport.
-  * The returned promise rejects with a connection-closed error when the
-  * transport is closed before a response was produced (for example because
-  * the client disconnected).
-  */
-  async handleMessage(message, extra) {
-    if (this._used) throw new Error("PerRequestHTTPServerTransport serves exactly one exchange; construct a new transport per request");
-    if (!this._started || this.onmessage === void 0) throw new Error("PerRequestHTTPServerTransport is not connected: connect a server to this transport before handling a message");
-    if (this._closed) throw new Error("PerRequestHTTPServerTransport is closed");
-    this._used = true;
-    const signal = extra?.request?.signal;
-    if (signal?.aborted) {
-      await this.close();
-      throw new SdkError(SdkErrorCode.ConnectionClosed, "The request was aborted before it could be handled");
+function contextFor(mcp, id, installed) {
+  const server = mcp.server;
+  return {
+    mcp,
+    capability(settings) {
+      writeExtensionCapability(server, id, settings, (capabilities) => server.registerCapabilities(capabilities));
+    },
+    require(extensionId) {
+      requireExtension("server", installed, id, extensionId);
+    },
+    use(method, middleware) {
+      useAsExtension(server, method, middleware);
+    },
+    setRequestHandler(name2, schemas, handler2) {
+      setExtensionRequestHandler(server, id, name2, schemas, handler2);
     }
-    const messageExtra = {
-      classification: this._classification,
-      ...extra?.request !== void 0 && { request: extra.request },
-      ...extra?.authInfo !== void 0 && { authInfo: extra.authInfo }
-    };
-    if (isJSONRPCRequest(message)) {
-      this._requestId = message.id;
-      let resolve;
-      let reject;
-      const promise2 = new Promise((promiseResolve, promiseReject) => {
-        resolve = promiseResolve;
-        reject = promiseReject;
-      });
-      this._deferredResponse = {
-        promise: promise2,
-        resolve,
-        reject,
-        settled: false
-      };
-      if (signal !== void 0) {
-        const onAbort = () => void this.close();
-        signal.addEventListener("abort", onAbort, { once: true });
-        this._abortCleanup = () => signal.removeEventListener("abort", onAbort);
-      }
-      this._dispatchWindowOpen = true;
-      try {
-        this.onmessage(message, messageExtra);
-      } finally {
-        this._dispatchWindowOpen = false;
-      }
-      if (this._responseMode === "sse" && !this._closed && !this._deferredResponse.settled) this.upgradeToSse();
-      return promise2;
-    }
-    this.onmessage(message, messageExtra);
-    return new Response(null, { status: 202 });
-  }
-  async send(message, options) {
-    if (this._closed) return;
-    const isResponse = isJSONRPCResultResponse(message) || isJSONRPCErrorResponse(message);
-    const relatedId = isResponse ? message.id : options?.relatedRequestId;
-    if (this._requestId === void 0 || relatedId === void 0 || relatedId !== this._requestId) {
-      if (isResponse) this.onerror?.(/* @__PURE__ */ new Error(`Received a response for an unknown request id: ${String(message.id)}`));
-      return;
-    }
-    if (isResponse) {
-      if (this._terminalDelivered) return;
-      this._terminalDelivered = true;
-      const errorCode = isJSONRPCErrorResponse(message) ? message.error.code : void 0;
-      const ladderStatus = errorCode !== void 0 && (this._dispatchWindowOpen || errorCode === ProtocolErrorCode.MissingRequiredClientCapability) ? LADDER_ERROR_HTTP_STATUS[errorCode] : void 0;
-      if (ladderStatus !== void 0 && this._sse === void 0) {
-        this.settleResponse(Response.json(message, {
-          status: ladderStatus,
-          headers: { "Content-Type": "application/json" }
-        }));
-        queueMicrotask(() => void this.close());
-        return;
-      }
-      if (this._sse !== void 0 || this._responseMode === "sse") {
-        if (this._sse === void 0) this.upgradeToSse();
-        this.writeMessageFrame(message);
-        this.finalizeStream();
-        return;
-      }
-      this.settleResponse(Response.json(message, {
-        status: 200,
-        headers: { "Content-Type": "application/json" }
-      }));
-      queueMicrotask(() => void this.close());
-      return;
-    }
-    if (this._responseMode === "json") return;
-    if (this._sse === void 0) this.upgradeToSse();
-    this.writeMessageFrame(message);
-  }
-  /**
-  * Writes an SSE comment frame (a keep-alive heartbeat). Dropped when the
-  * exchange is not currently streaming.
-  */
-  writeCommentFrame(comment) {
-    if (this._closed || this._sse === void 0 || this._sse.closed) return;
-    const frame = comment.split("\n").map((line) => `: ${line}`).join("\n");
-    this.writeFrame(`${frame}
-
-`);
-  }
-  async close() {
-    if (this._closed) return;
-    this._closed = true;
-    this._abortCleanup?.();
-    this._abortCleanup = void 0;
-    if (this._sse?.keepAliveTimer !== void 0) clearInterval(this._sse.keepAliveTimer);
-    if (this._sse !== void 0 && !this._sse.closed) {
-      this._sse.closed = true;
-      try {
-        this._sse.controller.close();
-      } catch {
-      }
-    }
-    if (this._deferredResponse !== void 0 && !this._deferredResponse.settled) {
-      this._deferredResponse.settled = true;
-      this._deferredResponse.reject(new SdkError(SdkErrorCode.ConnectionClosed, "Connection closed before a response was produced"));
-    }
-    this.onclose?.();
-  }
-  settleResponse(response) {
-    if (this._deferredResponse === void 0 || this._deferredResponse.settled) return;
-    this._deferredResponse.settled = true;
-    this._deferredResponse.resolve(response);
-  }
-  upgradeToSse() {
-    let controller;
-    const readable = new ReadableStream({
-      start: (streamController) => {
-        controller = streamController;
-      },
-      cancel: () => {
-        this.close();
-      }
-    });
-    this._sse = {
-      controller,
-      encoder: new TextEncoder(),
-      closed: false
-    };
-    this._sse.keepAliveTimer = armSseKeepAlive(this._keepAliveMs, () => this.writeCommentFrame("keepalive"));
-    this.settleResponse(new Response(readable, {
-      status: 200,
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache, no-transform",
-        Connection: "keep-alive",
-        "X-Accel-Buffering": "no"
-      }
-    }));
-  }
-  finalizeStream() {
-    if (this._sse?.keepAliveTimer !== void 0) clearInterval(this._sse.keepAliveTimer);
-    if (this._sse !== void 0 && !this._sse.closed) {
-      this._sse.closed = true;
-      try {
-        this._sse.controller.close();
-      } catch {
-      }
-    }
-    queueMicrotask(() => void this.close());
-  }
-  writeMessageFrame(message) {
-    this.writeFrame(`event: message
-data: ${JSON.stringify(message)}
-
-`);
-  }
-  writeFrame(frame) {
-    if (this._sse === void 0 || this._sse.closed) return;
-    try {
-      this._sse.controller.enqueue(this._sse.encoder.encode(frame));
-    } catch (error62) {
-      this.onerror?.(/* @__PURE__ */ new Error(`Failed to write to the response stream: ${error62}`));
-    }
-  }
-};
-function perRequestClassificationOf(transport) {
-  return transport instanceof PerRequestHTTPServerTransport ? readClassification(transport) : void 0;
+  };
 }
 function headerQuotedValue(value) {
   return value.replaceAll(/[\\"]/g, String.raw`\$&`).replaceAll(/[^\u0020-\u007E]/g, " ");
@@ -33276,31 +34771,38 @@ function buildWwwAuthenticateHeader(errorCode, description, requiredScopes, reso
   if (resourceMetadataUrl) header2 += `, resource_metadata="${headerQuotedValue(resourceMetadataUrl)}"`;
   return header2;
 }
+function errorResponse(error62, { status, headers }) {
+  const body = JSON.stringify(error62.toResponseObject());
+  return new Response(body, {
+    status,
+    headers: new Headers({
+      "Content-Type": "application/json",
+      ...headers
+    })
+  });
+}
 function bearerAuthChallengeResponse(error62, options) {
   const { requiredScopes = [], resourceMetadataUrl } = options ?? {};
-  if (!(error62 instanceof OAuthError)) {
-    const serverError = new OAuthError(OAuthErrorCode.ServerError, "Internal Server Error");
-    return Response.json(serverError.toResponseObject(), { status: 500 });
-  }
+  if (!(error62 instanceof OAuthError)) return errorResponse(new OAuthError(OAuthErrorCode.ServerError, "Internal Server Error"), { status: 500 });
   switch (error62.code) {
     case OAuthErrorCode.InvalidToken: {
       const challenge = buildWwwAuthenticateHeader(error62.code, error62.message, requiredScopes, resourceMetadataUrl);
-      return Response.json(error62.toResponseObject(), {
+      return errorResponse(error62, {
         status: 401,
         headers: { "WWW-Authenticate": challenge }
       });
     }
     case OAuthErrorCode.InsufficientScope: {
       const challenge = buildWwwAuthenticateHeader(error62.code, error62.message, requiredScopes, resourceMetadataUrl);
-      return Response.json(error62.toResponseObject(), {
+      return errorResponse(error62, {
         status: 403,
         headers: { "WWW-Authenticate": challenge }
       });
     }
     case OAuthErrorCode.ServerError:
-      return Response.json(error62.toResponseObject(), { status: 500 });
+      return errorResponse(error62, { status: 500 });
     default:
-      return Response.json(error62.toResponseObject(), { status: 400 });
+      return errorResponse(error62, { status: 400 });
   }
 }
 function getOAuthProtectedResourceMetadataUrl(serverUrl) {
@@ -33477,6 +34979,10 @@ var LegacyInputRequiredShim = class {
     }
   }
 };
+var shared;
+function defaultInstrumentation() {
+  return shared ??= openTelemetryInstrumentation("@modelcontextprotocol/server");
+}
 var INPUT_REQUIRED_CAPABLE_METHODS = /* @__PURE__ */ new Set([
   "tools/call",
   "prompts/get",
@@ -33503,7 +35009,7 @@ var Server = class extends Protocol {
       if (identity.clientInfo !== void 0) server._clientVersion = identity.clientInfo;
     };
     installDiscoverHandler = (server, servedModernVersions) => {
-      const missing = servedModernVersions.filter((version3) => !server._supportedProtocolVersions.includes(version3));
+      const missing = servedModernVersions.filter((version4) => !server._supportedProtocolVersions.includes(version4));
       if (missing.length > 0) server._supportedProtocolVersions = [...server._supportedProtocolVersions, ...missing];
       server.setRequestHandler("server/discover", () => server._ondiscover());
     };
@@ -33539,6 +35045,7 @@ var Server = class extends Protocol {
   constructor(_serverInfo, options) {
     super(options);
     this._serverInfo = _serverInfo;
+    if (options?.openTelemetry === true) setProtocolInstrumentation(this, defaultInstrumentation());
     this._capabilities = options?.capabilities ? { ...options.capabilities } : {};
     this._instructions = options?.instructions;
     this._jsonSchemaValidator = options?.jsonSchemaValidator ?? new AjvJsonSchemaValidator();
@@ -33555,6 +35062,8 @@ var Server = class extends Protocol {
   }
   /** Attaches to the given transport; rejects while this instance is connected to another one. */
   async connect(transport) {
+    const extensionsReady = extensionStateOf(this)?.ready;
+    if (extensionsReady !== void 0) await extensionsReady;
     if (this.transport !== void 0) throw new SdkError(SdkErrorCode.AlreadyConnected, "Use a separate Server instance per connection: this instance is already connected to a transport. To connect it to a new transport, call close() first.");
     if (this._boundFromTransport) {
       this._boundFromTransport = false;
@@ -33630,6 +35139,7 @@ var Server = class extends Protocol {
   */
   registerCapabilities(capabilities) {
     if (this.transport) throw new SdkError(SdkErrorCode.AlreadyConnected, "Cannot register capabilities after connecting to transport");
+    assertExtensionCapabilitiesUnowned(this, capabilities);
     const hadLogging = !!this._capabilities.logging;
     this._capabilities = mergeCapabilities(this._capabilities, capabilities);
     if (!hadLogging && this._capabilities.logging) this._registerLoggingHandler();
@@ -33710,12 +35220,12 @@ var Server = class extends Protocol {
   async _invokeInputRequiredCapableHandler(method, handler2, request, ctx) {
     const servedModern = this._servedModernEra();
     const rawRequestState = ctx.mcpReq.requestState();
-    if (rawRequestState !== void 0 && typeof rawRequestState !== "string") throw new ProtocolError(ProtocolErrorCode.InvalidParams, "Invalid or expired requestState", { reason: "invalid_request_state" });
+    if (servedModern && rawRequestState !== void 0 && typeof rawRequestState !== "string") throw new ProtocolError(ProtocolErrorCode.InvalidParams, "Invalid or expired requestState", { reason: "invalid_request_state" });
     let ctxForHandler = ctx;
     if (typeof rawRequestState === "string") {
       const decoded = await this._verifyRequestState(rawRequestState, ctx, method);
       if (decoded !== void 0) ctxForHandler = withRequestStateValue(ctx, decoded);
-    }
+    } else if (rawRequestState !== void 0) ctxForHandler = withRequestStateValue(ctx, void 0);
     let result;
     try {
       result = await handler2(request, ctxForHandler);
@@ -33822,6 +35332,9 @@ var Server = class extends Protocol {
         break;
     }
   }
+  assertMiddlewareMethod(method) {
+    assertWrappable("server", method);
+  }
   assertRequestHandlerCapability(method) {
     switch (method) {
       case "completion/complete":
@@ -33858,7 +35371,7 @@ var Server = class extends Protocol {
     this.transport?.setProtocolVersion?.(protocolVersion2);
     return {
       protocolVersion: protocolVersion2,
-      capabilities: this.getCapabilities(),
+      capabilities: legacyAdvertisedCapabilities(this, this.getCapabilities()),
       serverInfo: this._serverInfo,
       ...this._instructions && { instructions: this._instructions }
     };
@@ -34170,7 +35683,7 @@ var McpServer = class {
     if (Object.hasOwn(this._toolInputSchemaJson, name2)) return this._toolInputSchemaJson[name2];
     if (tool.inputSchema === void 0) return EMPTY_OBJECT_JSON_SCHEMA;
     try {
-      const json2 = standardSchemaToJsonSchema(tool.inputSchema, "input");
+      const json2 = standardSchemaToJsonSchema(tool.inputSchema, "input", instanceLogger(this));
       this._toolInputSchemaJson[name2] = json2;
       return json2;
     } catch {
@@ -34178,11 +35691,13 @@ var McpServer = class {
     }
   }
   constructor(serverInfo, options) {
+    setInstanceLogger(this, options?.logger);
     this.server = new Server(serverInfo, options);
     this._maxToolInputElements = resolveMaxToolInputElements(options?.maxToolInputElements);
     if (options?.capabilities?.tools) this.setToolRequestHandlers();
     if (options?.capabilities?.resources) this.setResourceRequestHandlers();
     if (options?.capabilities?.prompts) this.setPromptRequestHandlers();
+    installServerExtensions(this, options?.extensions ?? []);
   }
   /**
   * Attaches to the given transport, starts it, and starts listening for messages.
@@ -34197,7 +35712,7 @@ var McpServer = class {
   * ```
   */
   async connect(transport) {
-    if (supportsScopeChallengeResolver(transport)) transport.setScopeChallengeResolver((context) => this.resolveScopeChallenge(context));
+    if (supportsScopeChallengeResolver(transport)) transport.setScopeChallengeResolver((context2) => this.resolveScopeChallenge(context2));
     return await this.server.connect(transport);
   }
   /**
@@ -34207,17 +35722,17 @@ var McpServer = class {
     await this.server.close();
   }
   /** @internal */
-  resolveScopeChallenge = (context) => {
-    switch (context.request.method) {
+  resolveScopeChallenge = (context2) => {
+    switch (context2.request.method) {
       case "tools/call": {
-        const toolName = context.request.params?.name;
+        const toolName = context2.request.params?.name;
         if (typeof toolName !== "string") return;
         const tool = this._registeredTools[toolName];
         if (tool === void 0 || !tool.enabled) return;
-        return tool.scopeChallenge?.(context);
+        return tool.scopeChallenge?.(context2);
       }
       case "resources/read": {
-        const resourceUri = context.request.params?.uri;
+        const resourceUri = context2.request.params?.uri;
         if (typeof resourceUri !== "string") return;
         let uri;
         try {
@@ -34225,17 +35740,17 @@ var McpServer = class {
         } catch {
           return;
         }
-        const resource = this._registeredResources[uri.toString()];
-        if (resource !== void 0) return resource.enabled ? resource.scopeChallenge?.(context) : void 0;
-        for (const template of Object.values(this._registeredResourceTemplates)) if (template.resourceTemplate.uriTemplate.match(uri.toString())) return template.enabled ? template.scopeChallenge?.(context) : void 0;
+        const resource = this.findStaticResource(uri);
+        if (resource !== void 0) return resource.enabled ? resource.scopeChallenge?.(context2) : void 0;
+        for (const template of Object.values(this._registeredResourceTemplates)) if (template.resourceTemplate.uriTemplate.match(uri.toString())) return template.enabled ? template.scopeChallenge?.(context2) : void 0;
         return;
       }
       case "prompts/get": {
-        const promptName = context.request.params?.name;
+        const promptName = context2.request.params?.name;
         if (typeof promptName !== "string") return;
         const prompt = this._registeredPrompts[promptName];
         if (prompt === void 0 || !prompt.enabled) return;
-        return prompt.scopeChallenge?.(context);
+        return prompt.scopeChallenge?.(context2);
       }
       default:
         return;
@@ -34252,13 +35767,13 @@ var McpServer = class {
         name: name2,
         title: tool.title,
         description: tool.description,
-        inputSchema: tool.inputSchema ? convertListedInputSchema(name2, tool.inputSchema) : EMPTY_OBJECT_JSON_SCHEMA,
+        inputSchema: tool.inputSchema ? convertListedInputSchema(name2, tool.inputSchema, instanceLogger(this)) : EMPTY_OBJECT_JSON_SCHEMA,
         annotations: tool.annotations,
         icons: tool.icons,
         execution: tool.execution,
         _meta: tool._meta
       };
-      if (tool.outputSchema) toolDefinition.outputSchema = standardSchemaToJsonSchema(tool.outputSchema, "output");
+      if (tool.outputSchema) toolDefinition.outputSchema = standardSchemaToJsonSchema(tool.outputSchema, "output", instanceLogger(this));
       return toolDefinition;
     }) }));
     this.server.setRequestHandler("tools/call", async (request, ctx) => {
@@ -34270,9 +35785,12 @@ var McpServer = class {
         const result = await this.executeToolHandler(tool, args, ctx);
         await this.validateToolOutput(tool, result, request.params.name);
         if (isInputRequiredResult(result)) return result;
-        return this.server.projectCallToolResult(result, tool.outputSchemaJson);
+        const completed = withStructuredContentText(result);
+        return this.server.projectCallToolResult(completed, tool.outputSchemaJson);
       } catch (error62) {
         if (error62 instanceof ProtocolError && error62.code === ProtocolErrorCode.UrlElicitationRequired) throw error62;
+        const version4 = this.server.getNegotiatedProtocolVersion();
+        if (error62 instanceof ProtocolError && error62.code === ProtocolErrorCode.MissingRequiredClientCapability && version4 !== void 0 && isModernProtocolVersion(version4)) throw error62;
         return this.createToolError(error62 instanceof Error ? error62.message : String(error62));
       }
     });
@@ -34309,6 +35827,8 @@ var McpServer = class {
   async validateToolOutput(tool, result, toolName) {
     if (!tool.outputSchema) return;
     if (isInputRequiredResult(result)) return;
+    const resultType = result.resultType;
+    if (resultType !== void 0 && resultType !== "complete") return;
     if (result.isError) return;
     if (result.structuredContent === void 0) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Output validation error: Tool ${toolName} has an output schema but no structured content was provided`);
     const parseResult = await validateStandardSchema(tool.outputSchema, result.structuredContent);
@@ -34360,6 +35880,15 @@ var McpServer = class {
     if (!completer) return EMPTY_COMPLETION_RESULT;
     return createCompletionResult(await completer(request.params.argument.value, request.params.context));
   }
+  findStaticResource({ href }) {
+    return this._registeredResources[href] ?? Object.entries(this._registeredResources).find(([uri]) => {
+      try {
+        return new URL(uri).href === href;
+      } catch {
+        return false;
+      }
+    })?.[1];
+  }
   _resourceHandlersInitialized = false;
   setResourceRequestHandlers() {
     if (this._resourceHandlersInitialized) return;
@@ -34401,7 +35930,7 @@ var McpServer = class {
           reason: "invalid_uri"
         });
       }
-      const resource = this._registeredResources[uri.toString()];
+      const resource = this.findStaticResource(uri);
       if (resource) {
         if (!resource.enabled) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Resource ${uri} disabled`);
         return attachCacheHintFallback(await resource.readCallback(uri, ctx), resource.cacheHint);
@@ -34428,7 +35957,7 @@ var McpServer = class {
         name: name2,
         title: prompt.title,
         description: prompt.description,
-        arguments: prompt.argsSchema ? promptArgumentsFromStandardSchema(prompt.argsSchema) : void 0,
+        arguments: prompt.argsSchema ? promptArgumentsFromStandardSchema(prompt.argsSchema, instanceLogger(this)) : void 0,
         icons: prompt.icons,
         _meta: prompt._meta
       };
@@ -34583,16 +36112,17 @@ var McpServer = class {
     return registeredPrompt;
   }
   _createRegisteredTool(name2, title, description, inputSchema, outputSchema, annotations, icons, execution, scopeChallenge, _meta, handler2) {
-    validateAndWarnToolName(name2);
+    validateAndWarnToolName(name2, instanceLogger(this));
     let currentHandler = handler2;
     let outputSchemaJson;
+    const logger2 = instanceLogger(this);
     const registeredTool = {
       title,
       description,
       inputSchema,
       outputSchema,
       get outputSchemaJson() {
-        return outputSchemaJson ??= convertOutputSchemaJson(registeredTool.outputSchema);
+        return outputSchemaJson ??= convertOutputSchemaJson(registeredTool.outputSchema, logger2);
       },
       set outputSchemaJson(value) {
         outputSchemaJson = value;
@@ -34610,7 +36140,7 @@ var McpServer = class {
       remove: () => registeredTool.update({ name: null }),
       update: (updates) => {
         if (updates.name !== void 0 && updates.name !== name2) {
-          if (typeof updates.name === "string") validateAndWarnToolName(updates.name);
+          if (typeof updates.name === "string") validateAndWarnToolName(updates.name, instanceLogger(this));
           delete this._registeredTools[name2];
           delete this._toolInputSchemaJson[name2];
           if (updates.name) {
@@ -34628,14 +36158,14 @@ var McpServer = class {
           needsExecutorRegen = true;
         }
         if (updates.callback !== void 0) {
-          registeredTool.handler = updates.callback;
           currentHandler = updates.callback;
+          registeredTool.handler = currentHandler;
           needsExecutorRegen = true;
         }
         if (needsExecutorRegen) registeredTool.executor = createToolExecutor(registeredTool.inputSchema, currentHandler);
         if (updates.outputSchema !== void 0) {
           registeredTool.outputSchema = updates.outputSchema;
-          registeredTool.outputSchemaJson = convertOutputSchemaJson(updates.outputSchema);
+          registeredTool.outputSchemaJson = convertOutputSchemaJson(updates.outputSchema, instanceLogger(this));
         }
         if (updates.annotations !== void 0) registeredTool.annotations = updates.annotations;
         if (updates.icons !== void 0) registeredTool.icons = updates.icons;
@@ -34711,6 +36241,16 @@ var McpServer = class {
     if (this.isConnected()) this.server.sendPromptListChanged();
   }
 };
+function withStructuredContentText(result) {
+  if (result.content !== void 0 || result.structuredContent === void 0 || TOOL_RESULT_FOREIGN_FAMILY_KEYS.some((key) => key in result)) return result;
+  return {
+    ...result,
+    content: [{
+      type: "text",
+      text: JSON.stringify(result.structuredContent)
+    }]
+  };
+}
 function createToolExecutor(inputSchema, handler2) {
   if (inputSchema) {
     const callback$1 = handler2;
@@ -34723,16 +36263,16 @@ var EMPTY_OBJECT_JSON_SCHEMA = {
   type: "object",
   properties: {}
 };
-function convertListedInputSchema(name2, inputSchema) {
-  const json2 = standardSchemaToJsonSchema(inputSchema, "input");
+function convertListedInputSchema(name2, inputSchema, logger2) {
+  const json2 = standardSchemaToJsonSchema(inputSchema, "input", logger2);
   const scan = scanXMcpHeaderDeclarations(json2);
-  if (!scan.valid) console.warn(`[mcp-sdk] tool '${name2}' carries an invalid x-mcp-header declaration and will be excluded by conforming Streamable HTTP clients: ${scan.reason}`);
+  if (!scan.valid) logger2.warn?.(`[mcp-sdk] tool '${name2}' carries an invalid x-mcp-header declaration and will be excluded by conforming Streamable HTTP clients: ${scan.reason}`);
   return json2;
 }
-function convertOutputSchemaJson(outputSchema) {
+function convertOutputSchemaJson(outputSchema, logger2) {
   if (outputSchema === void 0) return void 0;
   try {
-    return standardSchemaToJsonSchema(outputSchema, "output");
+    return standardSchemaToJsonSchema(outputSchema, "output", logger2);
   } catch {
     return;
   }
@@ -34775,7 +36315,7 @@ function unwrapOptionalSchema(schema) {
   return schema.def?.innerType ?? schema;
 }
 
-// node_modules/.pnpm/@modelcontextprotocol+server@2.4.0/node_modules/@modelcontextprotocol/server/dist/listenRouter-Bartj63y.mjs
+// node_modules/.pnpm/@modelcontextprotocol+server@2.6.0/node_modules/@modelcontextprotocol/server/dist/listenRouter-CksYYEMh.mjs
 var InMemoryServerEventBus = class {
   _listeners = /* @__PURE__ */ new Set();
   /**
@@ -34906,7 +36446,7 @@ function createListenRouter(options) {
     if (filter === void 0) return jsonRpcError(message.id, -32602, "Invalid params: 'notifications' is required and must be a valid SubscriptionFilter");
     const honored = honoredSubset(filter, capabilities);
     const subscriptionId = message.id;
-    const encoder = new TextEncoder();
+    const encoder2 = new TextEncoder();
     let controller;
     let closed = false;
     let unsubscribe;
@@ -34915,7 +36455,7 @@ function createListenRouter(options) {
     const writeFrame = (frame) => {
       if (closed) return;
       try {
-        controller.enqueue(encoder.encode(frame));
+        controller.enqueue(encoder2.encode(frame));
       } catch (error62) {
         onerror?.(error62 instanceof Error ? error62 : new Error(String(error62)));
       }
@@ -35011,7 +36551,17 @@ data: ${JSON.stringify({
   };
 }
 
-// node_modules/.pnpm/@modelcontextprotocol+server@2.4.0/node_modules/@modelcontextprotocol/server/dist/index.mjs
+// node_modules/.pnpm/@modelcontextprotocol+server@2.6.0/node_modules/@modelcontextprotocol/server/dist/streamingMethods-ChG-KaUV.mjs
+var sources = /* @__PURE__ */ new WeakMap();
+function paramHeaderSchemaFor(mcp, method, name2) {
+  return sources.get(mcp)?.get(method)?.(name2);
+}
+var streamingMethods = /* @__PURE__ */ new WeakMap();
+function isStreamingMethod(server, method) {
+  return streamingMethods.get(server)?.has(method) === true;
+}
+
+// node_modules/.pnpm/@modelcontextprotocol+server@2.6.0/node_modules/@modelcontextprotocol/server/dist/index.mjs
 async function invoke(server, message, ctx) {
   const transport = new PerRequestHTTPServerTransport({
     classification: ctx.classification,
@@ -35060,6 +36610,57 @@ async function readRequestBody(request, maxBytes = DEFAULT_MAX_REQUEST_BODY_SIZE
     text: text + decoder.decode()
   };
 }
+var STANDALONE_STREAM_ID = "_GET_stream";
+var STORED_STANDALONE_NAME = "000000000000";
+async function streamIdPrefix(sessionId) {
+  if (!crypto.subtle) return crypto.randomUUID().slice(0, 24);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sessionId));
+  const hex3 = Array.from(new Uint8Array(digest, 0, 9), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex3.slice(0, 8)}-${hex3.slice(8, 12)}-4${hex3.slice(12, 15)}-8${hex3.slice(15)}-`;
+}
+function toTransportId(storedId, prefix) {
+  if (prefix !== void 0 && !storedId?.startsWith(prefix)) return void 0;
+  return storedId?.endsWith(`-${STORED_STANDALONE_NAME}`) ? STANDALONE_STREAM_ID : storedId?.slice(prefix?.length);
+}
+function sessionEventStore(store, getSessionId) {
+  let cached2;
+  const getPrefix = () => {
+    const sessionId = getSessionId();
+    if (sessionId === void 0) return void 0;
+    if (cached2?.sessionId !== sessionId) cached2 = {
+      sessionId,
+      prefix: streamIdPrefix(sessionId)
+    };
+    return cached2.prefix;
+  };
+  return {
+    ready: getPrefix,
+    newStreamId: () => getSessionId() === void 0 ? crypto.randomUUID() : crypto.randomUUID().slice(-12),
+    async storeEvent(streamId, message) {
+      const prefix = getPrefix();
+      if (prefix === void 0) return store.storeEvent(streamId, message);
+      return store.storeEvent(await prefix + (streamId === STANDALONE_STREAM_ID ? STORED_STANDALONE_NAME : streamId), message);
+    },
+    get getStreamIdForEventId() {
+      if (!store.getStreamIdForEventId) return;
+      return async (eventId) => toTransportId(await store.getStreamIdForEventId?.(eventId), await getPrefix());
+    },
+    async replayEventsAfter(lastEventId, { send }) {
+      const prefix = await getPrefix();
+      let replayed = false;
+      let detached = false;
+      const storedId = await store.replayEventsAfter(lastEventId, { send: (eventId, message) => {
+        if (detached) return Promise.resolve();
+        replayed = true;
+        return send(eventId, message);
+      } });
+      const streamId = toTransportId(storedId, prefix);
+      detached = streamId === void 0;
+      if (!detached || replayed) return streamId;
+      return storedId === STANDALONE_STREAM_ID ? storedId : "";
+    }
+  };
+}
 var WebStandardStreamableHTTPServerTransport = class {
   sessionIdGenerator;
   _started = false;
@@ -35070,7 +36671,7 @@ var WebStandardStreamableHTTPServerTransport = class {
   _requestResponseMap = /* @__PURE__ */ new Map();
   _initialized = false;
   _enableJsonResponse = false;
-  _standaloneSseStreamId = "_GET_stream";
+  _standaloneSseStreamId = STANDALONE_STREAM_ID;
   _eventStore;
   _onsessioninitialized;
   _onsessionclosed;
@@ -35089,7 +36690,7 @@ var WebStandardStreamableHTTPServerTransport = class {
   constructor(options = {}) {
     this.sessionIdGenerator = options.sessionIdGenerator;
     this._enableJsonResponse = options.enableJsonResponse ?? false;
-    this._eventStore = options.eventStore;
+    this._eventStore = options.eventStore ? sessionEventStore(options.eventStore, () => this.sessionId) : void 0;
     this._onsessioninitialized = options.onsessioninitialized;
     this._onsessionclosed = options.onsessionclosed;
     this._allowedHosts = options.allowedHosts;
@@ -35100,11 +36701,11 @@ var WebStandardStreamableHTTPServerTransport = class {
     this._keepAliveMs = options.keepAliveMs ?? DEFAULT_SSE_KEEP_ALIVE_MS;
     this._maxRequestBodySize = resolveMaxRequestBodySize(options.maxRequestBodySize);
   }
-  startKeepAlive(controller, encoder) {
+  startKeepAlive(controller, encoder2) {
     if (this._closed) return void 0;
     const timer = armSseKeepAlive(this._keepAliveMs, () => {
       try {
-        controller.enqueue(encoder.encode(": keepalive\n\n"));
+        controller.enqueue(encoder2.encode(": keepalive\n\n"));
       } catch {
         if (timer !== void 0) clearInterval(timer);
       }
@@ -35221,10 +36822,11 @@ var WebStandardStreamableHTTPServerTransport = class {
   * the client's protocol version supports empty SSE data (a supported
   * version that is >= `2025-11-25`).
   */
-  async writePrimingEvent(controller, encoder, streamId, protocolVersion2) {
+  async writePrimingEvent(controller, encoder2, streamId, protocolVersion2) {
     if (!this._eventStore) return;
     if (!this.supportsEmptySSEData(protocolVersion2)) return;
     const primingEventId = await this._eventStore.storeEvent(streamId, {});
+    if (this._closed) return;
     let primingEvent = `id: ${primingEventId}
 data: 
 
@@ -35234,7 +36836,7 @@ retry: ${this._retryInterval}
 data: 
 
 `;
-    controller.enqueue(encoder.encode(primingEvent));
+    controller.enqueue(encoder2.encode(primingEvent));
   }
   /**
   * Handles `GET` requests for SSE stream
@@ -35256,7 +36858,7 @@ data:
       this.onerror?.(/* @__PURE__ */ new Error("Conflict: Only one SSE stream is allowed per session"));
       return this.createJsonErrorResponse(409, -32e3, "Conflict: Only one SSE stream is allowed per session");
     }
-    const encoder = new TextEncoder();
+    const encoder2 = new TextEncoder();
     let streamController;
     let keepAliveTimer;
     const readable = new ReadableStream({
@@ -35277,7 +36879,7 @@ data:
     if (this.sessionId !== void 0) headers["mcp-session-id"] = this.sessionId;
     this._streamMapping.set(this._standaloneSseStreamId, {
       controller: streamController,
-      encoder,
+      encoder: encoder2,
       cleanup: () => {
         if (keepAliveTimer !== void 0) clearInterval(keepAliveTimer);
         this._streamMapping.delete(this._standaloneSseStreamId);
@@ -35287,7 +36889,7 @@ data:
         }
       }
     });
-    keepAliveTimer = this.startKeepAlive(streamController, encoder);
+    keepAliveTimer = this.startKeepAlive(streamController, encoder2);
     return new Response(readable, { headers });
   }
   /**
@@ -35319,7 +36921,7 @@ data:
         "X-Accel-Buffering": "no"
       };
       if (this.sessionId !== void 0) headers["mcp-session-id"] = this.sessionId;
-      const encoder = new TextEncoder();
+      const encoder2 = new TextEncoder();
       let streamController;
       let keepAliveTimer;
       let cancelled = false;
@@ -35337,7 +36939,7 @@ data:
       const replayedEventIds = /* @__PURE__ */ new Set();
       replayedStreamId = await this._eventStore.replayEventsAfter(lastEventId, { send: async (eventId, message) => {
         replayedEventIds.add(eventId);
-        if (!this.writeSSEEvent(streamController, encoder, message, eventId)) try {
+        if (!this.writeSSEEvent(streamController, encoder2, message, eventId)) try {
           streamController.close();
         } catch {
         }
@@ -35349,10 +36951,14 @@ data:
         }
         return this.createJsonErrorResponse(404, -32001, "Session not found");
       }
+      if (replayedStreamId === void 0) {
+        this.onerror?.(/* @__PURE__ */ new Error("Unknown stream for event ID"));
+        return this.createJsonErrorResponse(400, -32e3, "Unknown stream for event ID");
+      }
       this._streamMapping.get(replayedStreamId)?.cleanup();
       this._streamMapping.set(replayedStreamId, {
         controller: streamController,
-        encoder,
+        encoder: encoder2,
         replayedEventIds,
         cleanup: () => {
           if (keepAliveTimer !== void 0) clearInterval(keepAliveTimer);
@@ -35372,7 +36978,7 @@ data:
           }
         }
       }
-      if (this._streamMapping.get(replayedStreamId)?.controller === streamController) keepAliveTimer = this.startKeepAlive(streamController, encoder);
+      if (this._streamMapping.get(replayedStreamId)?.controller === streamController) keepAliveTimer = this.startKeepAlive(streamController, encoder2);
       return new Response(readable, { headers });
     } catch (error62) {
       this.onerror?.(error62);
@@ -35382,7 +36988,7 @@ data:
   /**
   * Writes an event to an SSE stream via controller with proper formatting
   */
-  writeSSEEvent(controller, encoder, message, eventId) {
+  writeSSEEvent(controller, encoder2, message, eventId) {
     try {
       let eventData = `event: message
 `;
@@ -35391,7 +36997,7 @@ data:
       eventData += `data: ${JSON.stringify(message)}
 
 `;
-      controller.enqueue(encoder.encode(eventData));
+      controller.enqueue(encoder2.encode(eventData));
       return true;
     } catch (error62) {
       this.onerror?.(error62);
@@ -35472,6 +37078,7 @@ data:
         this.sessionId = this.sessionIdGenerator?.();
         this._initialized = true;
         if (this.sessionId && this._onsessioninitialized) await Promise.resolve(this._onsessioninitialized(this.sessionId));
+        if (this._eventStore) await this._eventStore.ready();
       }
       if (!isInitializationRequest) {
         const sessionError = this.validateSession(req);
@@ -35487,6 +37094,7 @@ data:
         this.onerror?.(error62);
         return this.createJsonErrorResponse(500, -32603, "Internal server error");
       }
+      if (this._closed) return this.createJsonErrorResponse(404, -32001, "Session not found");
       if (scopeChallengeResponse) return scopeChallengeResponse;
       if (!messages.some((element) => isJSONRPCRequest(element))) {
         for (const message of messages) this.onmessage?.(message, {
@@ -35495,7 +37103,7 @@ data:
         });
         return new Response(null, { status: 202 });
       }
-      const streamId = crypto.randomUUID();
+      const streamId = this._eventStore?.newStreamId() ?? crypto.randomUUID();
       const initRequest = messages.find((m) => isInitializeRequest(m));
       const clientProtocolVersion = initRequest ? initRequest.params.protocolVersion : req.headers.get("mcp-protocol-version") ?? DEFAULT_NEGOTIATED_PROTOCOL_VERSION;
       if (this._enableJsonResponse) return new Promise((resolve) => {
@@ -35511,7 +37119,7 @@ data:
           request
         });
       });
-      const encoder = new TextEncoder();
+      const encoder2 = new TextEncoder();
       let streamController;
       let keepAliveTimer;
       const readable = new ReadableStream({
@@ -35533,7 +37141,7 @@ data:
       for (const message of messages) if (isJSONRPCRequest(message)) {
         this._streamMapping.set(streamId, {
           controller: streamController,
-          encoder,
+          encoder: encoder2,
           cleanup: () => {
             if (keepAliveTimer !== void 0) clearInterval(keepAliveTimer);
             this._streamMapping.delete(streamId);
@@ -35545,7 +37153,8 @@ data:
         });
         this._requestToStreamMapping.set(message.id, streamId);
       }
-      await this.writePrimingEvent(streamController, encoder, streamId, clientProtocolVersion);
+      await this.writePrimingEvent(streamController, encoder2, streamId, clientProtocolVersion);
+      if (this._closed) return this.createJsonErrorResponse(404, -32001, "Session not found");
       for (const message of messages) {
         let closeSSEStream;
         let closeStandaloneSSEStream;
@@ -35564,7 +37173,7 @@ data:
           closeStandaloneSSEStream
         });
       }
-      if (this._streamMapping.get(streamId)?.controller === streamController) keepAliveTimer = this.startKeepAlive(streamController, encoder);
+      if (this._streamMapping.get(streamId)?.controller === streamController) keepAliveTimer = this.startKeepAlive(streamController, encoder2);
       return new Response(readable, {
         status: 200,
         headers
@@ -35875,8 +37484,16 @@ async function classifyEntryRequest(request, providedParsedBody, needsForward = 
     forwardRequest
   };
 }
+function cancelUnreadBody(request) {
+  try {
+    if (request.body !== null && !request.bodyUsed) request.body.cancel().catch(() => {
+    });
+  } catch {
+  }
+}
 function createMcpHandler(factory, options = {}) {
   const { legacy, onerror, responseMode } = options;
+  const logger2 = guardLogger(options.logger);
   const maxRequestBodySize = resolveMaxRequestBodySize(options.maxRequestBodySize);
   if (typeof legacy === "function") throw new TypeError("The 'legacy' option only accepts 'stateless' or 'reject', not a handler function. To serve 2025-era traffic with your own handler, route in user land with the exported isLegacyRequest(request) predicate in front of a strict (legacy: 'reject') handler.");
   const inflight = /* @__PURE__ */ new Set();
@@ -35895,9 +37512,9 @@ function createMcpHandler(factory, options = {}) {
     keepAliveMs: options.keepAliveMs ?? DEFAULT_SSE_KEEP_ALIVE_MS,
     onerror: reportError
   });
-  if (responseMode === "json") console.warn("responseMode: 'json' drops mid-call notifications. subscriptions/listen streams are always served over SSE regardless; other notifications emitted before a result are dropped.");
+  if (responseMode === "json") logger2.warn?.("responseMode: 'json' drops mid-call notifications. subscriptions/listen and events/stream are always streamed regardless; other notifications emitted before a result are dropped.");
   const legacyHandler = legacy === "reject" ? void 0 : createLegacyStatelessFallback(factory, reportError, options.keepAliveMs, maxRequestBodySize);
-  async function serveModern(route, request, authInfo) {
+  async function serveModern(route, request, authInfo, forwardRequest) {
     const claimedRevision = route.classification.revision;
     if (claimedRevision === void 0 || !SUPPORTED_MODERN_PROTOCOL_VERSIONS.includes(claimedRevision)) {
       const error62 = new UnsupportedProtocolVersionError({
@@ -35934,6 +37551,7 @@ function createMcpHandler(factory, options = {}) {
       requestInfo: request
     });
     const server = product instanceof McpServer ? product.server : product;
+    await extensionsSettled(server);
     assertNotServing(server);
     if (route.messageKind === "request" && route.message.method === "subscriptions/listen") {
       const capabilities = server.getCapabilities();
@@ -35941,10 +37559,11 @@ function createMcpHandler(factory, options = {}) {
       product.close().catch(reportError);
       return listenRouter.serve(route.message, request.signal, capabilities, serverInfo);
     }
-    if (route.messageKind === "request" && route.message.method === "tools/call" && product instanceof McpServer) {
+    if (route.messageKind === "request" && product instanceof McpServer) {
+      const { method } = route.message;
       const callParams = route.message.params;
-      const toolName = typeof callParams?.name === "string" ? callParams.name : void 0;
-      const inputSchema = toolName === void 0 ? void 0 : product.toolInputSchemaJson(toolName);
+      const name2 = typeof callParams?.name === "string" ? callParams.name : void 0;
+      const inputSchema = name2 === void 0 ? void 0 : method === "tools/call" ? product.toolInputSchemaJson(name2) : paramHeaderSchemaFor(product, method, name2);
       if (inputSchema !== void 0) {
         const scan = scanXMcpHeaderDeclarations(inputSchema);
         if (scan.declarations !== void 0 && scan.declarations.length > 0) {
@@ -35958,7 +37577,7 @@ function createMcpHandler(factory, options = {}) {
       }
     }
     if (route.messageKind === "request" && product instanceof McpServer) try {
-      const challenge = await findScopeChallenge([route.message], authInfo, (context) => product.resolveScopeChallenge(context));
+      const challenge = await findScopeChallenge([route.message], authInfo, (context2) => product.resolveScopeChallenge(context2));
       if (challenge !== void 0) {
         product.close().catch(reportError);
         return createScopeChallengeResponse(challenge, scopeChallengeResourceMetadataUrl(authInfo));
@@ -35983,13 +37602,20 @@ function createMcpHandler(factory, options = {}) {
       previousOnClose?.();
     };
     server.onclose = onExchangeClose;
+    const streaming = isStreamingMethod(server, route.message.method);
+    const exchangeMode = responseMode === "json" && streaming ? "auto" : responseMode;
+    const keepAliveMs = streaming ? 0 : options.keepAliveMs;
+    if (streaming) {
+      cancelUnreadBody(request);
+      cancelUnreadBody(forwardRequest);
+    }
     try {
       const response = await invoke(product, route.message, {
         classification: route.classification,
         request,
         ...authInfo !== void 0 && { authInfo },
-        ...responseMode !== void 0 && { responseMode },
-        ...options.keepAliveMs !== void 0 && { keepAliveMs: options.keepAliveMs }
+        ...exchangeMode !== void 0 && { responseMode: exchangeMode },
+        ...keepAliveMs !== void 0 && { keepAliveMs }
       });
       if (route.messageKind === "notification") queueMicrotask(() => void server.close().catch(() => {
       }));
@@ -36033,7 +37659,7 @@ function createMcpHandler(factory, options = {}) {
           reportError(/* @__PURE__ */ new Error(`Rejected inbound request (${outcome.cell}): ${outcome.message}`));
           return rejectionResponse(outcome, echoableRequestId(body));
         case "modern":
-          return await serveModern(outcome, request, authInfo);
+          return await serveModern(outcome, request, authInfo, forwardRequest);
         case "legacy":
           return await serveLegacyRoute(outcome, forwardRequest, authInfo, parsedBody);
       }
@@ -36070,7 +37696,7 @@ function fromJsonSchema2(schema, validator) {
   return fromJsonSchema(schema, validator ?? (_defaultValidator ??= new AjvJsonSchemaValidator()));
 }
 
-// node_modules/.pnpm/mcp-handler@2.5.0_@modelcontextprotocol+server@2.4.0/node_modules/mcp-handler/dist/index.mjs
+// node_modules/.pnpm/mcp-handler@2.6.0_@modelcontextprotocol+server@2.6.0_@opentelemetry+api@1.9.1/node_modules/mcp-handler/dist/index.mjs
 function createEvent(event) {
   return {
     ...event,
@@ -36230,7 +37856,9 @@ var VERCEL_RPC_ATTRIBUTES = {
   outcome: "vercel.rpc.outcome",
   clientName: "vercel.rpc.client.name",
   route: "vercel.rpc.route",
-  authOutcome: "vercel.rpc.auth.outcome"
+  authOutcome: "vercel.rpc.auth.outcome",
+  requestSize: "vercel.rpc.request.size",
+  responseSize: "vercel.rpc.response.size"
 };
 var SPECIFIC_CLIENT_RULES = [
   [/claude-code/i, "claude-code"],
@@ -36454,8 +38082,8 @@ function clientTraceFrom(meta3) {
   if (!match2) {
     return void 0;
   }
-  const [, version3, traceId, spanId, flags] = match2;
-  const isValid = version3 !== "ff" && !/^0+$/.test(traceId) && !/^0+$/.test(spanId);
+  const [, version4, traceId, spanId, flags] = match2;
+  const isValid = version4 !== "ff" && !/^0+$/.test(traceId) && !/^0+$/.test(spanId);
   if (!isValid) {
     return void 0;
   }
@@ -36533,13 +38161,22 @@ function isInputValidationError(content) {
   }
   return INPUT_VALIDATION_PREFIXES.some((prefix) => text.startsWith(prefix));
 }
-function targetOf(message, answer) {
+function targetOf2(message, answer) {
   const provesTarget = typeof answer === "object" && answer !== null && ("result" in answer || answer.error?.code === URL_ELICITATION_REQUIRED);
   const namesTarget = message.method in TARGET_ATTRIBUTES && typeof message.name === "string";
   if (provesTarget && namesTarget && !message.ambiguous) {
     return message.name;
   }
   return void 0;
+}
+var utf8 = new TextEncoder();
+var byteLength = typeof Buffer === "undefined" ? (text) => utf8.encode(text).length : (text) => Buffer.byteLength(text);
+function jsonSize(message) {
+  try {
+    return byteLength(JSON.stringify(message));
+  } catch {
+    return void 0;
+  }
 }
 function protocolVersionOf(message, answer) {
   if (message.method === "initialize") {
@@ -36551,15 +38188,15 @@ function protocolVersionOf(message, answer) {
   }
   return message.protocolVersion;
 }
-function recordMessageSpan(context, message, answer) {
+function recordMessageSpan(context2, message, answer) {
   try {
-    writeMessageSpan(context, message, answer);
+    writeMessageSpan(context2, message, answer);
   } catch {
   }
 }
 function writeMessageSpan({ tracing, callerAttributes: callerAttributes2 }, message, answer) {
   const { outcome, errorType } = outcomeOf(message, answer);
-  const target = targetOf(message, answer);
+  const target = targetOf2(message, answer);
   const attributes = {
     "mcp.method.name": message.method,
     ...callerAttributes2,
@@ -36576,9 +38213,9 @@ function writeMessageSpan({ tracing, callerAttributes: callerAttributes2 }, mess
   if (isStorableId) {
     attributes["jsonrpc.request.id"] = requestId;
   }
-  const version3 = protocolVersionOf(message, answer);
-  if (version3) {
-    attributes["mcp.protocol.version"] = version3;
+  const version4 = protocolVersionOf(message, answer);
+  if (version4) {
+    attributes["mcp.protocol.version"] = version4;
   }
   if (errorType) {
     attributes["error.type"] = errorType;
@@ -36605,6 +38242,16 @@ function writeMessageSpan({ tracing, callerAttributes: callerAttributes2 }, mess
   if (isServerError) {
     span.setStatus({ code: SPAN_STATUS_ERROR });
   }
+  if (span.isRecording()) {
+    const requestSize = jsonSize(message.received);
+    if (requestSize !== void 0) {
+      span.setAttribute(VERCEL_RPC_ATTRIBUTES.requestSize, requestSize);
+    }
+    const responseSize = typeof answer === "object" ? jsonSize(answer) : void 0;
+    if (responseSize !== void 0) {
+      span.setAttribute(VERCEL_RPC_ATTRIBUTES.responseSize, responseSize);
+    }
+  }
   span.end();
 }
 function readInboundMessage(received, tracing) {
@@ -36619,6 +38266,7 @@ function readInboundMessage(received, tracing) {
     ambiguous: false,
     protocolVersion: protocolVersion(meta3?.[PROTOCOL_VERSION_META_KEY2]),
     clientTrace: clientTraceFrom(meta3),
+    received,
     startTime: Date.now(),
     parentContext: tracing.activeContext()
   };
@@ -36740,9 +38388,9 @@ function callerAttributes(ctx, route) {
   } else {
     attributes[VERCEL_RPC_ATTRIBUTES.authOutcome] = "anonymous";
   }
-  const version3 = protocolVersion(headers?.get("mcp-protocol-version"));
-  if (version3) {
-    attributes["mcp.protocol.version"] = version3;
+  const version4 = protocolVersion(headers?.get("mcp-protocol-version"));
+  if (version4) {
+    attributes["mcp.protocol.version"] = version4;
   }
   return attributes;
 }
@@ -37055,7 +38703,7 @@ function withMcpAuth(handler2, verifyToken3, {
   };
 }
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/base64.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/base64.js
 var lookup = [];
 var revLookup = [];
 var Arr = Uint8Array;
@@ -37146,7 +38794,7 @@ function fromByteArray(uint8) {
   return parts.join("");
 }
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/common/index.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/common/index.js
 function parseArgs(args) {
   if (args === void 0) {
     return {};
@@ -37196,7 +38844,7 @@ function isSimpleObject(value) {
   return isObject3 && isSimple;
 }
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/value.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/value.js
 var LITTLE_ENDIAN = true;
 var MIN_INT64 = BigInt("-9223372036854775808");
 var MAX_INT64 = BigInt("9223372036854775807");
@@ -37401,9 +39049,9 @@ function stringifyValueForError(value) {
   }
   return str;
 }
-function convexToJsonInternal(value, originalValue, context, includeTopLevelUndefined) {
+function convexToJsonInternal(value, originalValue, context2, includeTopLevelUndefined) {
   if (value === void 0) {
-    const contextText = context && ` (present at path ${context} in original object ${stringifyValueForError(
+    const contextText = context2 && ` (present at path ${context2} in original object ${stringifyValueForError(
       originalValue
     )})`;
     throw new Error(
@@ -37444,24 +39092,24 @@ function convexToJsonInternal(value, originalValue, context, includeTopLevelUnde
   }
   if (Array.isArray(value)) {
     return value.map(
-      (value2, i2) => convexToJsonInternal(value2, originalValue, context + `[${i2}]`, false)
+      (value2, i2) => convexToJsonInternal(value2, originalValue, context2 + `[${i2}]`, false)
     );
   }
   if (value instanceof Set) {
     throw new Error(
-      errorMessageForUnsupportedType(context, "Set", [...value], originalValue)
+      errorMessageForUnsupportedType(context2, "Set", [...value], originalValue)
     );
   }
   if (value instanceof Map) {
     throw new Error(
-      errorMessageForUnsupportedType(context, "Map", [...value], originalValue)
+      errorMessageForUnsupportedType(context2, "Map", [...value], originalValue)
     );
   }
   if (!isSimpleObject(value)) {
     const theType = value?.constructor?.name;
     const typeName = theType ? `${theType} ` : "";
     throw new Error(
-      errorMessageForUnsupportedType(context, typeName, value, originalValue)
+      errorMessageForUnsupportedType(context2, typeName, value, originalValue)
     );
   }
   const out = {};
@@ -37470,23 +39118,23 @@ function convexToJsonInternal(value, originalValue, context, includeTopLevelUnde
   for (const [k, v2] of entries) {
     if (v2 !== void 0) {
       validateObjectField(k);
-      out[k] = convexToJsonInternal(v2, originalValue, context + `.${k}`, false);
+      out[k] = convexToJsonInternal(v2, originalValue, context2 + `.${k}`, false);
     } else if (includeTopLevelUndefined) {
       validateObjectField(k);
       out[k] = convexOrUndefinedToJsonInternal(
         v2,
         originalValue,
-        context + `.${k}`
+        context2 + `.${k}`
       );
     }
   }
   return out;
 }
-function errorMessageForUnsupportedType(context, typeName, value, originalValue) {
-  if (context) {
+function errorMessageForUnsupportedType(context2, typeName, value, originalValue) {
+  if (context2) {
     return `${typeName}${stringifyValueForError(
       value
-    )} is not a supported Convex type (present at path ${context} in original object ${stringifyValueForError(
+    )} is not a supported Convex type (present at path ${context2} in original object ${stringifyValueForError(
       originalValue
     )}). To learn about Convex's supported types, see https://docs.convex.dev/using/types.`;
   } else {
@@ -37495,7 +39143,7 @@ function errorMessageForUnsupportedType(context, typeName, value, originalValue)
     )} is not a supported Convex type.`;
   }
 }
-function convexOrUndefinedToJsonInternal(value, originalValue, context) {
+function convexOrUndefinedToJsonInternal(value, originalValue, context2) {
   if (value === void 0) {
     return { $undefined: null };
   } else {
@@ -37506,22 +39154,22 @@ function convexOrUndefinedToJsonInternal(value, originalValue, context) {
         )} but original value is undefined`
       );
     }
-    return convexToJsonInternal(value, originalValue, context, false);
+    return convexToJsonInternal(value, originalValue, context2, false);
   }
 }
 function convexToJson(value) {
   return convexToJsonInternal(value, value, "", false);
 }
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/validators.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/validators.js
 var __defProp3 = Object.defineProperty;
 var __defNormalProp = (obj, key, value) => key in obj ? __defProp3(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 var UNDEFINED_VALIDATOR_ERROR_URL = "https://docs.convex.dev/error#undefined-validator";
-function throwUndefinedValidatorError(context, fieldName) {
+function throwUndefinedValidatorError(context2, fieldName) {
   const fieldInfo = fieldName !== void 0 ? ` for field "${fieldName}"` : "";
   throw new Error(
-    `A validator is undefined${fieldInfo} in ${context}. This is often caused by circular imports. See ${UNDEFINED_VALIDATOR_ERROR_URL} for details.`
+    `A validator is undefined${fieldInfo} in ${context2}. This is often caused by circular imports. See ${UNDEFINED_VALIDATOR_ERROR_URL} for details.`
   );
 }
 var BaseValidator = class {
@@ -38021,7 +39669,7 @@ var VUnion = class _VUnion extends BaseValidator {
   }
 };
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/validator.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/validator.js
 function isValidator(v2) {
   return v2?.isConvexValidator === true;
 }
@@ -38331,7 +39979,7 @@ var v = {
   }
 };
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/errors.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/errors.js
 var __defProp4 = Object.defineProperty;
 var __defNormalProp2 = (obj, key, value) => key in obj ? __defProp4(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField2 = (obj, key, value) => __defNormalProp2(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -38348,18 +39996,18 @@ var ConvexError = class extends (_b = Error, _a3 = IDENTIFYING_FIELD, _b) {
   }
 };
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/compare_utf8.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/values/compare_utf8.js
 var arr = () => Array.from({ length: 4 }, () => 0);
 var aBytes = arr();
 var bBytes = arr();
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/index.js
-var version2 = "1.51.1";
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/index.js
+var version2 = "1.52.0";
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/functionName.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/functionName.js
 var functionName = /* @__PURE__ */ Symbol.for("functionName");
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/components/paths.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/components/paths.js
 var toReferencePath = /* @__PURE__ */ Symbol.for("toReferencePath");
 function extractReferencePath(reference) {
   return reference[toReferencePath] ?? null;
@@ -38387,7 +40035,7 @@ function getFunctionAddress(functionReference) {
   return functionAddress;
 }
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/pagination.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/pagination.js
 var paginationOptsValidator = v.object({
   numItems: v.number(),
   cursor: v.union(v.string(), v.null()),
@@ -38397,7 +40045,7 @@ var paginationOptsValidator = v.object({
   maximumBytesRead: v.optional(v.number())
 });
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/api.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/api.js
 function getFunctionName(functionReference) {
   const address = getFunctionAddress(functionReference);
   if (address.name === void 0) {
@@ -38452,7 +40100,7 @@ function createApi(pathParts = []) {
 }
 var anyApi = createApi();
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/components/index.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/components/index.js
 function createChildComponents(root, pathParts) {
   const handler2 = {
     get(_2, prop) {
@@ -38476,7 +40124,7 @@ function createChildComponents(root, pathParts) {
 }
 var componentsGeneric = () => createChildComponents("components", []);
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/logVars.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/logVars.js
 var REQUEST_ID = /* @__PURE__ */ Symbol("var.requestId");
 var IP = /* @__PURE__ */ Symbol("var.ip");
 var USER_AGENT = /* @__PURE__ */ Symbol("var.userAgent");
@@ -38490,7 +40138,7 @@ var varNames = {
   [CONVEX_ACTOR]: "convexActor"
 };
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/schema.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/server/schema.js
 var __defProp5 = Object.defineProperty;
 var __defNormalProp3 = (obj, key, value) => key in obj ? __defProp5(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField3 = (obj, key, value) => __defNormalProp3(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -38829,7 +40477,7 @@ var CALENDAR_TASK_REFUSALS = CALENDAR_KINDS.map(
   (kind) => calendarTaskRefusal(kind)
 );
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/logging.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/logging.js
 var __defProp6 = Object.defineProperty;
 var __defNormalProp4 = (obj, key, value) => key in obj ? __defProp6(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField4 = (obj, key, value) => __defNormalProp4(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -38937,7 +40585,7 @@ function logForFunction(logger2, type, source, udfPath, message) {
   }
 }
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/vendor/long.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/vendor/long.js
 var __defProp7 = Object.defineProperty;
 var __defNormalProp5 = (obj, key, value) => key in obj ? __defProp7(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField5 = (obj, key, value) => __defNormalProp5(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -39014,30 +40662,30 @@ var TWO_PWR_32_DBL = TWO_PWR_16_DBL * TWO_PWR_16_DBL;
 var TWO_PWR_64_DBL = TWO_PWR_32_DBL * TWO_PWR_32_DBL;
 var MAX_UNSIGNED_VALUE = new Long(4294967295 | 0, 4294967295 | 0);
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/vendor/jwt-decode/index.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/vendor/jwt-decode/index.js
 var InvalidTokenError = class extends Error {
 };
 InvalidTokenError.prototype.name = "InvalidTokenError";
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/sync/authentication_manager.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/sync/authentication_manager.js
 var MAXIMUM_REFRESH_DELAY = 20 * 24 * 60 * 60 * 1e3;
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client-node.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client-node.js
 import { createRequire } from "module";
 import { resolve as nodePathResolve } from "path";
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client.js
 var defaultWebSocketConstructor;
 function setDefaultWebSocketConstructor(ws) {
   defaultWebSocketConstructor = ws;
 }
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client-node.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/simple_client-node.js
 var require2 = createRequire(nodePathResolve("."));
 var __create2 = Object.create;
 var __defProp8 = Object.defineProperty;
 var __getOwnPropDesc2 = Object.getOwnPropertyDescriptor;
-var __getOwnPropNames2 = Object.getOwnPropertyNames;
+var __getOwnPropNames3 = Object.getOwnPropertyNames;
 var __getProtoOf2 = Object.getPrototypeOf;
 var __hasOwnProp2 = Object.prototype.hasOwnProperty;
 var __require = /* @__PURE__ */ ((x) => typeof require2 !== "undefined" ? require2 : typeof Proxy !== "undefined" ? new Proxy(x, {
@@ -39047,11 +40695,11 @@ var __require = /* @__PURE__ */ ((x) => typeof require2 !== "undefined" ? requir
   throw Error('Dynamic require of "' + x + '" is not supported');
 });
 var __commonJS = (cb, mod) => function __require2() {
-  return mod || (0, cb[__getOwnPropNames2(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  return mod || (0, cb[__getOwnPropNames3(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
 };
 var __copyProps2 = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
-    for (let key of __getOwnPropNames2(from))
+    for (let key of __getOwnPropNames3(from))
       if (!__hasOwnProp2.call(to, key) && key !== except)
         __defProp8(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
   }
@@ -39066,7 +40714,7 @@ var __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__
   mod
 ));
 var require_constants = __commonJS({
-  "../node_modules/.pnpm/ws@8.21.0_bufferutil@4.0.9/node_modules/ws/lib/constants.js"(exports, module) {
+  "../node_modules/.pnpm/ws@8.23.1_bufferutil@4.0.9/node_modules/ws/lib/constants.js"(exports, module) {
     "use strict";
     var BINARY_TYPES = ["nodebuffer", "arraybuffer", "fragments"];
     var hasBlob = typeof Blob !== "undefined";
@@ -39291,8 +40939,12 @@ var require_bufferutil = __commonJS({
   }
 });
 var require_buffer_util = __commonJS({
-  "../node_modules/.pnpm/ws@8.21.0_bufferutil@4.0.9/node_modules/ws/lib/buffer-util.js"(exports, module) {
+  "../node_modules/.pnpm/ws@8.23.1_bufferutil@4.0.9/node_modules/ws/lib/buffer-util.js"(exports, module) {
     "use strict";
+    var { websocketMask, websocketUnmask } = __require("http");
+    var {
+      types: { isAnyArrayBuffer }
+    } = __require("util");
     var { EMPTY_BUFFER } = require_constants();
     var FastBuffer = Buffer[Symbol.species];
     function concat(list, totalLength) {
@@ -39330,7 +40982,7 @@ var require_buffer_util = __commonJS({
       toBuffer.readOnly = true;
       if (Buffer.isBuffer(data)) return data;
       let buf;
-      if (data instanceof ArrayBuffer) {
+      if (isAnyArrayBuffer(data)) {
         buf = new FastBuffer(data);
       } else if (ArrayBuffer.isView(data)) {
         buf = new FastBuffer(data.buffer, data.byteOffset, data.byteLength);
@@ -39347,7 +40999,16 @@ var require_buffer_util = __commonJS({
       toBuffer,
       unmask: _unmask
     };
-    if (!process.env.WS_NO_BUFFER_UTIL) {
+    if (websocketMask) {
+      module.exports.mask = function(source, mask, output2, offset, length) {
+        if (length < 24) _mask(source, mask, output2, offset, length);
+        else websocketMask(source, mask, output2, offset, length);
+      };
+      module.exports.unmask = function(buffer, mask) {
+        if (buffer.length < 24) _unmask(buffer, mask);
+        else websocketUnmask(buffer, mask);
+      };
+    } else if (!process.env.WS_NO_BUFFER_UTIL) {
       try {
         const bufferUtil = require_bufferutil();
         module.exports.mask = function(source, mask, output2, offset, length) {
@@ -39364,7 +41025,7 @@ var require_buffer_util = __commonJS({
   }
 });
 var require_limiter = __commonJS({
-  "../node_modules/.pnpm/ws@8.21.0_bufferutil@4.0.9/node_modules/ws/lib/limiter.js"(exports, module) {
+  "../node_modules/.pnpm/ws@8.23.1_bufferutil@4.0.9/node_modules/ws/lib/limiter.js"(exports, module) {
     "use strict";
     var kDone = /* @__PURE__ */ Symbol("kDone");
     var kRun = /* @__PURE__ */ Symbol("kRun");
@@ -39412,7 +41073,7 @@ var require_limiter = __commonJS({
   }
 });
 var require_permessage_deflate = __commonJS({
-  "../node_modules/.pnpm/ws@8.21.0_bufferutil@4.0.9/node_modules/ws/lib/permessage-deflate.js"(exports, module) {
+  "../node_modules/.pnpm/ws@8.23.1_bufferutil@4.0.9/node_modules/ws/lib/permessage-deflate.js"(exports, module) {
     "use strict";
     var zlib = __require("zlib");
     var bufferUtil = require_buffer_util();
@@ -39425,6 +41086,7 @@ var require_permessage_deflate = __commonJS({
     var kCallback = /* @__PURE__ */ Symbol("callback");
     var kBuffers = /* @__PURE__ */ Symbol("buffers");
     var kError = /* @__PURE__ */ Symbol("error");
+    var windowBitsRegex = /^(?:[89]|1[0-5])$/;
     var zlibLimiter;
     var PerMessageDeflate2 = class {
       /**
@@ -39497,7 +41159,7 @@ var require_permessage_deflate = __commonJS({
       /**
        * Accept an extension negotiation offer/response.
        *
-       * @param {Array} configurations The extension negotiation offers/reponse
+       * @param {Array} configurations The extension negotiation offers/response
        * @return {Object} Accepted configuration
        * @public
        */
@@ -39539,7 +41201,7 @@ var require_permessage_deflate = __commonJS({
       acceptAsServer(offers) {
         const opts = this._options;
         const accepted = offers.find((params) => {
-          if (opts.serverNoContextTakeover === false && params.server_no_context_takeover || params.server_max_window_bits && (opts.serverMaxWindowBits === false || typeof opts.serverMaxWindowBits === "number" && opts.serverMaxWindowBits > params.server_max_window_bits) || typeof opts.clientMaxWindowBits === "number" && !params.client_max_window_bits) {
+          if (opts.serverNoContextTakeover === false && params.server_no_context_takeover || params.server_max_window_bits && (opts.serverMaxWindowBits === false || typeof opts.serverMaxWindowBits === "number" && opts.serverMaxWindowBits > params.server_max_window_bits) || typeof opts.clientMaxWindowBits === "number" && (typeof params.client_max_window_bits === "number" ? opts.clientMaxWindowBits > params.client_max_window_bits : !params.client_max_window_bits)) {
             return false;
           }
           return true;
@@ -39589,7 +41251,7 @@ var require_permessage_deflate = __commonJS({
       /**
        * Normalize parameters.
        *
-       * @param {Array} configurations The extension negotiation offers/reponse
+       * @param {Array} configurations The extension negotiation offers/response
        * @return {Array} The offers/response with normalized parameters
        * @private
        */
@@ -39603,26 +41265,24 @@ var require_permessage_deflate = __commonJS({
             value = value[0];
             if (key === "client_max_window_bits") {
               if (value !== true) {
-                const num = +value;
-                if (!Number.isInteger(num) || num < 8 || num > 15) {
+                if (!windowBitsRegex.test(value)) {
                   throw new TypeError(
                     `Invalid value for parameter "${key}": ${value}`
                   );
                 }
-                value = num;
+                value = +value;
               } else if (!this._isServer) {
                 throw new TypeError(
                   `Invalid value for parameter "${key}": ${value}`
                 );
               }
             } else if (key === "server_max_window_bits") {
-              const num = +value;
-              if (!Number.isInteger(num) || num < 8 || num > 15) {
+              if (!windowBitsRegex.test(value)) {
                 throw new TypeError(
                   `Invalid value for parameter "${key}": ${value}`
                 );
               }
-              value = num;
+              value = +value;
             } else if (key === "client_no_context_takeover" || key === "server_no_context_takeover") {
               if (value !== true) {
                 throw new TypeError(
@@ -39793,7 +41453,7 @@ var require_permessage_deflate = __commonJS({
   }
 });
 var require_validation2 = __commonJS({
-  "../node_modules/.pnpm/ws@8.21.0_bufferutil@4.0.9/node_modules/ws/lib/validation.js"(exports, module) {
+  "../node_modules/.pnpm/ws@8.23.1_bufferutil@4.0.9/node_modules/ws/lib/validation.js"(exports, module) {
     "use strict";
     var { isUtf8 } = __require("buffer");
     var { hasBlob } = require_constants();
@@ -39992,7 +41652,7 @@ var require_validation2 = __commonJS({
   }
 });
 var require_receiver = __commonJS({
-  "../node_modules/.pnpm/ws@8.21.0_bufferutil@4.0.9/node_modules/ws/lib/receiver.js"(exports, module) {
+  "../node_modules/.pnpm/ws@8.23.1_bufferutil@4.0.9/node_modules/ws/lib/receiver.js"(exports, module) {
     "use strict";
     var { Writable } = __require("stream");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -40055,6 +41715,7 @@ var require_receiver = __commonJS({
         this._opcode = 0;
         this._totalPayloadLength = 0;
         this._messageLength = 0;
+        this._numFragments = 0;
         this._fragments = [];
         this._errored = false;
         this._loop = false;
@@ -40167,7 +41828,17 @@ var require_receiver = __commonJS({
           this._loop = false;
           return;
         }
-        const buf = this.consume(2);
+        let buf = this._buffers[0];
+        if (buf.length > 2) {
+          this._bufferedBytes -= 2;
+          this._buffers[0] = new FastBuffer(
+            buf.buffer,
+            buf.byteOffset + 2,
+            buf.length - 2
+          );
+        } else {
+          buf = this.consume(2);
+        }
         if ((buf[0] & 48) !== 0) {
           const error62 = this.createError(
             RangeError,
@@ -40401,8 +42072,20 @@ var require_receiver = __commonJS({
             unmask(data, this._mask);
           }
         }
+        this._mask = void 0;
         if (this._opcode > 7) {
           this.controlMessage(data, cb);
+          return;
+        }
+        if (this._maxFragments > 0 && ++this._numFragments > this._maxFragments) {
+          const error62 = this.createError(
+            RangeError,
+            "Too many message fragments",
+            false,
+            1008,
+            "WS_ERR_TOO_MANY_BUFFERED_PARTS"
+          );
+          cb(error62);
           return;
         }
         if (this._compressed) {
@@ -40411,17 +42094,6 @@ var require_receiver = __commonJS({
           return;
         }
         if (data.length) {
-          if (this._maxFragments > 0 && this._fragments.length >= this._maxFragments) {
-            const error62 = this.createError(
-              RangeError,
-              "Too many message fragments",
-              false,
-              1008,
-              "WS_ERR_TOO_MANY_BUFFERED_PARTS"
-            );
-            cb(error62);
-            return;
-          }
           this._messageLength = this._totalPayloadLength;
           this._fragments.push(data);
         }
@@ -40451,17 +42123,6 @@ var require_receiver = __commonJS({
               cb(error62);
               return;
             }
-            if (this._maxFragments > 0 && this._fragments.length >= this._maxFragments) {
-              const error62 = this.createError(
-                RangeError,
-                "Too many message fragments",
-                false,
-                1008,
-                "WS_ERR_TOO_MANY_BUFFERED_PARTS"
-              );
-              cb(error62);
-              return;
-            }
             this._fragments.push(buf);
           }
           this.dataMessage(cb);
@@ -40484,6 +42145,7 @@ var require_receiver = __commonJS({
         this._totalPayloadLength = 0;
         this._messageLength = 0;
         this._fragmented = 0;
+        this._numFragments = 0;
         this._fragments = [];
         if (this._opcode === 2) {
           let data;
@@ -40622,7 +42284,7 @@ var require_receiver = __commonJS({
   }
 });
 var require_sender = __commonJS({
-  "../node_modules/.pnpm/ws@8.21.0_bufferutil@4.0.9/node_modules/ws/lib/sender.js"(exports, module) {
+  "../node_modules/.pnpm/ws@8.23.1_bufferutil@4.0.9/node_modules/ws/lib/sender.js"(exports, module) {
     "use strict";
     var { Duplex } = __require("stream");
     var { randomFillSync } = __require("crypto");
@@ -40741,12 +42403,15 @@ var require_sender = __commonJS({
           target[2] = target[3] = 0;
           target.writeUIntBE(dataLength, 4, 6);
         }
-        if (!options.mask) return [target, data];
+        if (!options.mask) {
+          return dataLength ? [target, data] : [target];
+        }
         target[1] |= 128;
         target[offset - 4] = mask[0];
         target[offset - 3] = mask[1];
         target[offset - 2] = mask[2];
         target[offset - 1] = mask[3];
+        if (!dataLength) return [target];
         if (skipMasking) return [target, data];
         if (merge2) {
           applyMask(data, mask, target, offset, dataLength);
@@ -40813,24 +42478,24 @@ var require_sender = __commonJS({
        * @public
        */
       ping(data, mask, cb) {
-        let byteLength;
+        let byteLength2;
         let readOnly;
         if (typeof data === "string") {
-          byteLength = Buffer.byteLength(data);
+          byteLength2 = Buffer.byteLength(data);
           readOnly = false;
         } else if (isBlob(data)) {
-          byteLength = data.size;
+          byteLength2 = data.size;
           readOnly = false;
         } else {
           data = toBuffer(data);
-          byteLength = data.length;
+          byteLength2 = data.length;
           readOnly = toBuffer.readOnly;
         }
-        if (byteLength > 125) {
+        if (byteLength2 > 125) {
           throw new RangeError("The data size must not be greater than 125 bytes");
         }
         const options = {
-          [kByteLength]: byteLength,
+          [kByteLength]: byteLength2,
           fin: true,
           generateMask: this._generateMask,
           mask,
@@ -40860,24 +42525,24 @@ var require_sender = __commonJS({
        * @public
        */
       pong(data, mask, cb) {
-        let byteLength;
+        let byteLength2;
         let readOnly;
         if (typeof data === "string") {
-          byteLength = Buffer.byteLength(data);
+          byteLength2 = Buffer.byteLength(data);
           readOnly = false;
         } else if (isBlob(data)) {
-          byteLength = data.size;
+          byteLength2 = data.size;
           readOnly = false;
         } else {
           data = toBuffer(data);
-          byteLength = data.length;
+          byteLength2 = data.length;
           readOnly = toBuffer.readOnly;
         }
-        if (byteLength > 125) {
+        if (byteLength2 > 125) {
           throw new RangeError("The data size must not be greater than 125 bytes");
         }
         const options = {
-          [kByteLength]: byteLength,
+          [kByteLength]: byteLength2,
           fin: true,
           generateMask: this._generateMask,
           mask,
@@ -40918,23 +42583,23 @@ var require_sender = __commonJS({
         const perMessageDeflate = this._extensions[PerMessageDeflate2.extensionName];
         let opcode = options.binary ? 2 : 1;
         let rsv1 = options.compress;
-        let byteLength;
+        let byteLength2;
         let readOnly;
         if (typeof data === "string") {
-          byteLength = Buffer.byteLength(data);
+          byteLength2 = Buffer.byteLength(data);
           readOnly = false;
         } else if (isBlob(data)) {
-          byteLength = data.size;
+          byteLength2 = data.size;
           readOnly = false;
         } else {
           data = toBuffer(data);
-          byteLength = data.length;
+          byteLength2 = data.length;
           readOnly = toBuffer.readOnly;
         }
         if (this._firstFragment) {
           this._firstFragment = false;
           if (rsv1 && perMessageDeflate && perMessageDeflate.params[perMessageDeflate._isServer ? "server_no_context_takeover" : "client_no_context_takeover"]) {
-            rsv1 = byteLength >= perMessageDeflate._threshold;
+            rsv1 = byteLength2 >= perMessageDeflate._threshold;
           }
           this._compress = rsv1;
         } else {
@@ -40943,7 +42608,7 @@ var require_sender = __commonJS({
         }
         if (options.fin) this._firstFragment = true;
         const opts = {
-          [kByteLength]: byteLength,
+          [kByteLength]: byteLength2,
           fin: options.fin,
           generateMask: this._generateMask,
           mask: options.mask,
@@ -41113,7 +42778,7 @@ var require_sender = __commonJS({
   }
 });
 var require_event_target = __commonJS({
-  "../node_modules/.pnpm/ws@8.21.0_bufferutil@4.0.9/node_modules/ws/lib/event-target.js"(exports, module) {
+  "../node_modules/.pnpm/ws@8.23.1_bufferutil@4.0.9/node_modules/ws/lib/event-target.js"(exports, module) {
     "use strict";
     var { kForOnEventAttribute, kListener } = require_constants();
     var kCode = /* @__PURE__ */ Symbol("kCode");
@@ -41340,7 +43005,7 @@ var require_event_target = __commonJS({
   }
 });
 var require_extension = __commonJS({
-  "../node_modules/.pnpm/ws@8.21.0_bufferutil@4.0.9/node_modules/ws/lib/extension.js"(exports, module) {
+  "../node_modules/.pnpm/ws@8.23.1_bufferutil@4.0.9/node_modules/ws/lib/extension.js"(exports, module) {
     "use strict";
     var { tokenChars } = require_validation2();
     function push(dest, name2, elem) {
@@ -41491,12 +43156,13 @@ var require_extension = __commonJS({
   }
 });
 var require_websocket = __commonJS({
-  "../node_modules/.pnpm/ws@8.21.0_bufferutil@4.0.9/node_modules/ws/lib/websocket.js"(exports, module) {
+  "../node_modules/.pnpm/ws@8.23.1_bufferutil@4.0.9/node_modules/ws/lib/websocket.js"(exports, module) {
     "use strict";
     var EventEmitter = __require("events");
     var https = __require("https");
     var http = __require("http");
     var net = __require("net");
+    var querystring = __require("querystring");
     var tls = __require("tls");
     var { randomBytes, createHash } = __require("crypto");
     var { Duplex, Readable } = __require("stream");
@@ -41554,21 +43220,38 @@ var require_websocket = __commonJS({
           this._isServer = false;
           this._redirects = 0;
           if (protocols === void 0) {
-            protocols = [];
+            if (!options || options.protocols === void 0) {
+              protocols = [];
+            } else if (Array.isArray(options.protocols)) {
+              protocols = options.protocols;
+            } else {
+              protocols = [options.protocols];
+            }
           } else if (!Array.isArray(protocols)) {
             if (typeof protocols === "object" && protocols !== null) {
               options = protocols;
-              protocols = [];
+              if (options.protocols === void 0) {
+                protocols = [];
+              } else if (Array.isArray(options.protocols)) {
+                protocols = options.protocols;
+              } else {
+                protocols = [options.protocols];
+              }
             } else {
               protocols = [protocols];
             }
           }
-          initAsClient(this, address, protocols, options);
+          options = initAsClient(this, address, protocols, options);
         } else {
-          this._autoPong = options.autoPong;
-          this._closeTimeout = options.closeTimeout;
           this._isServer = true;
         }
+        if (options.autoPong) {
+          this._autoPong = true;
+          this._autoPongComplete = () => autoPongComplete(this);
+          this._pendingAutoPongs = 0;
+          this._maxPendingAutoPongs = options.maxPendingAutoPongs | 0;
+        }
+        this._closeTimeout = options.closeTimeout;
       }
       /**
        * For historical reasons, the custom "nodebuffer" type is used by the default
@@ -41755,7 +43438,6 @@ var require_websocket = __commonJS({
           }
           return;
         }
-        this._readyState = _WebSocket.CLOSING;
         this._sender.close(code2, data, !this._isServer, (err) => {
           if (err) return;
           this._closeFrameSent = true;
@@ -41763,6 +43445,7 @@ var require_websocket = __commonJS({
             this._socket.end();
           }
         });
+        this._readyState = _WebSocket.CLOSING;
         setCloseTimer(this);
       }
       /**
@@ -41976,9 +43659,10 @@ var require_websocket = __commonJS({
         autoPong: true,
         closeTimeout: CLOSE_TIMEOUT,
         protocolVersion: protocolVersions[1],
-        maxBufferedChunks: 1024 * 1024,
-        maxFragments: 128 * 1024,
+        maxBufferedChunks: 256 * 1024,
+        maxFragments: 16 * 1024,
         maxPayload: 100 * 1024 * 1024,
+        maxPendingAutoPongs: 60,
         skipUTF8Validation: false,
         perMessageDeflate: true,
         followRedirects: false,
@@ -41987,14 +43671,13 @@ var require_websocket = __commonJS({
         socketPath: void 0,
         hostname: void 0,
         protocol: void 0,
+        protocols: void 0,
         timeout: void 0,
         method: "GET",
         host: void 0,
         path: void 0,
         port: void 0
       };
-      websocket._autoPong = opts.autoPong;
-      websocket._closeTimeout = opts.closeTimeout;
       if (!protocolVersions.includes(opts.protocolVersion)) {
         throw new RangeError(
           `Unsupported protocol version: ${opts.protocolVersion} (supported versions: ${protocolVersions.join(", ")})`
@@ -42010,10 +43693,9 @@ var require_websocket = __commonJS({
           throw new SyntaxError(`Invalid URL: ${address}`);
         }
       }
-      if (parsedUrl.protocol === "http:") {
-        parsedUrl.protocol = "ws:";
-      } else if (parsedUrl.protocol === "https:") {
-        parsedUrl.protocol = "wss:";
+      if (parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:") {
+        parsedUrl = new URL2(parsedUrl);
+        parsedUrl.protocol = parsedUrl.protocol === "http:" ? "ws:" : "wss:";
       }
       websocket._url = parsedUrl.href;
       const isSecure = parsedUrl.protocol === "wss:";
@@ -42082,12 +43764,19 @@ var require_websocket = __commonJS({
         }
       }
       if (parsedUrl.username || parsedUrl.password) {
-        opts.auth = `${parsedUrl.username}:${parsedUrl.password}`;
+        const username = querystring.unescape(parsedUrl.username);
+        const password = querystring.unescape(parsedUrl.password);
+        opts.auth = `${username}:${password}`;
       }
       if (isIpcUrl) {
-        const parts = opts.path.split(":");
-        opts.socketPath = parts[0];
-        opts.path = parts[1];
+        const i2 = opts.path.indexOf(":");
+        if (i2 === -1) {
+          opts.socketPath = opts.path;
+          opts.path = "";
+        } else {
+          opts.socketPath = opts.path.slice(0, i2);
+          opts.path = opts.path.slice(i2 + 1);
+        }
       }
       let req;
       if (opts.followRedirects) {
@@ -42114,7 +43803,13 @@ var require_websocket = __commonJS({
         if (opts.auth && !options.headers.authorization) {
           options.headers.authorization = "Basic " + Buffer.from(opts.auth).toString("base64");
         }
-        req = websocket._req = request(opts);
+        try {
+          req = websocket._req = request(opts);
+        } catch (err) {
+          if (websocket._redirects === 0) throw err;
+          emitErrorAndClose(websocket, err);
+          return;
+        }
         if (websocket._redirects) {
           websocket.emit("redirect", websocket.url, req);
         }
@@ -42231,6 +43926,7 @@ var require_websocket = __commonJS({
       } else {
         req.end();
       }
+      return opts;
     }
     function emitErrorAndClose(websocket, err) {
       websocket._readyState = WebSocket2.CLOSING;
@@ -42282,8 +43978,13 @@ var require_websocket = __commonJS({
     function receiverOnConclude(code2, reason) {
       const websocket = this[kWebSocket];
       websocket._closeFrameReceived = true;
-      websocket._closeMessage = reason;
       websocket._closeCode = code2;
+      if (reason.length === 0) {
+        websocket._closeMessage = EMPTY_BUFFER;
+      } else {
+        websocket._closeMessage = Buffer.allocUnsafeSlow(reason.length);
+        websocket._closeMessage.set(reason);
+      }
       if (websocket._socket[kWebSocket] === void 0) return;
       websocket._socket.removeListener("data", socketOnData);
       process.nextTick(resume, websocket._socket);
@@ -42314,8 +44015,18 @@ var require_websocket = __commonJS({
     }
     function receiverOnPing(data) {
       const websocket = this[kWebSocket];
-      if (websocket._autoPong) websocket.pong(data, !this._isServer, NOOP);
+      if (websocket._autoPong && websocket.readyState === WebSocket2.OPEN) {
+        if (websocket._maxPendingAutoPongs > 0 && websocket._pendingAutoPongs >= websocket._maxPendingAutoPongs) {
+          websocket.terminate();
+        } else {
+          websocket._pendingAutoPongs++;
+          websocket.pong(data, !this._isServer, websocket._autoPongComplete);
+        }
+      }
       websocket.emit("ping", data);
+    }
+    function autoPongComplete(websocket) {
+      websocket._pendingAutoPongs--;
     }
     function receiverOnPong(data) {
       this[kWebSocket].emit("pong", data);
@@ -42385,7 +44096,7 @@ var require_websocket = __commonJS({
   }
 });
 var require_stream = __commonJS({
-  "../node_modules/.pnpm/ws@8.21.0_bufferutil@4.0.9/node_modules/ws/lib/stream.js"(exports, module) {
+  "../node_modules/.pnpm/ws@8.23.1_bufferutil@4.0.9/node_modules/ws/lib/stream.js"(exports, module) {
     "use strict";
     var WebSocket2 = require_websocket();
     var { Duplex } = __require("stream");
@@ -42481,7 +44192,7 @@ var require_stream = __commonJS({
   }
 });
 var require_subprotocol = __commonJS({
-  "../node_modules/.pnpm/ws@8.21.0_bufferutil@4.0.9/node_modules/ws/lib/subprotocol.js"(exports, module) {
+  "../node_modules/.pnpm/ws@8.23.1_bufferutil@4.0.9/node_modules/ws/lib/subprotocol.js"(exports, module) {
     "use strict";
     var { tokenChars } = require_validation2();
     function parse4(header2) {
@@ -42524,7 +44235,7 @@ var require_subprotocol = __commonJS({
   }
 });
 var require_websocket_server = __commonJS({
-  "../node_modules/.pnpm/ws@8.21.0_bufferutil@4.0.9/node_modules/ws/lib/websocket-server.js"(exports, module) {
+  "../node_modules/.pnpm/ws@8.23.1_bufferutil@4.0.9/node_modules/ws/lib/websocket-server.js"(exports, module) {
     "use strict";
     var EventEmitter = __require("events");
     var http = __require("http");
@@ -42558,12 +44269,14 @@ var require_websocket_server = __commonJS({
        *     called
        * @param {Function} [options.handleProtocols] A hook to handle protocols
        * @param {String} [options.host] The hostname where to bind the server
-       * @param {Number} [options.maxBufferedChunks=1048576] The maximum number of
+       * @param {Number} [options.maxBufferedChunks=262144] The maximum number of
        *     buffered data chunks
-       * @param {Number} [options.maxFragments=131072] The maximum number of message
+       * @param {Number} [options.maxFragments=16384] The maximum number of message
        *     fragments
        * @param {Number} [options.maxPayload=104857600] The maximum allowed message
        *     size
+       * @param {Number} [options.maxPendingAutoPongs=60] The maximum number of
+       *     pending automatic pongs
        * @param {Boolean} [options.noServer=false] Enable no server mode
        * @param {String} [options.path] Accept only connections matching this path
        * @param {(Boolean|Object)} [options.perMessageDeflate=false] Enable/disable
@@ -42583,9 +44296,10 @@ var require_websocket_server = __commonJS({
         options = {
           allowSynchronousEvents: true,
           autoPong: true,
-          maxBufferedChunks: 1024 * 1024,
-          maxFragments: 128 * 1024,
+          maxBufferedChunks: 256 * 1024,
+          maxFragments: 16 * 1024,
           maxPayload: 100 * 1024 * 1024,
+          maxPendingAutoPongs: 60,
           skipUTF8Validation: false,
           perMessageDeflate: false,
           handleProtocols: null,
@@ -42730,7 +44444,7 @@ var require_websocket_server = __commonJS({
         socket.on("error", socketOnError);
         const key = req.headers["sec-websocket-key"];
         const upgrade = req.headers.upgrade;
-        const version3 = +req.headers["sec-websocket-version"];
+        const version4 = req.headers["sec-websocket-version"];
         if (req.method !== "GET") {
           const message = "Invalid HTTP method";
           abortHandshakeOrEmitwsClientError(this, req, socket, 405, message);
@@ -42746,7 +44460,7 @@ var require_websocket_server = __commonJS({
           abortHandshakeOrEmitwsClientError(this, req, socket, 400, message);
           return;
         }
-        if (version3 !== 13 && version3 !== 8) {
+        if (version4 !== "13" && version4 !== "8") {
           const message = "Missing or invalid Sec-WebSocket-Version header";
           abortHandshakeOrEmitwsClientError(this, req, socket, 400, message, {
             "Sec-WebSocket-Version": "13, 8"
@@ -42790,7 +44504,7 @@ var require_websocket_server = __commonJS({
         }
         if (this.options.verifyClient) {
           const info = {
-            origin: req.headers[`${version3 === 8 ? "sec-websocket-origin" : "origin"}`],
+            origin: req.headers[`${version4 === "8" ? "sec-websocket-origin" : "origin"}`],
             secure: !!(req.socket.authorized || req.socket.encrypted),
             req
           };
@@ -42934,7 +44648,7 @@ var wrapper_default = import_websocket.default;
 var nodeWebSocket = wrapper_default;
 setDefaultWebSocketConstructor(nodeWebSocket);
 
-// node_modules/.pnpm/convex@1.51.1_@clerk+react@6.20.1_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/http_client.js
+// node_modules/.pnpm/convex@1.52.0_@clerk+react@6.22.4_react-dom@19.3.1_react@19.3.1__react@19.3.1__react@19.3.1/node_modules/convex/dist/esm/browser/http_client.js
 var __defProp9 = Object.defineProperty;
 var __defNormalProp6 = (obj, key, value) => key in obj ? __defProp9(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField6 = (obj, key, value) => __defNormalProp6(obj, typeof key !== "symbol" ? key + "" : key, value);
@@ -43377,7 +45091,7 @@ function forwardErrorData(errorData, error62) {
   return error62;
 }
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/runtimeEnvironment-CTVGzENl.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/runtimeEnvironment-CTVGzENl.mjs
 var automatedEnvironmentVariables = [
   "CI",
   "CONTINUOUS_INTEGRATION",
@@ -43411,7 +45125,7 @@ var isProductionEnvironment = () => {
   return false;
 };
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/deprecated.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/deprecated.mjs
 var displayedWarnings = /* @__PURE__ */ new Set();
 var deprecated = (fnName, warning, key) => {
   const hideWarning = isTestEnvironment() || isProductionEnvironment();
@@ -43422,7 +45136,7 @@ var deprecated = (fnName, warning, key) => {
 ${warning}`);
 };
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/constants.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/constants.mjs
 var LEGACY_DEV_INSTANCE_SUFFIXES = [
   ".lcl.dev",
   ".lclstage.dev",
@@ -43445,7 +45159,7 @@ var DEV_OR_STAGING_SUFFIXES = [
   "accounts.dev"
 ];
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/keySetupGuidance-NjzfRCzi.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/keySetupGuidance-NjzfRCzi.mjs
 var existingAppSteps = `To use an existing Clerk app, run:
 npx clerk@latest link
 npx clerk@latest env pull
@@ -43465,21 +45179,21 @@ var existingAppKeyGuidance = `${existingAppSteps}
 
 ${dashboardFallback}`;
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/isomorphicAtob.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/isomorphicAtob.mjs
 var isomorphicAtob = (data) => {
   if (typeof atob !== "undefined" && typeof atob === "function") return atob(data);
   else if (typeof globalThis.Buffer !== "undefined") return globalThis.Buffer.from(data, "base64").toString();
   return data;
 };
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/isomorphicBtoa.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/isomorphicBtoa.mjs
 var isomorphicBtoa = (data) => {
   if (typeof btoa !== "undefined" && typeof btoa === "function") return btoa(data);
   else if (typeof globalThis.Buffer !== "undefined") return globalThis.Buffer.from(data).toString("base64");
   return data;
 };
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/keys.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/keys.mjs
 var PUBLISHABLE_KEY_LIVE_PREFIX = "pk_live_";
 var PUBLISHABLE_KEY_TEST_PREFIX = "pk_test_";
 function isValidDecodedPublishableKey(decoded) {
@@ -43571,7 +45285,7 @@ var getSuffixedCookieName = (cookieName, cookieSuffix) => {
   return `${cookieName}_${cookieSuffix}`;
 };
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/retry.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/retry.mjs
 var defaultOptions = {
   initialDelay: 125,
   maxDelayBetweenRetries: 0,
@@ -43622,7 +45336,7 @@ var retry = async (callback, options = {}) => {
   }
 };
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/url.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/url.mjs
 function isLegacyDevAccountPortalOrigin(host) {
   return LEGACY_DEV_INSTANCE_SUFFIXES.some((legacyDevSuffix) => {
     return host.startsWith("accounts.") && host.endsWith(legacyDevSuffix);
@@ -43646,7 +45360,7 @@ var createDynamicParamParser = ({ regex }) => ({ urlWithParam, entity }) => {
 };
 var populateParamFromObject = createDynamicParamParser({ regex: /:(\w+)/ });
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/clerkRuntimeError-DlesLWqO.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/clerkRuntimeError-DlesLWqO.mjs
 function createErrorTypeGuard(ErrorClass) {
   function typeGuard(error62) {
     const target = error62 ?? this;
@@ -43711,7 +45425,7 @@ var ClerkRuntimeError = class ClerkRuntimeError2 extends ClerkError {
 };
 var isClerkRuntimeError = createErrorTypeGuard(ClerkRuntimeError);
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/error-BN-mVcvZ.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/error-BN-mVcvZ.mjs
 var ClerkAPIError = class {
   static kind = "ClerkAPIError";
   code;
@@ -43847,11 +45561,11 @@ function buildErrorThrower({ packageName, customMessages }) {
   };
 }
 
-// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-YBVFDYDR.mjs
+// node_modules/.pnpm/@clerk+backend@3.41.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-YBVFDYDR.mjs
 var errorThrower = buildErrorThrower({ packageName: "@clerk/backend" });
 var { isDevOrStagingUrl } = createDevOrStagingUrlCache();
 
-// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-LVKCRJUP.mjs
+// node_modules/.pnpm/@clerk+backend@3.41.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-LVKCRJUP.mjs
 var TokenVerificationErrorCode = {
   InvalidSecretKey: "clerk_key_invalid"
 };
@@ -43941,10 +45655,10 @@ var _OAuthTokenExchangeError = class _OAuthTokenExchangeError2 extends ClerkErro
 _OAuthTokenExchangeError.kind = "OAuthTokenExchangeError";
 var OAuthTokenExchangeError = _OAuthTokenExchangeError;
 
-// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/runtime/node/crypto.mjs
+// node_modules/.pnpm/@clerk+backend@3.41.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/runtime/node/crypto.mjs
 import { webcrypto } from "node:crypto";
 
-// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-2KIXWX6L.mjs
+// node_modules/.pnpm/@clerk+backend@3.41.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-Z7PEZBN2.mjs
 var globalFetch = fetch.bind(globalThis);
 var runtime = {
   crypto: webcrypto,
@@ -44089,6 +45803,12 @@ var assertAudienceClaim = (aud, audience) => {
         )}".`
       });
     }
+  } else {
+    throw new TokenVerificationError({
+      action: TokenVerificationErrorAction.EnsureClerkJWT,
+      reason: TokenVerificationErrorReason.TokenVerificationFailed,
+      message: `Invalid JWT audience claim (aud) ${JSON.stringify(aud)}. Expected a string or an array of strings.`
+    });
   }
 };
 var assertOAuthAudienceClaim = (aud, audience) => {
@@ -44251,9 +45971,19 @@ function importKey(key, algorithm, keyUsage) {
 }
 var DEFAULT_CLOCK_SKEW_IN_MS = 5 * 1e3;
 async function hasValidSignature(jwt2, key) {
+  let result = { data: false };
+  for (const k of [key].flat()) {
+    result = await hasValidSignatureForKey(jwt2, k);
+    if (result.data) {
+      break;
+    }
+  }
+  return result;
+}
+async function hasValidSignatureForKey(jwt2, key) {
   const { header: header2, signature, raw } = jwt2;
-  const encoder = new TextEncoder();
-  const data = encoder.encode([raw.header, raw.payload].join("."));
+  const encoder2 = new TextEncoder();
+  const data = encoder2.encode([raw.header, raw.payload].join("."));
   const { importParams, signatureParams } = getSignatureAlgorithm(header2.alg);
   if (typeof key === "object" && !isKeyCompatibleWithAlgorithm(key, header2.alg)) {
     return { data: false };
@@ -44282,7 +46012,7 @@ async function hasValidSignature(jwt2, key) {
     };
   }
 }
-function isJsonObject2(value) {
+function isJsonObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function decodeJwt(token) {
@@ -44314,7 +46044,7 @@ function decodeJwt(token) {
       ]
     };
   }
-  if (!isJsonObject2(header2) || !isJsonObject2(payload)) {
+  if (!isJsonObject(header2) || !isJsonObject(payload)) {
     return {
       errors: [
         new TokenVerificationError({
@@ -44389,22 +46119,22 @@ async function verifyJwt(token, options) {
   return { data: payload };
 }
 
-// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-TOROEX6P.mjs
+// node_modules/.pnpm/@clerk+backend@3.41.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-TOROEX6P.mjs
 var __create3 = Object.create;
 var __defProp10 = Object.defineProperty;
 var __getOwnPropDesc3 = Object.getOwnPropertyDescriptor;
-var __getOwnPropNames3 = Object.getOwnPropertyNames;
+var __getOwnPropNames4 = Object.getOwnPropertyNames;
 var __getProtoOf3 = Object.getPrototypeOf;
 var __hasOwnProp3 = Object.prototype.hasOwnProperty;
 var __typeError = (msg) => {
   throw TypeError(msg);
 };
 var __commonJS2 = (cb, mod) => function __require2() {
-  return mod || (0, cb[__getOwnPropNames3(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  return mod || (0, cb[__getOwnPropNames4(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
 };
 var __copyProps3 = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
-    for (let key of __getOwnPropNames3(from))
+    for (let key of __getOwnPropNames4(from))
       if (!__hasOwnProp3.call(to, key) && key !== except)
         __defProp10(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc3(from, key)) || desc.enumerable });
   }
@@ -44424,13 +46154,13 @@ var __privateAdd = (obj, member, value) => member.has(obj) ? __typeError("Cannot
 var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "write to private field"), setter ? setter.call(obj, value) : member.set(obj, value), value);
 var __privateMethod = (obj, member, method) => (__accessCheck(obj, member, "access private method"), method);
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/buildAccountsBaseUrl.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/buildAccountsBaseUrl.mjs
 function buildAccountsBaseUrl(frontendApi) {
   if (!frontendApi) return "";
   return `https://${frontendApi.replace(/clerk\.accountsstage\./, "accountsstage.").replace(/clerk\.accounts\.|clerk\./, "accounts.")}`;
 }
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/logger.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/logger.mjs
 var loggedMessages = /* @__PURE__ */ new Set();
 var logger = {
   /**
@@ -44449,7 +46179,7 @@ var logger = {
   }
 };
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/underscore.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/underscore.mjs
 function snakeToCamel(str) {
   return str ? str.replace(/([-_][a-z])/g, (match2) => match2.toUpperCase().replace(/-|_/, "")) : "";
 }
@@ -44492,7 +46222,7 @@ function isTruthy(value) {
   return false;
 }
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/proxy.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/proxy.mjs
 var AUTO_PROXY_HOST_SUFFIXES = [".vercel.app"];
 var AUTO_PROXY_PATH = "/__clerk";
 function shouldAutoProxy(hostname3) {
@@ -44521,7 +46251,7 @@ function getAutoProxyUrlFromEnvironment({ publishableKey, hasDomain = false, has
   return AUTO_PROXY_PATH;
 }
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/authorization.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/authorization.mjs
 var TYPES_TO_OBJECTS = {
   strict_mfa: {
     afterMinutes: 10,
@@ -44691,7 +46421,7 @@ var createCheckAuthorization = (options) => {
   };
 };
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/jwtPayloadParser.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/jwtPayloadParser.mjs
 var decimalToBinaryBits = (decimal, minimumLength) => {
   if (!/^\d+$/.test(decimal)) return;
   let remaining = decimal.replace(/^0+/, "") || "0";
@@ -44781,7 +46511,7 @@ var __experimental_JWTPayloadToAuthObjectProperties = (claims) => {
   };
 };
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/pathToRegexp-C-7qTA7_.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/pathToRegexp-C-7qTA7_.mjs
 function _(r) {
   for (var n = [], e = 0; e < r.length; ) {
     var a = r[e];
@@ -45018,7 +46748,7 @@ ${e.message}`);
   }
 }
 
-// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-PHQEV6LX.mjs
+// node_modules/.pnpm/@clerk+backend@3.41.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-S3XESIQ2.mjs
 var require_dist2 = __commonJS2({
   "../../node_modules/.pnpm/cookie@1.1.1/node_modules/cookie/dist/index.js"(exports) {
     "use strict";
@@ -45268,7 +46998,7 @@ var require_dist2 = __commonJS2({
 });
 var API_URL = "https://api.clerk.com";
 var API_VERSION = "v1";
-var USER_AGENT2 = `${"@clerk/backend"}@${"3.36.0"}`;
+var USER_AGENT2 = `${"@clerk/backend"}@${"3.41.0"}`;
 var MAX_CACHE_LAST_UPDATED_AT_SECONDS = 5 * 60;
 var SUPPORTED_BAPI_VERSION = "2026-05-12";
 var Attributes = {
@@ -45348,6 +47078,78 @@ var constants = {
   ContentTypes,
   QueryParameters,
   ClerkSyncStatus
+};
+var import_cookie = __toESM3(require_dist2());
+var ClerkUrl = class extends URL {
+  isCrossOrigin(other) {
+    return this.origin !== new URL(other.toString()).origin;
+  }
+};
+var createClerkUrl = (...args) => {
+  return new ClerkUrl(...args);
+};
+var ClerkRequest = class extends Request {
+  constructor(input2, init) {
+    const url2 = typeof input2 !== "string" && "url" in input2 ? input2.url : String(input2);
+    let cloneInit;
+    if (init) {
+      cloneInit = init;
+    } else if (typeof input2 !== "string") {
+      cloneInit = new Proxy(input2, {
+        get(target, prop) {
+          if (prop === "signal" || prop === "body") {
+            return void 0;
+          }
+          return Reflect.get(target, prop, target);
+        }
+      });
+    }
+    super(url2, cloneInit);
+    this.clerkUrl = this.deriveUrlFromHeaders(this);
+    this.cookies = this.parseCookies(this);
+  }
+  toJSON() {
+    return {
+      url: this.clerkUrl.href,
+      method: this.method,
+      headers: JSON.stringify(Object.fromEntries(this.headers)),
+      clerkUrl: this.clerkUrl.toString(),
+      cookies: JSON.stringify(Object.fromEntries(this.cookies))
+    };
+  }
+  /**
+   * Used to fix request.url using the x-forwarded-* headers
+   * TODO add detailed description of the issues this solves
+   */
+  deriveUrlFromHeaders(req) {
+    const initialUrl = new URL(req.url);
+    const forwardedProto = req.headers.get(constants.Headers.ForwardedProto);
+    const forwardedHost = req.headers.get(constants.Headers.ForwardedHost);
+    const host = req.headers.get(constants.Headers.Host);
+    const protocol = initialUrl.protocol;
+    const resolvedHost = this.getFirstValueFromHeader(forwardedHost) ?? host;
+    const resolvedProtocol = this.getFirstValueFromHeader(forwardedProto) ?? protocol?.replace(/[:/]/, "");
+    const origin = resolvedHost && resolvedProtocol ? `${resolvedProtocol}://${resolvedHost}` : initialUrl.origin;
+    if (origin === initialUrl.origin) {
+      return createClerkUrl(initialUrl);
+    }
+    try {
+      return createClerkUrl(initialUrl.pathname + initialUrl.search, origin);
+    } catch {
+      return createClerkUrl(initialUrl);
+    }
+  }
+  getFirstValueFromHeader(value) {
+    return value?.split(",")[0];
+  }
+  parseCookies(req) {
+    const cookiesRecord = (0, import_cookie.parse)(req.headers.get("cookie") || "");
+    return new Map(Object.entries(cookiesRecord));
+  }
+};
+var createClerkRequest = (...args) => {
+  const isClerkRequest = args[0] && typeof args[0] === "object" && "clerkUrl" in args[0] && "cookies" in args[0];
+  return isClerkRequest ? args[0] : new ClerkRequest(...args);
 };
 function mergePreDefinedOptions(preDefinedOptions, options) {
   return Object.keys(preDefinedOptions).reduce(
@@ -46215,6 +48017,2009 @@ var EmailApi = class extends AbstractAPI {
     });
   }
 };
+var AccountlessApplication = class _AccountlessApplication {
+  constructor(publishableKey, secretKey, claimUrl, apiKeysUrl) {
+    this.publishableKey = publishableKey;
+    this.secretKey = secretKey;
+    this.claimUrl = claimUrl;
+    this.apiKeysUrl = apiKeysUrl;
+  }
+  static fromJSON(data) {
+    return new _AccountlessApplication(data.publishable_key, data.secret_key, data.claim_url, data.api_keys_url);
+  }
+};
+var AgentTask = class _AgentTask {
+  constructor(agentId, taskId, agentTaskId, url2) {
+    this.agentId = agentId;
+    this.taskId = taskId;
+    this.agentTaskId = agentTaskId;
+    this.url = url2;
+  }
+  /**
+   * Creates an AgentTask instance from a JSON object.
+   *
+   * @param data - The JSON object containing Agent Task data
+   * @returns A new AgentTask instance
+   */
+  static fromJSON(data) {
+    const agentTaskId = data.agent_task_id ?? data.task_id ?? "";
+    return new _AgentTask(data.agent_id, agentTaskId, agentTaskId, data.url);
+  }
+};
+var ActorToken = class _ActorToken {
+  constructor(id, status, userId, actor, token, url2, createdAt, updatedAt) {
+    this.id = id;
+    this.status = status;
+    this.userId = userId;
+    this.actor = actor;
+    this.token = token;
+    this.url = url2;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+  }
+  static fromJSON(data) {
+    return new _ActorToken(
+      data.id,
+      data.status,
+      data.user_id,
+      data.actor,
+      data.token,
+      data.url,
+      data.created_at,
+      data.updated_at
+    );
+  }
+};
+var AllowlistIdentifier = class _AllowlistIdentifier {
+  constructor(id, identifier, identifierType, createdAt, updatedAt, instanceId, invitationId) {
+    this.id = id;
+    this.identifier = identifier;
+    this.identifierType = identifierType;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.instanceId = instanceId;
+    this.invitationId = invitationId;
+  }
+  static fromJSON(data) {
+    return new _AllowlistIdentifier(
+      data.id,
+      data.identifier,
+      data.identifier_type,
+      data.created_at,
+      data.updated_at,
+      data.instance_id,
+      data.invitation_id
+    );
+  }
+};
+var APIKey = class _APIKey {
+  constructor(id, type, name2, subject, scopes, claims, revoked, revocationReason, expired, expiration, createdBy, description, lastUsedAt, createdAt, updatedAt, secret) {
+    this.id = id;
+    this.type = type;
+    this.name = name2;
+    this.subject = subject;
+    this.scopes = scopes;
+    this.claims = claims;
+    this.revoked = revoked;
+    this.revocationReason = revocationReason;
+    this.expired = expired;
+    this.expiration = expiration;
+    this.createdBy = createdBy;
+    this.description = description;
+    this.lastUsedAt = lastUsedAt;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.secret = secret;
+  }
+  static fromJSON(data) {
+    return new _APIKey(
+      data.id,
+      data.type,
+      data.name,
+      data.subject,
+      data.scopes,
+      data.claims,
+      data.revoked,
+      data.revocation_reason,
+      data.expired,
+      data.expiration,
+      data.created_by,
+      data.description,
+      data.last_used_at,
+      data.created_at,
+      data.updated_at,
+      data.secret
+    );
+  }
+};
+var BlocklistIdentifier = class _BlocklistIdentifier {
+  constructor(id, identifier, identifierType, createdAt, updatedAt, instanceId) {
+    this.id = id;
+    this.identifier = identifier;
+    this.identifierType = identifierType;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.instanceId = instanceId;
+  }
+  static fromJSON(data) {
+    return new _BlocklistIdentifier(
+      data.id,
+      data.identifier,
+      data.identifier_type,
+      data.created_at,
+      data.updated_at,
+      data.instance_id
+    );
+  }
+};
+var SessionActivity = class _SessionActivity {
+  constructor(id, isMobile, ipAddress, city, country, browserVersion, browserName, deviceType) {
+    this.id = id;
+    this.isMobile = isMobile;
+    this.ipAddress = ipAddress;
+    this.city = city;
+    this.country = country;
+    this.browserVersion = browserVersion;
+    this.browserName = browserName;
+    this.deviceType = deviceType;
+  }
+  static fromJSON(data) {
+    return new _SessionActivity(
+      data.id,
+      data.is_mobile,
+      data.ip_address,
+      data.city,
+      data.country,
+      data.browser_version,
+      data.browser_name,
+      data.device_type
+    );
+  }
+};
+var Session = class _Session {
+  constructor(id, clientId, userId, status, lastActiveAt, expireAt, abandonAt, createdAt, updatedAt, lastActiveOrganizationId, latestActivity, actor = null) {
+    this.id = id;
+    this.clientId = clientId;
+    this.userId = userId;
+    this.status = status;
+    this.lastActiveAt = lastActiveAt;
+    this.expireAt = expireAt;
+    this.abandonAt = abandonAt;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.lastActiveOrganizationId = lastActiveOrganizationId;
+    this.latestActivity = latestActivity;
+    this.actor = actor;
+  }
+  static fromJSON(data) {
+    return new _Session(
+      data.id,
+      data.client_id,
+      data.user_id,
+      data.status,
+      data.last_active_at,
+      data.expire_at,
+      data.abandon_at,
+      data.created_at,
+      data.updated_at,
+      data.last_active_organization_id,
+      data.latest_activity && SessionActivity.fromJSON(data.latest_activity),
+      data.actor
+    );
+  }
+};
+var Client = class _Client {
+  constructor(id, sessionIds, sessions, signInId, signUpId, lastActiveSessionId, lastAuthenticationStrategy, createdAt, updatedAt) {
+    this.id = id;
+    this.sessionIds = sessionIds;
+    this.sessions = sessions;
+    this.signInId = signInId;
+    this.signUpId = signUpId;
+    this.lastActiveSessionId = lastActiveSessionId;
+    this.lastAuthenticationStrategy = lastAuthenticationStrategy;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+  }
+  static fromJSON(data) {
+    return new _Client(
+      data.id,
+      data.session_ids,
+      data.sessions.map((x) => Session.fromJSON(x)),
+      data.sign_in_id,
+      data.sign_up_id,
+      data.last_active_session_id,
+      data.last_authentication_strategy,
+      data.created_at,
+      data.updated_at
+    );
+  }
+};
+var CnameTarget = class _CnameTarget {
+  constructor(host, value, required2) {
+    this.host = host;
+    this.value = value;
+    this.required = required2;
+  }
+  static fromJSON(data) {
+    return new _CnameTarget(data.host, data.value, data.required);
+  }
+};
+var Cookies2 = class _Cookies {
+  constructor(cookies) {
+    this.cookies = cookies;
+  }
+  static fromJSON(data) {
+    return new _Cookies(data.cookies);
+  }
+};
+var DeletedObject = class _DeletedObject {
+  constructor(object3, id, slug, deleted) {
+    this.object = object3;
+    this.id = id;
+    this.slug = slug;
+    this.deleted = deleted;
+  }
+  static fromJSON(data) {
+    return new _DeletedObject(data.object, data.id || null, data.slug || null, data.deleted);
+  }
+};
+var Domain = class _Domain {
+  constructor(id, name2, isSatellite, frontendApiUrl, developmentOrigin, cnameTargets, accountsPortalUrl, proxyUrl) {
+    this.id = id;
+    this.name = name2;
+    this.isSatellite = isSatellite;
+    this.frontendApiUrl = frontendApiUrl;
+    this.developmentOrigin = developmentOrigin;
+    this.cnameTargets = cnameTargets;
+    this.accountsPortalUrl = accountsPortalUrl;
+    this.proxyUrl = proxyUrl;
+  }
+  static fromJSON(data) {
+    return new _Domain(
+      data.id,
+      data.name,
+      data.is_satellite,
+      data.frontend_api_url,
+      data.development_origin,
+      data.cname_targets && data.cname_targets.map((x) => CnameTarget.fromJSON(x)),
+      data.accounts_portal_url,
+      data.proxy_url
+    );
+  }
+};
+var IdentificationLink = class _IdentificationLink {
+  constructor(id, type) {
+    this.id = id;
+    this.type = type;
+  }
+  static fromJSON(data) {
+    return new _IdentificationLink(data.id, data.type);
+  }
+};
+var Verification = class _Verification {
+  constructor(status, strategy, externalVerificationRedirectURL = null, attempts = null, expireAt = null, nonce = null, message = null) {
+    this.status = status;
+    this.strategy = strategy;
+    this.externalVerificationRedirectURL = externalVerificationRedirectURL;
+    this.attempts = attempts;
+    this.expireAt = expireAt;
+    this.nonce = nonce;
+    this.message = message;
+  }
+  static fromJSON(data) {
+    return new _Verification(
+      data.status,
+      data.strategy,
+      data.external_verification_redirect_url ? new URL(data.external_verification_redirect_url) : null,
+      data.attempts,
+      data.expire_at,
+      data.nonce
+    );
+  }
+};
+var EmailAddress = class _EmailAddress {
+  constructor(id, emailAddress, verification, linkedTo) {
+    this.id = id;
+    this.emailAddress = emailAddress;
+    this.verification = verification;
+    this.linkedTo = linkedTo;
+  }
+  static fromJSON(data) {
+    return new _EmailAddress(
+      data.id,
+      data.email_address,
+      data.verification && Verification.fromJSON(data.verification),
+      data.linked_to.map((link) => IdentificationLink.fromJSON(link))
+    );
+  }
+};
+var Feature = class _Feature {
+  constructor(id, name2, description, slug, avatarUrl) {
+    this.id = id;
+    this.name = name2;
+    this.description = description;
+    this.slug = slug;
+    this.avatarUrl = avatarUrl;
+  }
+  static fromJSON(data) {
+    return new _Feature(data.id, data.name, data.description ?? null, data.slug, data.avatar_url ?? null);
+  }
+};
+var BillingPlan = class _BillingPlan {
+  constructor(id, name2, slug, description, isDefault, isRecurring, hasBaseFee, publiclyVisible, fee, annualFee, annualMonthlyFee, forPayerType, features, avatarUrl, freeTrialDays, freeTrialEnabled) {
+    this.id = id;
+    this.name = name2;
+    this.slug = slug;
+    this.description = description;
+    this.isDefault = isDefault;
+    this.isRecurring = isRecurring;
+    this.hasBaseFee = hasBaseFee;
+    this.publiclyVisible = publiclyVisible;
+    this.fee = fee;
+    this.annualFee = annualFee;
+    this.annualMonthlyFee = annualMonthlyFee;
+    this.forPayerType = forPayerType;
+    this.features = features;
+    this.avatarUrl = avatarUrl;
+    this.freeTrialDays = freeTrialDays;
+    this.freeTrialEnabled = freeTrialEnabled;
+  }
+  static fromJSON(data) {
+    const formatAmountJSON = (fee) => {
+      return fee ? {
+        amount: fee.amount,
+        amountFormatted: fee.amount_formatted,
+        currency: fee.currency,
+        currencySymbol: fee.currency_symbol
+      } : null;
+    };
+    return new _BillingPlan(
+      data.id,
+      data.name,
+      data.slug,
+      data.description ?? null,
+      data.is_default,
+      data.is_recurring,
+      data.has_base_fee,
+      data.publicly_visible,
+      formatAmountJSON(data.fee),
+      formatAmountJSON(data.annual_fee),
+      formatAmountJSON(data.annual_monthly_fee),
+      data.for_payer_type,
+      (data.features ?? []).map((feature) => Feature.fromJSON(feature)),
+      data.avatar_url,
+      data.free_trial_days,
+      data.free_trial_enabled
+    );
+  }
+};
+var billingMoneyAmountFromJSON = (amount) => ({
+  amount: amount.amount,
+  amountFormatted: amount.amount_formatted,
+  currency: amount.currency,
+  currencySymbol: amount.currency_symbol
+});
+var billingPerUnitTotalsFromJSON = (perUnitTotals) => perUnitTotals.map((perUnitTotal) => ({
+  name: perUnitTotal.name,
+  blockSize: perUnitTotal.block_size,
+  tiers: perUnitTotal.tiers.map((tier) => ({
+    quantity: tier.quantity,
+    feePerBlock: billingMoneyAmountFromJSON(tier.fee_per_block),
+    total: billingMoneyAmountFromJSON(tier.total)
+  }))
+}));
+var billingCreditsFromJSON = (credits) => ({
+  proration: credits.proration ? {
+    amount: billingMoneyAmountFromJSON(credits.proration.amount),
+    cycleDaysRemaining: credits.proration.cycle_days_remaining,
+    cycleDaysTotal: credits.proration.cycle_days_total,
+    cycleRemainingPercent: credits.proration.cycle_remaining_percent
+  } : null,
+  payer: credits.payer ? {
+    remainingBalance: billingMoneyAmountFromJSON(credits.payer.remaining_balance),
+    appliedAmount: billingMoneyAmountFromJSON(credits.payer.applied_amount)
+  } : null,
+  total: billingMoneyAmountFromJSON(credits.total)
+});
+var billingAppliedDiscountFromJSON = (discount) => ({
+  amount: billingMoneyAmountFromJSON(discount.amount),
+  discountId: discount.discount_id,
+  name: discount.name,
+  effect: discount.effect,
+  percentOff: discount.percent_off,
+  amountOff: discount.amount_off ? billingMoneyAmountFromJSON(discount.amount_off) : void 0,
+  promoCode: discount.promo_code,
+  cyclesRemaining: discount.cycles_remaining,
+  durationInCycles: discount.duration_in_cycles
+});
+var billingDiscountsFromJSON = (discounts) => ({
+  proration: discounts.proration ? {
+    amount: billingMoneyAmountFromJSON(discounts.proration.amount),
+    cycleDaysPassed: discounts.proration.cycle_days_passed,
+    cycleDaysTotal: discounts.proration.cycle_days_total,
+    cyclePassedPercent: discounts.proration.cycle_passed_percent
+  } : null,
+  discount: discounts.discount ? billingAppliedDiscountFromJSON(discounts.discount) : void 0,
+  total: billingMoneyAmountFromJSON(discounts.total)
+});
+var billingPeriodTotalsFromJSON = (totals) => ({
+  subtotal: billingMoneyAmountFromJSON(totals.subtotal),
+  baseFee: billingMoneyAmountFromJSON(totals.base_fee),
+  taxTotal: billingMoneyAmountFromJSON(totals.tax_total),
+  grandTotal: billingMoneyAmountFromJSON(totals.grand_total),
+  perUnitTotals: totals.per_unit_totals ? billingPerUnitTotalsFromJSON(totals.per_unit_totals) : void 0
+});
+var billingTotalsFromJSON = (totals) => ({
+  subtotal: billingMoneyAmountFromJSON(totals.subtotal),
+  baseFee: totals.base_fee ? billingMoneyAmountFromJSON(totals.base_fee) : null,
+  taxTotal: billingMoneyAmountFromJSON(totals.tax_total),
+  grandTotal: billingMoneyAmountFromJSON(totals.grand_total),
+  totalDueAfterFreeTrial: totals.total_due_after_free_trial ? billingMoneyAmountFromJSON(totals.total_due_after_free_trial) : totals.total_due_after_free_trial,
+  credit: totals.credit ? billingMoneyAmountFromJSON(totals.credit) : totals.credit,
+  credits: totals.credits ? billingCreditsFromJSON(totals.credits) : null,
+  discounts: totals.discounts ? billingDiscountsFromJSON(totals.discounts) : null,
+  pastDue: totals.past_due ? billingMoneyAmountFromJSON(totals.past_due) : totals.past_due,
+  totalDueNow: totals.total_due_now ? billingMoneyAmountFromJSON(totals.total_due_now) : void 0,
+  perUnitTotals: totals.per_unit_totals ? billingPerUnitTotalsFromJSON(totals.per_unit_totals) : void 0,
+  totalsDuePerPeriod: totals.totals_due_per_period ? billingPeriodTotalsFromJSON(totals.totals_due_per_period) : void 0,
+  totalDuePerPeriod: totals.total_due_per_period ? billingMoneyAmountFromJSON(totals.total_due_per_period) : void 0
+});
+var billingSubscriptionItemSeatsFromJSON = (seats) => ({
+  quantity: seats.quantity,
+  tiers: seats.tiers ? seats.tiers.map((tier) => ({
+    quantity: tier.quantity,
+    feePerBlock: billingMoneyAmountFromJSON(tier.fee_per_block),
+    total: billingMoneyAmountFromJSON(tier.total)
+  })) : void 0
+});
+var BillingSubscriptionItem = class _BillingSubscriptionItem {
+  constructor(id, instanceId, status, planPeriod, periodStart, nextPayment, amount, plan, planId, priceId, createdAt, updatedAt, periodEnd, canceledAt, pastDueAt, endedAt, payerId, isFreeTrial, lifetimePaid, seats) {
+    this.id = id;
+    this.instanceId = instanceId;
+    this.status = status;
+    this.planPeriod = planPeriod;
+    this.periodStart = periodStart;
+    this.nextPayment = nextPayment;
+    this.amount = amount;
+    this.plan = plan;
+    this.planId = planId;
+    this.priceId = priceId;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.periodEnd = periodEnd;
+    this.canceledAt = canceledAt;
+    this.pastDueAt = pastDueAt;
+    this.endedAt = endedAt;
+    this.payerId = payerId;
+    this.isFreeTrial = isFreeTrial;
+    this.lifetimePaid = lifetimePaid;
+    this.seats = seats;
+  }
+  static fromJSON(data) {
+    const nextPayment = data.next_payment ? {
+      amount: billingMoneyAmountFromJSON(data.next_payment.amount),
+      date: data.next_payment.date,
+      perUnitTotals: data.next_payment.per_unit_totals ? billingPerUnitTotalsFromJSON(data.next_payment.per_unit_totals) : void 0,
+      totals: data.next_payment.totals ? billingTotalsFromJSON(data.next_payment.totals) : void 0
+    } : data.next_payment;
+    return new _BillingSubscriptionItem(
+      data.id,
+      data.instance_id,
+      data.status,
+      data.plan_period,
+      data.period_start,
+      nextPayment,
+      data.amount ? billingMoneyAmountFromJSON(data.amount) : void 0,
+      data.plan ? BillingPlan.fromJSON(data.plan) : null,
+      data.plan_id ?? null,
+      data.price_id ?? null,
+      data.created_at,
+      data.updated_at,
+      data.period_end,
+      data.canceled_at,
+      data.past_due_at,
+      data.ended_at,
+      data.payer_id,
+      data.is_free_trial,
+      data.lifetime_paid ? billingMoneyAmountFromJSON(data.lifetime_paid) : void 0,
+      data.seats ? billingSubscriptionItemSeatsFromJSON(data.seats) : void 0
+    );
+  }
+};
+var BillingSubscription = class _BillingSubscription {
+  constructor(id, instanceId, status, payerId, createdAt, updatedAt, activeAt, pastDueAt, subscriptionItems, nextPayment, eligibleForFreeTrial) {
+    this.id = id;
+    this.instanceId = instanceId;
+    this.status = status;
+    this.payerId = payerId;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.activeAt = activeAt;
+    this.pastDueAt = pastDueAt;
+    this.subscriptionItems = subscriptionItems;
+    this.nextPayment = nextPayment;
+    this.eligibleForFreeTrial = eligibleForFreeTrial;
+  }
+  static fromJSON(data) {
+    const nextPayment = data.next_payment ? {
+      date: data.next_payment.date,
+      amount: billingMoneyAmountFromJSON(data.next_payment.amount),
+      perUnitTotals: data.next_payment.per_unit_totals ? billingPerUnitTotalsFromJSON(data.next_payment.per_unit_totals) : void 0,
+      totals: data.next_payment.totals ? billingTotalsFromJSON(data.next_payment.totals) : void 0
+    } : null;
+    return new _BillingSubscription(
+      data.id,
+      data.instance_id,
+      data.status,
+      data.payer_id,
+      data.created_at,
+      data.updated_at,
+      data.active_at ?? null,
+      data.past_due_at ?? null,
+      (data.subscription_items ?? []).map((item) => BillingSubscriptionItem.fromJSON(item)),
+      nextPayment,
+      data.eligible_for_free_trial ?? false
+    );
+  }
+};
+var EnterpriseAccountConnection = class _EnterpriseAccountConnection {
+  constructor(id, active, allowIdpInitiated, allowSubdomains, disableAdditionalIdentifications, domain2, logoPublicUrl, name2, protocol, provider, syncUserAttributes, createdAt, updatedAt) {
+    this.id = id;
+    this.active = active;
+    this.allowIdpInitiated = allowIdpInitiated;
+    this.allowSubdomains = allowSubdomains;
+    this.disableAdditionalIdentifications = disableAdditionalIdentifications;
+    this.domain = domain2;
+    this.logoPublicUrl = logoPublicUrl;
+    this.name = name2;
+    this.protocol = protocol;
+    this.provider = provider;
+    this.syncUserAttributes = syncUserAttributes;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+  }
+  static fromJSON(data) {
+    return new _EnterpriseAccountConnection(
+      data.id,
+      data.active,
+      data.allow_idp_initiated,
+      data.allow_subdomains,
+      data.disable_additional_identifications,
+      data.domain,
+      data.logo_public_url,
+      data.name,
+      data.protocol,
+      data.provider,
+      data.sync_user_attributes,
+      data.created_at,
+      data.updated_at
+    );
+  }
+};
+var EnterpriseAccount = class _EnterpriseAccount {
+  constructor(id, active, emailAddress, enterpriseConnection, firstName, lastName, protocol, provider, providerUserId, publicMetadata, verification, lastAuthenticatedAt, enterpriseConnectionId) {
+    this.id = id;
+    this.active = active;
+    this.emailAddress = emailAddress;
+    this.enterpriseConnection = enterpriseConnection;
+    this.firstName = firstName;
+    this.lastName = lastName;
+    this.protocol = protocol;
+    this.provider = provider;
+    this.providerUserId = providerUserId;
+    this.publicMetadata = publicMetadata;
+    this.verification = verification;
+    this.lastAuthenticatedAt = lastAuthenticatedAt;
+    this.enterpriseConnectionId = enterpriseConnectionId;
+  }
+  static fromJSON(data) {
+    return new _EnterpriseAccount(
+      data.id,
+      data.active,
+      data.email_address,
+      data.enterprise_connection && EnterpriseAccountConnection.fromJSON(data.enterprise_connection),
+      data.first_name,
+      data.last_name,
+      data.protocol,
+      data.provider,
+      data.provider_user_id,
+      data.public_metadata,
+      data.verification && Verification.fromJSON(data.verification),
+      data.last_authenticated_at,
+      data.enterprise_connection_id
+    );
+  }
+};
+var SamlConnectionIdpCertificate = class _SamlConnectionIdpCertificate {
+  constructor(certificate, issuedAt, expiresAt) {
+    this.certificate = certificate;
+    this.issuedAt = issuedAt;
+    this.expiresAt = expiresAt;
+  }
+  static fromJSON(data) {
+    return new _SamlConnectionIdpCertificate(data.certificate, data.issued_at, data.expires_at);
+  }
+};
+var EnterpriseConnectionSamlConnectionLoginHint = class _EnterpriseConnectionSamlConnectionLoginHint {
+  constructor(mode, source) {
+    this.mode = mode;
+    this.source = source;
+  }
+  static fromJSON(data) {
+    return new _EnterpriseConnectionSamlConnectionLoginHint(data.mode, data.source);
+  }
+};
+var EnterpriseConnectionCustomAttribute = class _EnterpriseConnectionCustomAttribute {
+  constructor(name2, key, ssoPath, scimPath, multiValued) {
+    this.name = name2;
+    this.key = key;
+    this.ssoPath = ssoPath;
+    this.scimPath = scimPath;
+    this.multiValued = multiValued;
+  }
+  static fromJSON(data) {
+    return new _EnterpriseConnectionCustomAttribute(
+      data.name,
+      data.key,
+      data.sso_path,
+      data.scim_path,
+      data.multi_valued
+    );
+  }
+};
+var EnterpriseConnectionSamlConnection = class _EnterpriseConnectionSamlConnection {
+  constructor(id, name2, idpEntityId, idpSsoUrl, idpCertificate, idpCertificateIssuedAt, idpCertificateExpiresAt, idpMetadataUrl, idpMetadata, acsUrl, spEntityId, spMetadataUrl, syncUserAttributes, allowSubdomains, allowIdpInitiated, active, forceAuthn, loginHint, idpCertificates) {
+    this.id = id;
+    this.name = name2;
+    this.idpEntityId = idpEntityId;
+    this.idpSsoUrl = idpSsoUrl;
+    this.idpCertificate = idpCertificate;
+    this.idpCertificateIssuedAt = idpCertificateIssuedAt;
+    this.idpCertificateExpiresAt = idpCertificateExpiresAt;
+    this.idpMetadataUrl = idpMetadataUrl;
+    this.idpMetadata = idpMetadata;
+    this.acsUrl = acsUrl;
+    this.spEntityId = spEntityId;
+    this.spMetadataUrl = spMetadataUrl;
+    this.syncUserAttributes = syncUserAttributes;
+    this.allowSubdomains = allowSubdomains;
+    this.allowIdpInitiated = allowIdpInitiated;
+    this.active = active;
+    this.forceAuthn = forceAuthn;
+    this.loginHint = loginHint;
+    this.idpCertificates = idpCertificates;
+  }
+  static fromJSON(data) {
+    return new _EnterpriseConnectionSamlConnection(
+      data.id,
+      data.name,
+      data.idp_entity_id,
+      data.idp_sso_url,
+      data.idp_certificate,
+      data.idp_certificate_issued_at,
+      data.idp_certificate_expires_at,
+      data.idp_metadata_url,
+      data.idp_metadata,
+      data.acs_url,
+      data.sp_entity_id,
+      data.sp_metadata_url,
+      data.sync_user_attributes,
+      data.allow_subdomains,
+      data.allow_idp_initiated,
+      data.active,
+      data.force_authn,
+      EnterpriseConnectionSamlConnectionLoginHint.fromJSON(data.login_hint),
+      (data.idp_certificates ?? []).map((certificate) => SamlConnectionIdpCertificate.fromJSON(certificate))
+    );
+  }
+};
+var EnterpriseConnectionOauthConfig = class _EnterpriseConnectionOauthConfig {
+  constructor(id, name2, clientId, discoveryUrl, logoPublicUrl, createdAt, updatedAt, providerKey, authUrl, tokenUrl, userInfoUrl, requiresPkce) {
+    this.id = id;
+    this.name = name2;
+    this.clientId = clientId;
+    this.discoveryUrl = discoveryUrl;
+    this.logoPublicUrl = logoPublicUrl;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.providerKey = providerKey;
+    this.authUrl = authUrl;
+    this.tokenUrl = tokenUrl;
+    this.userInfoUrl = userInfoUrl;
+    this.requiresPkce = requiresPkce;
+  }
+  static fromJSON(data) {
+    return new _EnterpriseConnectionOauthConfig(
+      data.id,
+      data.name,
+      data.client_id,
+      data.discovery_url,
+      data.logo_public_url,
+      data.created_at,
+      data.updated_at,
+      data.provider_key,
+      data.auth_url,
+      data.token_url,
+      data.user_info_url,
+      data.requires_pkce
+    );
+  }
+};
+var EnterpriseConnection = class _EnterpriseConnection {
+  constructor(id, name2, domains, organizationId, active, syncUserAttributes, allowSubdomains, disableAdditionalIdentifications, createdAt, updatedAt, samlConnection, oauthConfig, provider, logoPublicUrl, allowOrganizationAccountLinking, authenticatable, disableJitProvisioning, customAttributes) {
+    this.id = id;
+    this.name = name2;
+    this.domains = domains;
+    this.organizationId = organizationId;
+    this.active = active;
+    this.syncUserAttributes = syncUserAttributes;
+    this.allowSubdomains = allowSubdomains;
+    this.disableAdditionalIdentifications = disableAdditionalIdentifications;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.samlConnection = samlConnection;
+    this.oauthConfig = oauthConfig;
+    this.provider = provider;
+    this.logoPublicUrl = logoPublicUrl;
+    this.allowOrganizationAccountLinking = allowOrganizationAccountLinking;
+    this.authenticatable = authenticatable;
+    this.disableJitProvisioning = disableJitProvisioning;
+    this.customAttributes = customAttributes;
+  }
+  static fromJSON(data) {
+    return new _EnterpriseConnection(
+      data.id,
+      data.name,
+      data.domains,
+      data.organization_id ?? null,
+      data.active,
+      data.sync_user_attributes,
+      data.allow_subdomains,
+      data.disable_additional_identifications,
+      data.created_at,
+      data.updated_at,
+      data.saml_connection != null ? EnterpriseConnectionSamlConnection.fromJSON(data.saml_connection) : null,
+      data.oauth_config != null ? EnterpriseConnectionOauthConfig.fromJSON(data.oauth_config) : null,
+      data.provider,
+      data.logo_public_url,
+      data.allow_organization_account_linking,
+      data.authenticatable,
+      data.disable_jit_provisioning,
+      data.custom_attributes?.map((attr) => EnterpriseConnectionCustomAttribute.fromJSON(attr))
+    );
+  }
+};
+var EnterpriseConnectionTestRunParsedUserInfo = class _EnterpriseConnectionTestRunParsedUserInfo {
+  constructor(emailAddress, firstName, lastName, userId) {
+    this.emailAddress = emailAddress;
+    this.firstName = firstName;
+    this.lastName = lastName;
+    this.userId = userId;
+  }
+  static fromJSON(data) {
+    return new _EnterpriseConnectionTestRunParsedUserInfo(
+      data.email_address,
+      data.first_name,
+      data.last_name,
+      data.user_id
+    );
+  }
+};
+var EnterpriseConnectionTestRunLog = class _EnterpriseConnectionTestRunLog {
+  constructor(level, code2, shortMessage, message) {
+    this.level = level;
+    this.code = code2;
+    this.shortMessage = shortMessage;
+    this.message = message;
+  }
+  static fromJSON(data) {
+    return new _EnterpriseConnectionTestRunLog(data.level, data.code, data.short_message, data.message);
+  }
+};
+var EnterpriseConnectionTestRunSamlPayload = class _EnterpriseConnectionTestRunSamlPayload {
+  constructor(samlRequest, samlResponse, relayState) {
+    this.samlRequest = samlRequest;
+    this.samlResponse = samlResponse;
+    this.relayState = relayState;
+  }
+  static fromJSON(data) {
+    return new _EnterpriseConnectionTestRunSamlPayload(data.saml_request, data.saml_response, data.relay_state);
+  }
+};
+var EnterpriseConnectionTestRunOauthPayload = class _EnterpriseConnectionTestRunOauthPayload {
+  constructor(idToken, accessToken, userInfo) {
+    this.idToken = idToken;
+    this.accessToken = accessToken;
+    this.userInfo = userInfo;
+  }
+  static fromJSON(data) {
+    return new _EnterpriseConnectionTestRunOauthPayload(data.id_token, data.access_token, data.user_info);
+  }
+};
+var EnterpriseConnectionTestRun = class _EnterpriseConnectionTestRun {
+  constructor(id, status, connectionType, parsedUserInfo, logs, saml, oauth, createdAt) {
+    this.id = id;
+    this.status = status;
+    this.connectionType = connectionType;
+    this.parsedUserInfo = parsedUserInfo;
+    this.logs = logs;
+    this.saml = saml;
+    this.oauth = oauth;
+    this.createdAt = createdAt;
+  }
+  static fromJSON(data) {
+    return new _EnterpriseConnectionTestRun(
+      data.id,
+      data.status,
+      data.connection_type,
+      data.parsed_user_info ? EnterpriseConnectionTestRunParsedUserInfo.fromJSON(data.parsed_user_info) : null,
+      (data.logs ?? []).map((log2) => EnterpriseConnectionTestRunLog.fromJSON(log2)),
+      data.saml ? EnterpriseConnectionTestRunSamlPayload.fromJSON(data.saml) : null,
+      data.oauth ? EnterpriseConnectionTestRunOauthPayload.fromJSON(data.oauth) : null,
+      data.created_at
+    );
+  }
+};
+var ExternalAccount = class _ExternalAccount {
+  constructor(id, provider, providerUserId, identificationId, externalId, approvedScopes, emailAddress, firstName, lastName, imageUrl, username, phoneNumber, publicMetadata = {}, label, verification, externalAccountId) {
+    this.id = id;
+    this.provider = provider;
+    this.providerUserId = providerUserId;
+    this.identificationId = identificationId;
+    this.externalId = externalId;
+    this.approvedScopes = approvedScopes;
+    this.emailAddress = emailAddress;
+    this.firstName = firstName;
+    this.lastName = lastName;
+    this.imageUrl = imageUrl;
+    this.username = username;
+    this.phoneNumber = phoneNumber;
+    this.publicMetadata = publicMetadata;
+    this.label = label;
+    this.verification = verification;
+    this.externalAccountId = externalAccountId;
+  }
+  static fromJSON(data) {
+    return new _ExternalAccount(
+      data.id,
+      data.provider,
+      data.provider_user_id,
+      data.identification_id,
+      data.provider_user_id,
+      data.approved_scopes,
+      data.email_address,
+      data.first_name,
+      data.last_name,
+      data.image_url || "",
+      data.username,
+      data.phone_number,
+      data.public_metadata,
+      data.label,
+      data.verification && Verification.fromJSON(data.verification),
+      data.external_account_id
+    );
+  }
+};
+function toActor(value, nestedLevels) {
+  if (typeof value !== "object" || value === null) {
+    return void 0;
+  }
+  const { iss, sub, act } = value;
+  if (typeof sub !== "string") {
+    return void 0;
+  }
+  const nested = nestedLevels > 0 ? toActor(act, nestedLevels - 1) : void 0;
+  return {
+    ...typeof iss === "string" ? { iss } : {},
+    sub,
+    ...nested ? { act: nested } : {}
+  };
+}
+function toOrgId(value) {
+  return typeof value === "string" && value !== "" ? value : void 0;
+}
+function toGrantedOrgs(value) {
+  if (!Array.isArray(value)) {
+    return void 0;
+  }
+  const grantedOrgs = [];
+  for (const entry of value) {
+    if (typeof entry !== "object" || entry === null) {
+      return void 0;
+    }
+    const { id, name: name2 } = entry;
+    if (typeof id !== "string" || id === "" || typeof name2 !== "string") {
+      return void 0;
+    }
+    grantedOrgs.push({ id, name: name2 });
+  }
+  return grantedOrgs.length > 0 ? grantedOrgs : void 0;
+}
+var IdPOAuthAccessToken = class _IdPOAuthAccessToken {
+  constructor(id, clientId, type, subject, scopes, revoked, revocationReason, expired, expiration, createdAt, updatedAt, aud, act, orgId, grantedOrgs) {
+    this.id = id;
+    this.clientId = clientId;
+    this.type = type;
+    this.subject = subject;
+    this.scopes = scopes;
+    this.revoked = revoked;
+    this.revocationReason = revocationReason;
+    this.expired = expired;
+    this.expiration = expiration;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.aud = aud;
+    this.act = act;
+    this.orgId = orgId;
+    this.grantedOrgs = grantedOrgs;
+  }
+  static fromJSON(data) {
+    return new _IdPOAuthAccessToken(
+      data.id,
+      data.client_id,
+      data.type,
+      data.subject,
+      data.scopes,
+      data.revoked,
+      data.revocation_reason,
+      data.expired,
+      data.expiration,
+      data.created_at,
+      data.updated_at,
+      data.aud,
+      toActor(data.act, 1),
+      toOrgId(data.org_id),
+      toGrantedOrgs(data.granted_orgs)
+    );
+  }
+  /**
+   * Creates an IdPOAuthAccessToken from a JWT payload.
+   * Maps standard JWT claims and OAuth-specific fields to token properties.
+   * The raw JWT `aud` claim can be a string, string[], or undefined. It is normalized to string[].
+   */
+  static fromJwtPayload(payload, clockSkewInMs = 5e3) {
+    const oauthPayload = payload;
+    return new _IdPOAuthAccessToken(
+      oauthPayload.jti ?? "",
+      oauthPayload.client_id ?? "",
+      "oauth_token",
+      payload.sub,
+      oauthPayload.scp ?? oauthPayload.scope?.split(" ") ?? [],
+      false,
+      null,
+      payload.exp * 1e3 <= Date.now() - clockSkewInMs,
+      payload.exp * 1e3,
+      // milliseconds: expiration, converted from JWT exp claim
+      payload.iat * 1e3,
+      // milliseconds: createdAt, converted from JWT iat claim
+      payload.iat * 1e3,
+      // milliseconds: updatedAt, no JWT equivalent, defaults to iat
+      oauthPayload.aud === void 0 ? void 0 : [oauthPayload.aud].flat(),
+      toActor(oauthPayload.act, 1),
+      toOrgId(oauthPayload.org_id),
+      toGrantedOrgs(oauthPayload.granted_orgs)
+    );
+  }
+};
+var Instance = class _Instance {
+  constructor(id, environmentType, allowedOrigins) {
+    this.id = id;
+    this.environmentType = environmentType;
+    this.allowedOrigins = allowedOrigins;
+  }
+  static fromJSON(data) {
+    return new _Instance(data.id, data.environment_type, data.allowed_origins);
+  }
+};
+var InstanceRestrictions = class _InstanceRestrictions {
+  constructor(allowlist, blocklist, blockEmailSubaddresses, blockDisposableEmailDomains, ignoreDotsForGmailAddresses) {
+    this.allowlist = allowlist;
+    this.blocklist = blocklist;
+    this.blockEmailSubaddresses = blockEmailSubaddresses;
+    this.blockDisposableEmailDomains = blockDisposableEmailDomains;
+    this.ignoreDotsForGmailAddresses = ignoreDotsForGmailAddresses;
+  }
+  static fromJSON(data) {
+    return new _InstanceRestrictions(
+      data.allowlist,
+      data.blocklist,
+      data.block_email_subaddresses,
+      data.block_disposable_email_domains,
+      data.ignore_dots_for_gmail_addresses
+    );
+  }
+};
+var InstanceSettings = class _InstanceSettings {
+  constructor(id, restrictedToAllowlist, fromEmailAddress, progressiveSignUp, enhancedEmailDeliverability) {
+    this.id = id;
+    this.restrictedToAllowlist = restrictedToAllowlist;
+    this.fromEmailAddress = fromEmailAddress;
+    this.progressiveSignUp = progressiveSignUp;
+    this.enhancedEmailDeliverability = enhancedEmailDeliverability;
+  }
+  static fromJSON(data) {
+    return new _InstanceSettings(
+      data.id,
+      data.restricted_to_allowlist,
+      data.from_email_address,
+      data.progressive_sign_up,
+      data.enhanced_email_deliverability
+    );
+  }
+};
+var Invitation = class _Invitation {
+  constructor(id, emailAddress, publicMetadata, createdAt, updatedAt, status, url2, revoked) {
+    this.id = id;
+    this.emailAddress = emailAddress;
+    this.publicMetadata = publicMetadata;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.status = status;
+    this.url = url2;
+    this.revoked = revoked;
+    this._raw = null;
+  }
+  get raw() {
+    return this._raw;
+  }
+  static fromJSON(data) {
+    const res = new _Invitation(
+      data.id,
+      data.email_address,
+      data.public_metadata,
+      data.created_at,
+      data.updated_at,
+      data.status,
+      data.url,
+      data.revoked
+    );
+    res._raw = data;
+    return res;
+  }
+};
+var ObjectType = {
+  AccountlessApplication: "accountless_application",
+  ActorToken: "actor_token",
+  AgentTask: "agent_task",
+  AllowlistIdentifier: "allowlist_identifier",
+  ApiKey: "api_key",
+  BlocklistIdentifier: "blocklist_identifier",
+  Client: "client",
+  Cookies: "cookies",
+  DirectoryGroup: "directory_group",
+  DirectoryGroupMembership: "directory_group_membership",
+  Domain: "domain",
+  Email: "email",
+  EnterpriseAccount: "enterprise_account",
+  EnterpriseConnection: "enterprise_connection",
+  EmailAddress: "email_address",
+  ExternalAccount: "external_account",
+  FacebookAccount: "facebook_account",
+  GoogleAccount: "google_account",
+  Instance: "instance",
+  InstanceRestrictions: "instance_restrictions",
+  InstanceSettings: "instance_settings",
+  Invitation: "invitation",
+  Machine: "machine",
+  MachineScope: "machine_scope",
+  MachineSecretKey: "machine_secret_key",
+  M2MToken: "machine_to_machine_token",
+  JwtTemplate: "jwt_template",
+  OauthAccessToken: "oauth_access_token",
+  IdpOAuthAccessToken: "clerk_idp_oauth_access_token",
+  OAuthApplication: "oauth_application",
+  Organization: "organization",
+  OrganizationDomain: "organization_domain",
+  OrganizationInvitation: "organization_invitation",
+  OrganizationMembership: "organization_membership",
+  OrganizationSettings: "organization_settings",
+  PhoneNumber: "phone_number",
+  ProxyCheck: "proxy_check",
+  RedirectUrl: "redirect_url",
+  SamlConnection: "saml_connection",
+  Session: "session",
+  SignInAttempt: "sign_in_attempt",
+  SignInToken: "sign_in_token",
+  SignUpAttempt: "sign_up_attempt",
+  SmsMessage: "sms_message",
+  User: "user",
+  WaitlistEntry: "waitlist_entry",
+  Web3Wallet: "web3_wallet",
+  Token: "token",
+  TotalCount: "total_count",
+  TestingToken: "testing_token",
+  Role: "role",
+  RoleSet: "role_set",
+  RoleSetItem: "role_set_item",
+  RoleSetMigration: "role_set_migration",
+  Permission: "permission",
+  BillingPayer: "commerce_payer",
+  BillingPaymentAttempt: "commerce_payment_attempt",
+  BillingSubscription: "commerce_subscription",
+  BillingSubscriptionItem: "commerce_subscription_item",
+  BillingPlan: "commerce_plan",
+  Feature: "feature"
+};
+var JwtTemplate = class _JwtTemplate {
+  constructor(id, name2, claims, lifetime, allowedClockSkew, customSigningKey, signingAlgorithm, createdAt, updatedAt) {
+    this.id = id;
+    this.name = name2;
+    this.claims = claims;
+    this.lifetime = lifetime;
+    this.allowedClockSkew = allowedClockSkew;
+    this.customSigningKey = customSigningKey;
+    this.signingAlgorithm = signingAlgorithm;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+  }
+  static fromJSON(data) {
+    return new _JwtTemplate(
+      data.id,
+      data.name,
+      data.claims,
+      data.lifetime,
+      data.allowed_clock_skew,
+      data.custom_signing_key,
+      data.signing_algorithm,
+      data.created_at,
+      data.updated_at
+    );
+  }
+};
+var M2M_RESERVED_JWT_CLAIMS = /* @__PURE__ */ new Set(["iss", "sub", "exp", "nbf", "iat", "jti"]);
+function extractCustomClaims(payload) {
+  const claims = {};
+  for (const key of Object.keys(payload)) {
+    if (!M2M_RESERVED_JWT_CLAIMS.has(key)) {
+      claims[key] = payload[key];
+    }
+  }
+  return Object.keys(claims).length > 0 ? claims : null;
+}
+var M2MToken = class _M2MToken {
+  constructor(id, subject, scopes, claims, revoked, revocationReason, expired, expiration, createdAt, updatedAt, token) {
+    this.id = id;
+    this.subject = subject;
+    this.scopes = scopes;
+    this.claims = claims;
+    this.revoked = revoked;
+    this.revocationReason = revocationReason;
+    this.expired = expired;
+    this.expiration = expiration;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.token = token;
+  }
+  static fromJSON(data) {
+    return new _M2MToken(
+      data.id,
+      data.subject,
+      data.scopes,
+      data.claims,
+      data.revoked,
+      data.revocation_reason,
+      data.expired,
+      data.expiration,
+      data.created_at,
+      data.updated_at,
+      data.token
+    );
+  }
+  static fromJwtPayload(payload, clockSkewInMs = 5e3) {
+    return new _M2MToken(
+      payload.jti ?? "",
+      // jti should always be present in Clerk-issued M2M JWTs
+      payload.sub,
+      payload.scopes?.split(" ") ?? payload.aud ?? [],
+      extractCustomClaims(payload),
+      false,
+      null,
+      payload.exp * 1e3 <= Date.now() - clockSkewInMs,
+      payload.exp * 1e3,
+      // milliseconds — expiration, converted from JWT exp claim
+      payload.iat * 1e3,
+      // milliseconds — createdAt, converted from JWT iat claim
+      payload.iat * 1e3
+      // milliseconds — updatedAt, no JWT equivalent; defaults to iat
+    );
+  }
+};
+var Machine = class _Machine {
+  constructor(id, name2, instanceId, createdAt, updatedAt, scopedMachines, defaultTokenTtl, secretKey) {
+    this.id = id;
+    this.name = name2;
+    this.instanceId = instanceId;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.scopedMachines = scopedMachines;
+    this.defaultTokenTtl = defaultTokenTtl;
+    this.secretKey = secretKey;
+  }
+  static fromJSON(data) {
+    return new _Machine(
+      data.id,
+      data.name,
+      data.instance_id,
+      data.created_at,
+      data.updated_at,
+      data.scoped_machines.map(
+        (m) => new _Machine(
+          m.id,
+          m.name,
+          m.instance_id,
+          m.created_at,
+          m.updated_at,
+          [],
+          // Nested machines don't have scoped_machines
+          m.default_token_ttl
+        )
+      ),
+      data.default_token_ttl,
+      data.secret_key
+    );
+  }
+};
+var MachineScope = class _MachineScope {
+  constructor(fromMachineId, toMachineId, createdAt, deleted) {
+    this.fromMachineId = fromMachineId;
+    this.toMachineId = toMachineId;
+    this.createdAt = createdAt;
+    this.deleted = deleted;
+  }
+  static fromJSON(data) {
+    return new _MachineScope(data.from_machine_id, data.to_machine_id, data.created_at, data.deleted);
+  }
+};
+var MachineSecretKey = class _MachineSecretKey {
+  constructor(secret) {
+    this.secret = secret;
+  }
+  static fromJSON(data) {
+    return new _MachineSecretKey(data.secret);
+  }
+};
+var OauthAccessToken = class _OauthAccessToken {
+  constructor(externalAccountId, provider, token, publicMetadata = {}, label, scopes, tokenSecret, expiresAt, idToken) {
+    this.externalAccountId = externalAccountId;
+    this.provider = provider;
+    this.token = token;
+    this.publicMetadata = publicMetadata;
+    this.label = label;
+    this.scopes = scopes;
+    this.tokenSecret = tokenSecret;
+    this.expiresAt = expiresAt;
+    this.idToken = idToken;
+  }
+  static fromJSON(data) {
+    return new _OauthAccessToken(
+      data.external_account_id,
+      data.provider,
+      data.token,
+      data.public_metadata,
+      data.label || "",
+      data.scopes,
+      data.token_secret,
+      data.expires_at,
+      data.id_token
+    );
+  }
+};
+var OAuthApplication = class _OAuthApplication {
+  constructor(id, instanceId, name2, clientId, clientUri, clientImageUrl, dynamicallyRegistered, consentScreenEnabled, pkceRequired, isPublic, scopes, redirectUris, authorizeUrl, tokenFetchUrl, userInfoUrl, discoveryUrl, tokenIntrospectionUrl, createdAt, updatedAt, clientSecret) {
+    this.id = id;
+    this.instanceId = instanceId;
+    this.name = name2;
+    this.clientId = clientId;
+    this.clientUri = clientUri;
+    this.clientImageUrl = clientImageUrl;
+    this.dynamicallyRegistered = dynamicallyRegistered;
+    this.consentScreenEnabled = consentScreenEnabled;
+    this.pkceRequired = pkceRequired;
+    this.isPublic = isPublic;
+    this.scopes = scopes;
+    this.redirectUris = redirectUris;
+    this.authorizeUrl = authorizeUrl;
+    this.tokenFetchUrl = tokenFetchUrl;
+    this.userInfoUrl = userInfoUrl;
+    this.discoveryUrl = discoveryUrl;
+    this.tokenIntrospectionUrl = tokenIntrospectionUrl;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.clientSecret = clientSecret;
+  }
+  static fromJSON(data) {
+    return new _OAuthApplication(
+      data.id,
+      data.instance_id,
+      data.name,
+      data.client_id,
+      data.client_uri,
+      data.client_image_url,
+      data.dynamically_registered,
+      data.consent_screen_enabled,
+      data.pkce_required,
+      data.public,
+      data.scopes,
+      data.redirect_uris,
+      data.authorize_url,
+      data.token_fetch_url,
+      data.user_info_url,
+      data.discovery_url,
+      data.token_introspection_url,
+      data.created_at,
+      data.updated_at,
+      data.client_secret
+    );
+  }
+};
+var Organization = class _Organization {
+  constructor(id, name2, slug, imageUrl, hasImage, createdAt, updatedAt, publicMetadata = {}, privateMetadata = {}, maxAllowedMemberships, adminDeleteEnabled, membersCount, createdBy, missingMemberWithElevatedPermissions) {
+    this.id = id;
+    this.name = name2;
+    this.slug = slug;
+    this.imageUrl = imageUrl;
+    this.hasImage = hasImage;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.publicMetadata = publicMetadata;
+    this.privateMetadata = privateMetadata;
+    this.maxAllowedMemberships = maxAllowedMemberships;
+    this.adminDeleteEnabled = adminDeleteEnabled;
+    this.membersCount = membersCount;
+    this.createdBy = createdBy;
+    this.missingMemberWithElevatedPermissions = missingMemberWithElevatedPermissions;
+    this._raw = null;
+  }
+  get raw() {
+    return this._raw;
+  }
+  static fromJSON(data) {
+    const res = new _Organization(
+      data.id,
+      data.name,
+      data.slug,
+      data.image_url || "",
+      data.has_image,
+      data.created_at,
+      data.updated_at,
+      data.public_metadata,
+      data.private_metadata,
+      data.max_allowed_memberships,
+      data.admin_delete_enabled,
+      data.members_count,
+      data.created_by,
+      data.missing_member_with_elevated_permissions
+    );
+    res._raw = data;
+    return res;
+  }
+};
+var OrganizationInvitation = class _OrganizationInvitation {
+  constructor(id, emailAddress, role, roleName, organizationId, createdAt, updatedAt, expiresAt, url2, status, publicMetadata = {}, privateMetadata = {}, publicOrganizationData) {
+    this.id = id;
+    this.emailAddress = emailAddress;
+    this.role = role;
+    this.roleName = roleName;
+    this.organizationId = organizationId;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.expiresAt = expiresAt;
+    this.url = url2;
+    this.status = status;
+    this.publicMetadata = publicMetadata;
+    this.privateMetadata = privateMetadata;
+    this.publicOrganizationData = publicOrganizationData;
+    this._raw = null;
+  }
+  get raw() {
+    return this._raw;
+  }
+  static fromJSON(data) {
+    const res = new _OrganizationInvitation(
+      data.id,
+      data.email_address,
+      data.role,
+      data.role_name,
+      data.organization_id,
+      data.created_at,
+      data.updated_at,
+      data.expires_at,
+      data.url,
+      data.status,
+      data.public_metadata,
+      data.private_metadata,
+      data.public_organization_data
+    );
+    res._raw = data;
+    return res;
+  }
+};
+var OrganizationMembership = class _OrganizationMembership {
+  constructor(id, role, permissions, publicMetadata = {}, privateMetadata = {}, createdAt, updatedAt, organization, publicUserData) {
+    this.id = id;
+    this.role = role;
+    this.permissions = permissions;
+    this.publicMetadata = publicMetadata;
+    this.privateMetadata = privateMetadata;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.organization = organization;
+    this.publicUserData = publicUserData;
+    this._raw = null;
+  }
+  get raw() {
+    return this._raw;
+  }
+  static fromJSON(data) {
+    const res = new _OrganizationMembership(
+      data.id,
+      data.role,
+      data.permissions,
+      data.public_metadata,
+      data.private_metadata,
+      data.created_at,
+      data.updated_at,
+      Organization.fromJSON(data.organization),
+      OrganizationMembershipPublicUserData.fromJSON(data.public_user_data)
+    );
+    res._raw = data;
+    return res;
+  }
+};
+var OrganizationMembershipPublicUserData = class _OrganizationMembershipPublicUserData {
+  constructor(identifier, firstName, lastName, imageUrl, hasImage, userId) {
+    this.identifier = identifier;
+    this.firstName = firstName;
+    this.lastName = lastName;
+    this.imageUrl = imageUrl;
+    this.hasImage = hasImage;
+    this.userId = userId;
+  }
+  static fromJSON(data) {
+    return new _OrganizationMembershipPublicUserData(
+      data.identifier,
+      data.first_name,
+      data.last_name,
+      data.image_url,
+      data.has_image,
+      data.user_id
+    );
+  }
+};
+var OrganizationSettings = class _OrganizationSettings {
+  constructor(enabled, maxAllowedMemberships, maxAllowedRoles, maxAllowedPermissions, creatorRole, adminDeleteEnabled, domainsEnabled, slugDisabled, domainsEnrollmentModes, domainsDefaultRole) {
+    this.enabled = enabled;
+    this.maxAllowedMemberships = maxAllowedMemberships;
+    this.maxAllowedRoles = maxAllowedRoles;
+    this.maxAllowedPermissions = maxAllowedPermissions;
+    this.creatorRole = creatorRole;
+    this.adminDeleteEnabled = adminDeleteEnabled;
+    this.domainsEnabled = domainsEnabled;
+    this.slugDisabled = slugDisabled;
+    this.domainsEnrollmentModes = domainsEnrollmentModes;
+    this.domainsDefaultRole = domainsDefaultRole;
+  }
+  static fromJSON(data) {
+    return new _OrganizationSettings(
+      data.enabled,
+      data.max_allowed_memberships,
+      data.max_allowed_roles,
+      data.max_allowed_permissions,
+      data.creator_role,
+      data.admin_delete_enabled,
+      data.domains_enabled,
+      data.slug_disabled,
+      data.domains_enrollment_modes,
+      data.domains_default_role
+    );
+  }
+};
+var Permission = class _Permission {
+  constructor(id, name2, key, description, createdAt, updatedAt) {
+    this.id = id;
+    this.name = name2;
+    this.key = key;
+    this.description = description;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+  }
+  static fromJSON(data) {
+    return new _Permission(data.id, data.name, data.key, data.description, data.created_at, data.updated_at);
+  }
+};
+var PhoneNumber = class _PhoneNumber {
+  constructor(id, phoneNumber, reservedForSecondFactor, defaultSecondFactor, verification, linkedTo) {
+    this.id = id;
+    this.phoneNumber = phoneNumber;
+    this.reservedForSecondFactor = reservedForSecondFactor;
+    this.defaultSecondFactor = defaultSecondFactor;
+    this.verification = verification;
+    this.linkedTo = linkedTo;
+  }
+  static fromJSON(data) {
+    return new _PhoneNumber(
+      data.id,
+      data.phone_number,
+      data.reserved_for_second_factor,
+      data.default_second_factor,
+      data.verification && Verification.fromJSON(data.verification),
+      data.linked_to.map((link) => IdentificationLink.fromJSON(link))
+    );
+  }
+};
+var ProxyCheck = class _ProxyCheck {
+  constructor(id, domainId, lastRunAt, proxyUrl, successful, createdAt, updatedAt) {
+    this.id = id;
+    this.domainId = domainId;
+    this.lastRunAt = lastRunAt;
+    this.proxyUrl = proxyUrl;
+    this.successful = successful;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+  }
+  static fromJSON(data) {
+    return new _ProxyCheck(
+      data.id,
+      data.domain_id,
+      data.last_run_at,
+      data.proxy_url,
+      data.successful,
+      data.created_at,
+      data.updated_at
+    );
+  }
+};
+var RedirectUrl = class _RedirectUrl {
+  constructor(id, url2, createdAt, updatedAt) {
+    this.id = id;
+    this.url = url2;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+  }
+  static fromJSON(data) {
+    return new _RedirectUrl(data.id, data.url, data.created_at, data.updated_at);
+  }
+};
+var Role = class _Role {
+  constructor(id, name2, key, description, permissions, isCreatorEligible, createdAt, updatedAt) {
+    this.id = id;
+    this.name = name2;
+    this.key = key;
+    this.description = description;
+    this.permissions = permissions;
+    this.isCreatorEligible = isCreatorEligible;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+  }
+  static fromJSON(data) {
+    return new _Role(
+      data.id,
+      data.name,
+      data.key,
+      data.description,
+      (data.permissions ?? []).map((permission) => Permission.fromJSON(permission)),
+      data.is_creator_eligible,
+      data.created_at,
+      data.updated_at
+    );
+  }
+};
+var RoleSetItem = class _RoleSetItem {
+  constructor(id, name2, key, description, createdAt, updatedAt, membersCount, hasMembers) {
+    this.id = id;
+    this.name = name2;
+    this.key = key;
+    this.description = description;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.membersCount = membersCount;
+    this.hasMembers = hasMembers;
+  }
+  static fromJSON(data) {
+    return new _RoleSetItem(
+      data.id,
+      data.name,
+      data.key,
+      data.description,
+      data.created_at,
+      data.updated_at,
+      data.members_count,
+      data.has_members
+    );
+  }
+};
+var RoleSetMigration = class _RoleSetMigration {
+  constructor(id, organizationId, instanceId, sourceRoleSetId, destRoleSetId, triggerType, status, migratedMembers, mappings, createdAt, updatedAt, startedAt, completedAt) {
+    this.id = id;
+    this.organizationId = organizationId;
+    this.instanceId = instanceId;
+    this.sourceRoleSetId = sourceRoleSetId;
+    this.destRoleSetId = destRoleSetId;
+    this.triggerType = triggerType;
+    this.status = status;
+    this.migratedMembers = migratedMembers;
+    this.mappings = mappings;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.startedAt = startedAt;
+    this.completedAt = completedAt;
+  }
+  static fromJSON(data) {
+    return new _RoleSetMigration(
+      data.id,
+      data.organization_id,
+      data.instance_id,
+      data.source_role_set_id,
+      data.dest_role_set_id,
+      data.trigger_type,
+      data.status,
+      data.migrated_members,
+      data.mappings,
+      data.created_at,
+      data.updated_at,
+      data.started_at,
+      data.completed_at
+    );
+  }
+};
+var RoleSet = class _RoleSet {
+  constructor(id, name2, key, description, roles, defaultRole, creatorRole, type, roleSetMigration, createdAt, updatedAt) {
+    this.id = id;
+    this.name = name2;
+    this.key = key;
+    this.description = description;
+    this.roles = roles;
+    this.defaultRole = defaultRole;
+    this.creatorRole = creatorRole;
+    this.type = type;
+    this.roleSetMigration = roleSetMigration;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+  }
+  static fromJSON(data) {
+    return new _RoleSet(
+      data.id,
+      data.name,
+      data.key,
+      data.description,
+      (data.roles ?? []).map((role) => RoleSetItem.fromJSON(role)),
+      data.default_role ? RoleSetItem.fromJSON(data.default_role) : null,
+      data.creator_role ? RoleSetItem.fromJSON(data.creator_role) : null,
+      data.type,
+      data.role_set_migration ? RoleSetMigration.fromJSON(data.role_set_migration) : null,
+      data.created_at,
+      data.updated_at
+    );
+  }
+};
+var SamlConnection = class _SamlConnection {
+  constructor(id, name2, domain2, organizationId, idpEntityId, idpSsoUrl, idpCertificate, idpCertificateIssuedAt, idpCertificateExpiresAt, idpMetadataUrl, idpMetadata, acsUrl, spEntityId, spMetadataUrl, active, provider, userCount, syncUserAttributes, allowSubdomains, allowIdpInitiated, createdAt, updatedAt, attributeMapping, idpCertificates) {
+    this.id = id;
+    this.name = name2;
+    this.domain = domain2;
+    this.organizationId = organizationId;
+    this.idpEntityId = idpEntityId;
+    this.idpSsoUrl = idpSsoUrl;
+    this.idpCertificate = idpCertificate;
+    this.idpCertificateIssuedAt = idpCertificateIssuedAt;
+    this.idpCertificateExpiresAt = idpCertificateExpiresAt;
+    this.idpMetadataUrl = idpMetadataUrl;
+    this.idpMetadata = idpMetadata;
+    this.acsUrl = acsUrl;
+    this.spEntityId = spEntityId;
+    this.spMetadataUrl = spMetadataUrl;
+    this.active = active;
+    this.provider = provider;
+    this.userCount = userCount;
+    this.syncUserAttributes = syncUserAttributes;
+    this.allowSubdomains = allowSubdomains;
+    this.allowIdpInitiated = allowIdpInitiated;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.attributeMapping = attributeMapping;
+    this.idpCertificates = idpCertificates;
+  }
+  static fromJSON(data) {
+    return new _SamlConnection(
+      data.id,
+      data.name,
+      data.domain,
+      data.organization_id,
+      data.idp_entity_id,
+      data.idp_sso_url,
+      data.idp_certificate,
+      data.idp_certificate_issued_at,
+      data.idp_certificate_expires_at,
+      data.idp_metadata_url,
+      data.idp_metadata,
+      data.acs_url,
+      data.sp_entity_id,
+      data.sp_metadata_url,
+      data.active,
+      data.provider,
+      data.user_count,
+      data.sync_user_attributes,
+      data.allow_subdomains,
+      data.allow_idp_initiated,
+      data.created_at,
+      data.updated_at,
+      data.attribute_mapping && AttributeMapping.fromJSON(data.attribute_mapping),
+      (data.idp_certificates ?? []).map((certificate) => SamlConnectionIdpCertificate.fromJSON(certificate))
+    );
+  }
+};
+var AttributeMapping = class _AttributeMapping {
+  constructor(userId, emailAddress, firstName, lastName) {
+    this.userId = userId;
+    this.emailAddress = emailAddress;
+    this.firstName = firstName;
+    this.lastName = lastName;
+  }
+  static fromJSON(data) {
+    return new _AttributeMapping(data.user_id, data.email_address, data.first_name, data.last_name);
+  }
+};
+var SignInToken = class _SignInToken {
+  constructor(id, userId, token, status, url2, createdAt, updatedAt) {
+    this.id = id;
+    this.userId = userId;
+    this.token = token;
+    this.status = status;
+    this.url = url2;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+  }
+  static fromJSON(data) {
+    return new _SignInToken(data.id, data.user_id, data.token, data.status, data.url, data.created_at, data.updated_at);
+  }
+};
+var SignUpAttemptVerification = class _SignUpAttemptVerification {
+  constructor(nextAction, supportedStrategies) {
+    this.nextAction = nextAction;
+    this.supportedStrategies = supportedStrategies;
+  }
+  static fromJSON(data) {
+    return new _SignUpAttemptVerification(data.next_action, data.supported_strategies);
+  }
+};
+var SignUpAttemptVerifications = class _SignUpAttemptVerifications {
+  constructor(emailAddress, phoneNumber, web3Wallet, externalAccount) {
+    this.emailAddress = emailAddress;
+    this.phoneNumber = phoneNumber;
+    this.web3Wallet = web3Wallet;
+    this.externalAccount = externalAccount;
+  }
+  static fromJSON(data) {
+    return new _SignUpAttemptVerifications(
+      data.email_address && SignUpAttemptVerification.fromJSON(data.email_address),
+      data.phone_number && SignUpAttemptVerification.fromJSON(data.phone_number),
+      data.web3_wallet && SignUpAttemptVerification.fromJSON(data.web3_wallet),
+      data.external_account
+    );
+  }
+};
+var SignUpAttempt = class _SignUpAttempt {
+  constructor(id, status, requiredFields, optionalFields, missingFields, unverifiedFields, verifications, username, emailAddress, phoneNumber, web3Wallet, passwordEnabled, firstName, lastName, customAction, externalId, createdSessionId, createdUserId, abandonAt, legalAcceptedAt, publicMetadata, unsafeMetadata) {
+    this.id = id;
+    this.status = status;
+    this.requiredFields = requiredFields;
+    this.optionalFields = optionalFields;
+    this.missingFields = missingFields;
+    this.unverifiedFields = unverifiedFields;
+    this.verifications = verifications;
+    this.username = username;
+    this.emailAddress = emailAddress;
+    this.phoneNumber = phoneNumber;
+    this.web3Wallet = web3Wallet;
+    this.passwordEnabled = passwordEnabled;
+    this.firstName = firstName;
+    this.lastName = lastName;
+    this.customAction = customAction;
+    this.externalId = externalId;
+    this.createdSessionId = createdSessionId;
+    this.createdUserId = createdUserId;
+    this.abandonAt = abandonAt;
+    this.legalAcceptedAt = legalAcceptedAt;
+    this.publicMetadata = publicMetadata;
+    this.unsafeMetadata = unsafeMetadata;
+  }
+  static fromJSON(data) {
+    return new _SignUpAttempt(
+      data.id,
+      data.status,
+      data.required_fields,
+      data.optional_fields,
+      data.missing_fields,
+      data.unverified_fields,
+      data.verifications ? SignUpAttemptVerifications.fromJSON(data.verifications) : null,
+      data.username,
+      data.email_address,
+      data.phone_number,
+      data.web3_wallet,
+      data.password_enabled,
+      data.first_name,
+      data.last_name,
+      data.custom_action,
+      data.external_id,
+      data.created_session_id,
+      data.created_user_id,
+      data.abandon_at,
+      data.legal_accepted_at,
+      data.public_metadata,
+      data.unsafe_metadata
+    );
+  }
+};
+var SMSMessage = class _SMSMessage {
+  constructor(id, fromPhoneNumber, toPhoneNumber, message, status, phoneNumberId, data) {
+    this.id = id;
+    this.fromPhoneNumber = fromPhoneNumber;
+    this.toPhoneNumber = toPhoneNumber;
+    this.message = message;
+    this.status = status;
+    this.phoneNumberId = phoneNumberId;
+    this.data = data;
+  }
+  static fromJSON(data) {
+    return new _SMSMessage(
+      data.id,
+      data.from_phone_number,
+      data.to_phone_number,
+      data.message,
+      data.status,
+      data.phone_number_id,
+      data.data
+    );
+  }
+};
+var Token = class _Token {
+  constructor(jwt2) {
+    this.jwt = jwt2;
+  }
+  static fromJSON(data) {
+    return new _Token(data.jwt);
+  }
+};
+var Web3Wallet = class _Web3Wallet {
+  constructor(id, web3Wallet, verification) {
+    this.id = id;
+    this.web3Wallet = web3Wallet;
+    this.verification = verification;
+  }
+  static fromJSON(data) {
+    return new _Web3Wallet(data.id, data.web3_wallet, data.verification && Verification.fromJSON(data.verification));
+  }
+};
+var User = class _User {
+  constructor(id, passwordEnabled, totpEnabled, backupCodeEnabled, twoFactorEnabled, banned, locked, createdAt, updatedAt, imageUrl, hasImage, primaryEmailAddressId, primaryPhoneNumberId, primaryWeb3WalletId, lastSignInAt, externalId, username, firstName, lastName, publicMetadata = {}, privateMetadata = {}, unsafeMetadata = {}, emailAddresses = [], phoneNumbers = [], web3Wallets = [], externalAccounts = [], enterpriseAccounts = [], lastActiveAt, createOrganizationEnabled, createOrganizationsLimit = null, deleteSelfEnabled, legalAcceptedAt, locale, timezone = null, deprovisioned = false) {
+    this.id = id;
+    this.passwordEnabled = passwordEnabled;
+    this.totpEnabled = totpEnabled;
+    this.backupCodeEnabled = backupCodeEnabled;
+    this.twoFactorEnabled = twoFactorEnabled;
+    this.banned = banned;
+    this.locked = locked;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.imageUrl = imageUrl;
+    this.hasImage = hasImage;
+    this.primaryEmailAddressId = primaryEmailAddressId;
+    this.primaryPhoneNumberId = primaryPhoneNumberId;
+    this.primaryWeb3WalletId = primaryWeb3WalletId;
+    this.lastSignInAt = lastSignInAt;
+    this.externalId = externalId;
+    this.username = username;
+    this.firstName = firstName;
+    this.lastName = lastName;
+    this.publicMetadata = publicMetadata;
+    this.privateMetadata = privateMetadata;
+    this.unsafeMetadata = unsafeMetadata;
+    this.emailAddresses = emailAddresses;
+    this.phoneNumbers = phoneNumbers;
+    this.web3Wallets = web3Wallets;
+    this.externalAccounts = externalAccounts;
+    this.enterpriseAccounts = enterpriseAccounts;
+    this.lastActiveAt = lastActiveAt;
+    this.createOrganizationEnabled = createOrganizationEnabled;
+    this.createOrganizationsLimit = createOrganizationsLimit;
+    this.deleteSelfEnabled = deleteSelfEnabled;
+    this.legalAcceptedAt = legalAcceptedAt;
+    this.locale = locale;
+    this.timezone = timezone;
+    this.deprovisioned = deprovisioned;
+    this._raw = null;
+  }
+  get raw() {
+    return this._raw;
+  }
+  static fromJSON(data) {
+    const res = new _User(
+      data.id,
+      data.password_enabled,
+      data.totp_enabled,
+      data.backup_code_enabled,
+      data.two_factor_enabled,
+      data.banned,
+      data.locked,
+      data.created_at,
+      data.updated_at,
+      data.image_url,
+      data.has_image,
+      data.primary_email_address_id,
+      data.primary_phone_number_id,
+      data.primary_web3_wallet_id,
+      data.last_sign_in_at,
+      data.external_id,
+      data.username,
+      data.first_name,
+      data.last_name,
+      data.public_metadata,
+      data.private_metadata,
+      data.unsafe_metadata,
+      (data.email_addresses || []).map((x) => EmailAddress.fromJSON(x)),
+      (data.phone_numbers || []).map((x) => PhoneNumber.fromJSON(x)),
+      (data.web3_wallets || []).map((x) => Web3Wallet.fromJSON(x)),
+      (data.external_accounts || []).map((x) => ExternalAccount.fromJSON(x)),
+      (data.enterprise_accounts || []).map((x) => EnterpriseAccount.fromJSON(x)),
+      data.last_active_at,
+      data.create_organization_enabled,
+      data.create_organizations_limit,
+      data.delete_self_enabled,
+      data.legal_accepted_at,
+      data.locale,
+      data.timezone,
+      data.deprovisioned
+    );
+    res._raw = data;
+    return res;
+  }
+  /**
+   * The primary email address of the user.
+   */
+  get primaryEmailAddress() {
+    return this.emailAddresses.find(({ id }) => id === this.primaryEmailAddressId) ?? null;
+  }
+  /**
+   * The primary phone number of the user.
+   */
+  get primaryPhoneNumber() {
+    return this.phoneNumbers.find(({ id }) => id === this.primaryPhoneNumberId) ?? null;
+  }
+  /**
+   * The primary web3 wallet of the user.
+   */
+  get primaryWeb3Wallet() {
+    return this.web3Wallets.find(({ id }) => id === this.primaryWeb3WalletId) ?? null;
+  }
+  /**
+   * The full name of the user.
+   */
+  get fullName() {
+    return [this.firstName, this.lastName].join(" ").trim() || null;
+  }
+};
+var WaitlistEntry = class _WaitlistEntry {
+  constructor(id, emailAddress, status, invitation, createdAt, updatedAt, isLocked) {
+    this.id = id;
+    this.emailAddress = emailAddress;
+    this.status = status;
+    this.invitation = invitation;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.isLocked = isLocked;
+  }
+  static fromJSON(data) {
+    return new _WaitlistEntry(
+      data.id,
+      data.email_address,
+      data.status,
+      data.invitation && Invitation.fromJSON(data.invitation),
+      data.created_at,
+      data.updated_at,
+      data.is_locked
+    );
+  }
+};
 var basePath12 = "/enterprise_connections";
 var EnterpriseConnectionAPI = class extends AbstractAPI {
   /**
@@ -46282,6 +50087,53 @@ var EnterpriseConnectionAPI = class extends AbstractAPI {
       method: "DELETE",
       path: joinPaths(basePath12, enterpriseConnectionId)
     });
+  }
+  /**
+   * Starts a test run for the given enterprise connection: a test sign-in against its Identity Provider (IdP).
+   * @param enterpriseConnectionId - The ID of the enterprise connection to test.
+   * @returns An object with a `url` property: a short-lived URL that starts the test sign-in when visited.
+   *
+   * @example
+   * ### Start a test run
+   *
+   * Send the person testing the connection to the returned `url` to sign in with the IdP.
+   *
+   * ```ts
+   * const { url } = await clerkClient.enterpriseConnections.createEnterpriseConnectionTestRun('entconn_123');
+   * ```
+   */
+  async createEnterpriseConnectionTestRun(enterpriseConnectionId) {
+    this.requireId(enterpriseConnectionId);
+    return this.request({
+      method: "POST",
+      path: joinPaths(basePath12, enterpriseConnectionId, "test_runs")
+    });
+  }
+  /**
+   * Gets the list of test runs for the given enterprise connection.
+   * @param enterpriseConnectionId - The ID of the enterprise connection to get the test runs of.
+   * @param params - Filters and pagination for the list.
+   * @returns A [`PaginatedResourceResponse`](https://clerk.com/docs/reference/backend/types/paginated-resource-response) object with a `data` property containing an array of [`EnterpriseConnectionTestRun`](https://clerk.com/docs/reference/backend/types/backend-enterprise-connection-test-run) objects and a `totalCount` property containing the total number of test runs for the connection.
+   *
+   * @example
+   * ### Get the failed test runs
+   *
+   * Filter by `status` to see why test sign-ins failed. Each test run's `logs` describe what happened.
+   *
+   * ```ts
+   * const { data } = await clerkClient.enterpriseConnections.getEnterpriseConnectionTestRunList('entconn_123', {
+   *   status: ['failed'],
+   * });
+   * ```
+   */
+  async getEnterpriseConnectionTestRunList(enterpriseConnectionId, params = {}) {
+    this.requireId(enterpriseConnectionId);
+    const { data, totalCount } = await this.request({
+      method: "GET",
+      path: joinPaths(basePath12, enterpriseConnectionId, "test_runs"),
+      queryParams: params
+    });
+    return { data: data.map((testRun) => EnterpriseConnectionTestRun.fromJSON(testRun)), totalCount };
   }
 };
 var basePath13 = "/oauth_applications/access_tokens";
@@ -46560,165 +50412,6 @@ var MachineApi = class extends AbstractAPI {
     });
   }
 };
-function toActor(value, nestedLevels) {
-  if (typeof value !== "object" || value === null) {
-    return void 0;
-  }
-  const { iss, sub, act } = value;
-  if (typeof sub !== "string") {
-    return void 0;
-  }
-  const nested = nestedLevels > 0 ? toActor(act, nestedLevels - 1) : void 0;
-  return {
-    ...typeof iss === "string" ? { iss } : {},
-    sub,
-    ...nested ? { act: nested } : {}
-  };
-}
-function toOrgId(value) {
-  return typeof value === "string" && value !== "" ? value : void 0;
-}
-function toGrantedOrgs(value) {
-  if (!Array.isArray(value)) {
-    return void 0;
-  }
-  const grantedOrgs = [];
-  for (const entry of value) {
-    if (typeof entry !== "object" || entry === null) {
-      return void 0;
-    }
-    const { id, name: name2 } = entry;
-    if (typeof id !== "string" || id === "" || typeof name2 !== "string") {
-      return void 0;
-    }
-    grantedOrgs.push({ id, name: name2 });
-  }
-  return grantedOrgs.length > 0 ? grantedOrgs : void 0;
-}
-var IdPOAuthAccessToken = class _IdPOAuthAccessToken {
-  constructor(id, clientId, type, subject, scopes, revoked, revocationReason, expired, expiration, createdAt, updatedAt, aud, act, orgId, grantedOrgs) {
-    this.id = id;
-    this.clientId = clientId;
-    this.type = type;
-    this.subject = subject;
-    this.scopes = scopes;
-    this.revoked = revoked;
-    this.revocationReason = revocationReason;
-    this.expired = expired;
-    this.expiration = expiration;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.aud = aud;
-    this.act = act;
-    this.orgId = orgId;
-    this.grantedOrgs = grantedOrgs;
-  }
-  static fromJSON(data) {
-    return new _IdPOAuthAccessToken(
-      data.id,
-      data.client_id,
-      data.type,
-      data.subject,
-      data.scopes,
-      data.revoked,
-      data.revocation_reason,
-      data.expired,
-      data.expiration,
-      data.created_at,
-      data.updated_at,
-      data.aud,
-      toActor(data.act, 1),
-      toOrgId(data.org_id),
-      toGrantedOrgs(data.granted_orgs)
-    );
-  }
-  /**
-   * Creates an IdPOAuthAccessToken from a JWT payload.
-   * Maps standard JWT claims and OAuth-specific fields to token properties.
-   * The raw JWT `aud` claim can be a string, string[], or undefined. It is normalized to string[].
-   */
-  static fromJwtPayload(payload, clockSkewInMs = 5e3) {
-    const oauthPayload = payload;
-    return new _IdPOAuthAccessToken(
-      oauthPayload.jti ?? "",
-      oauthPayload.client_id ?? "",
-      "oauth_token",
-      payload.sub,
-      oauthPayload.scp ?? oauthPayload.scope?.split(" ") ?? [],
-      false,
-      null,
-      payload.exp * 1e3 <= Date.now() - clockSkewInMs,
-      payload.exp * 1e3,
-      // milliseconds: expiration, converted from JWT exp claim
-      payload.iat * 1e3,
-      // milliseconds: createdAt, converted from JWT iat claim
-      payload.iat * 1e3,
-      // milliseconds: updatedAt, no JWT equivalent, defaults to iat
-      oauthPayload.aud === void 0 ? void 0 : [oauthPayload.aud].flat(),
-      toActor(oauthPayload.act, 1),
-      toOrgId(oauthPayload.org_id),
-      toGrantedOrgs(oauthPayload.granted_orgs)
-    );
-  }
-};
-var M2M_RESERVED_JWT_CLAIMS = /* @__PURE__ */ new Set(["iss", "sub", "exp", "nbf", "iat", "jti"]);
-function extractCustomClaims(payload) {
-  const claims = {};
-  for (const key of Object.keys(payload)) {
-    if (!M2M_RESERVED_JWT_CLAIMS.has(key)) {
-      claims[key] = payload[key];
-    }
-  }
-  return Object.keys(claims).length > 0 ? claims : null;
-}
-var M2MToken = class _M2MToken {
-  constructor(id, subject, scopes, claims, revoked, revocationReason, expired, expiration, createdAt, updatedAt, token) {
-    this.id = id;
-    this.subject = subject;
-    this.scopes = scopes;
-    this.claims = claims;
-    this.revoked = revoked;
-    this.revocationReason = revocationReason;
-    this.expired = expired;
-    this.expiration = expiration;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.token = token;
-  }
-  static fromJSON(data) {
-    return new _M2MToken(
-      data.id,
-      data.subject,
-      data.scopes,
-      data.claims,
-      data.revoked,
-      data.revocation_reason,
-      data.expired,
-      data.expiration,
-      data.created_at,
-      data.updated_at,
-      data.token
-    );
-  }
-  static fromJwtPayload(payload, clockSkewInMs = 5e3) {
-    return new _M2MToken(
-      payload.jti ?? "",
-      // jti should always be present in Clerk-issued M2M JWTs
-      payload.sub,
-      payload.scopes?.split(" ") ?? payload.aud ?? [],
-      extractCustomClaims(payload),
-      false,
-      null,
-      payload.exp * 1e3 <= Date.now() - clockSkewInMs,
-      payload.exp * 1e3,
-      // milliseconds — expiration, converted from JWT exp claim
-      payload.iat * 1e3,
-      // milliseconds — createdAt, converted from JWT iat claim
-      payload.iat * 1e3
-      // milliseconds — updatedAt, no JWT equivalent; defaults to iat
-    );
-  }
-};
 var JWT_CATEGORY_SESSION_TOKEN = "cl_B7d4PD111AAA";
 var JWT_CATEGORY_JWT_TEMPLATE = "cl_B7d4PD222AAA";
 var JWT_CATEGORY_M2M_TOKEN = "cl_B7d4PD333AAA";
@@ -46753,7 +50446,8 @@ function spkiBodyFromPem(pem) {
 }
 async function loadVerificationKey(params) {
   const { pem, ...remoteOptions } = params;
-  return pem ? spkiBodyFromPem(pem) : loadClerkJWKFromRemote(remoteOptions);
+  const pems = [pem ?? []].flat().join(",").split(",").filter(Boolean);
+  return pems.length ? pems.map(spkiBodyFromPem) : loadClerkJWKFromRemote(remoteOptions);
 }
 async function loadClerkJWKFromRemote(params) {
   const { secretKey, apiUrl = API_URL, apiVersion = API_VERSION, kid, skipJwksCache } = params;
@@ -47191,6 +50885,53 @@ var OrganizationAPI = class extends AbstractAPI {
       path: basePath20,
       queryParams: params
     });
+  }
+  /**
+   * Retrieves a page of Organizations that match the specified filters.
+   * By default, Organizations are sorted by creation date, newest first.
+   *
+   * To get the next page, pass `cursor.startingAfter` as `startingAfter`
+   * and keep all other parameters unchanged. Continue until
+   * `cursor.startingAfter` is `null`. Only forward pagination is supported.
+   *
+   * Results are eventually consistent. Recently created, updated, or deleted
+   * Organizations may not be reflected immediately.
+   *
+   * @returns An object containing an array of [`Organization`](https://clerk.com/docs/reference/backend/types/backend-organization)
+   * objects in `data` and pagination information in `cursor`. The response
+   * does not include `totalCount`.
+   */
+  async searchOrganizations(params) {
+    const {
+      metadata,
+      includeMembersCount,
+      includeMissingMemberWithElevatedPermissions,
+      createdAtBefore,
+      createdAtAfter,
+      ...queryParams
+    } = params ?? {};
+    const { data, cursor } = await this.request({
+      method: "GET",
+      path: basePath20,
+      queryParams: {
+        ...queryParams,
+        // The request drops falsy query params, so `false` and `0` are sent as strings.
+        includeMembersCount: includeMembersCount?.toString(),
+        includeMissingMemberWithElevatedPermissions: includeMissingMemberWithElevatedPermissions?.toString(),
+        createdAtBefore: createdAtBefore?.toString(),
+        createdAtAfter: createdAtAfter?.toString(),
+        metadata: metadata?.map((filter) => JSON.stringify(filter)),
+        // GET /v1/organizations returns a cursor only in this mode.
+        pagination: "cursor"
+      }
+    });
+    return {
+      data,
+      cursor: {
+        startingAfter: cursor.starting_after,
+        hasNextPage: cursor.has_next_page
+      }
+    };
   }
   /** Creates an [`Organization`](https://clerk.com/docs/reference/backend/types/backend-organization). */
   async createOrganization(params) {
@@ -47696,6 +51437,9 @@ function tokenExchangeBody(params) {
   });
   if (params.scope?.length) {
     body.set("scope", params.scope.join(" "));
+  }
+  if (params.organizationId) {
+    body.set("organization_id", params.organizationId);
   }
   return body;
 }
@@ -48260,298 +52004,6 @@ var TestingTokenAPI = class extends AbstractAPI {
       method: "POST",
       path: basePath32
     });
-  }
-};
-var IdentificationLink = class _IdentificationLink {
-  constructor(id, type) {
-    this.id = id;
-    this.type = type;
-  }
-  static fromJSON(data) {
-    return new _IdentificationLink(data.id, data.type);
-  }
-};
-var Verification = class _Verification {
-  constructor(status, strategy, externalVerificationRedirectURL = null, attempts = null, expireAt = null, nonce = null, message = null) {
-    this.status = status;
-    this.strategy = strategy;
-    this.externalVerificationRedirectURL = externalVerificationRedirectURL;
-    this.attempts = attempts;
-    this.expireAt = expireAt;
-    this.nonce = nonce;
-    this.message = message;
-  }
-  static fromJSON(data) {
-    return new _Verification(
-      data.status,
-      data.strategy,
-      data.external_verification_redirect_url ? new URL(data.external_verification_redirect_url) : null,
-      data.attempts,
-      data.expire_at,
-      data.nonce
-    );
-  }
-};
-var EmailAddress = class _EmailAddress {
-  constructor(id, emailAddress, verification, linkedTo) {
-    this.id = id;
-    this.emailAddress = emailAddress;
-    this.verification = verification;
-    this.linkedTo = linkedTo;
-  }
-  static fromJSON(data) {
-    return new _EmailAddress(
-      data.id,
-      data.email_address,
-      data.verification && Verification.fromJSON(data.verification),
-      data.linked_to.map((link) => IdentificationLink.fromJSON(link))
-    );
-  }
-};
-var EnterpriseAccountConnection = class _EnterpriseAccountConnection {
-  constructor(id, active, allowIdpInitiated, allowSubdomains, disableAdditionalIdentifications, domain2, logoPublicUrl, name2, protocol, provider, syncUserAttributes, createdAt, updatedAt) {
-    this.id = id;
-    this.active = active;
-    this.allowIdpInitiated = allowIdpInitiated;
-    this.allowSubdomains = allowSubdomains;
-    this.disableAdditionalIdentifications = disableAdditionalIdentifications;
-    this.domain = domain2;
-    this.logoPublicUrl = logoPublicUrl;
-    this.name = name2;
-    this.protocol = protocol;
-    this.provider = provider;
-    this.syncUserAttributes = syncUserAttributes;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-  }
-  static fromJSON(data) {
-    return new _EnterpriseAccountConnection(
-      data.id,
-      data.active,
-      data.allow_idp_initiated,
-      data.allow_subdomains,
-      data.disable_additional_identifications,
-      data.domain,
-      data.logo_public_url,
-      data.name,
-      data.protocol,
-      data.provider,
-      data.sync_user_attributes,
-      data.created_at,
-      data.updated_at
-    );
-  }
-};
-var EnterpriseAccount = class _EnterpriseAccount {
-  constructor(id, active, emailAddress, enterpriseConnection, firstName, lastName, protocol, provider, providerUserId, publicMetadata, verification, lastAuthenticatedAt, enterpriseConnectionId) {
-    this.id = id;
-    this.active = active;
-    this.emailAddress = emailAddress;
-    this.enterpriseConnection = enterpriseConnection;
-    this.firstName = firstName;
-    this.lastName = lastName;
-    this.protocol = protocol;
-    this.provider = provider;
-    this.providerUserId = providerUserId;
-    this.publicMetadata = publicMetadata;
-    this.verification = verification;
-    this.lastAuthenticatedAt = lastAuthenticatedAt;
-    this.enterpriseConnectionId = enterpriseConnectionId;
-  }
-  static fromJSON(data) {
-    return new _EnterpriseAccount(
-      data.id,
-      data.active,
-      data.email_address,
-      data.enterprise_connection && EnterpriseAccountConnection.fromJSON(data.enterprise_connection),
-      data.first_name,
-      data.last_name,
-      data.protocol,
-      data.provider,
-      data.provider_user_id,
-      data.public_metadata,
-      data.verification && Verification.fromJSON(data.verification),
-      data.last_authenticated_at,
-      data.enterprise_connection_id
-    );
-  }
-};
-var ExternalAccount = class _ExternalAccount {
-  constructor(id, provider, providerUserId, identificationId, externalId, approvedScopes, emailAddress, firstName, lastName, imageUrl, username, phoneNumber, publicMetadata = {}, label, verification, externalAccountId) {
-    this.id = id;
-    this.provider = provider;
-    this.providerUserId = providerUserId;
-    this.identificationId = identificationId;
-    this.externalId = externalId;
-    this.approvedScopes = approvedScopes;
-    this.emailAddress = emailAddress;
-    this.firstName = firstName;
-    this.lastName = lastName;
-    this.imageUrl = imageUrl;
-    this.username = username;
-    this.phoneNumber = phoneNumber;
-    this.publicMetadata = publicMetadata;
-    this.label = label;
-    this.verification = verification;
-    this.externalAccountId = externalAccountId;
-  }
-  static fromJSON(data) {
-    return new _ExternalAccount(
-      data.id,
-      data.provider,
-      data.provider_user_id,
-      data.identification_id,
-      data.provider_user_id,
-      data.approved_scopes,
-      data.email_address,
-      data.first_name,
-      data.last_name,
-      data.image_url || "",
-      data.username,
-      data.phone_number,
-      data.public_metadata,
-      data.label,
-      data.verification && Verification.fromJSON(data.verification),
-      data.external_account_id
-    );
-  }
-};
-var PhoneNumber = class _PhoneNumber {
-  constructor(id, phoneNumber, reservedForSecondFactor, defaultSecondFactor, verification, linkedTo) {
-    this.id = id;
-    this.phoneNumber = phoneNumber;
-    this.reservedForSecondFactor = reservedForSecondFactor;
-    this.defaultSecondFactor = defaultSecondFactor;
-    this.verification = verification;
-    this.linkedTo = linkedTo;
-  }
-  static fromJSON(data) {
-    return new _PhoneNumber(
-      data.id,
-      data.phone_number,
-      data.reserved_for_second_factor,
-      data.default_second_factor,
-      data.verification && Verification.fromJSON(data.verification),
-      data.linked_to.map((link) => IdentificationLink.fromJSON(link))
-    );
-  }
-};
-var Web3Wallet = class _Web3Wallet {
-  constructor(id, web3Wallet, verification) {
-    this.id = id;
-    this.web3Wallet = web3Wallet;
-    this.verification = verification;
-  }
-  static fromJSON(data) {
-    return new _Web3Wallet(data.id, data.web3_wallet, data.verification && Verification.fromJSON(data.verification));
-  }
-};
-var User = class _User {
-  constructor(id, passwordEnabled, totpEnabled, backupCodeEnabled, twoFactorEnabled, banned, locked, createdAt, updatedAt, imageUrl, hasImage, primaryEmailAddressId, primaryPhoneNumberId, primaryWeb3WalletId, lastSignInAt, externalId, username, firstName, lastName, publicMetadata = {}, privateMetadata = {}, unsafeMetadata = {}, emailAddresses = [], phoneNumbers = [], web3Wallets = [], externalAccounts = [], enterpriseAccounts = [], lastActiveAt, createOrganizationEnabled, createOrganizationsLimit = null, deleteSelfEnabled, legalAcceptedAt, locale, timezone = null, deprovisioned = false) {
-    this.id = id;
-    this.passwordEnabled = passwordEnabled;
-    this.totpEnabled = totpEnabled;
-    this.backupCodeEnabled = backupCodeEnabled;
-    this.twoFactorEnabled = twoFactorEnabled;
-    this.banned = banned;
-    this.locked = locked;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.imageUrl = imageUrl;
-    this.hasImage = hasImage;
-    this.primaryEmailAddressId = primaryEmailAddressId;
-    this.primaryPhoneNumberId = primaryPhoneNumberId;
-    this.primaryWeb3WalletId = primaryWeb3WalletId;
-    this.lastSignInAt = lastSignInAt;
-    this.externalId = externalId;
-    this.username = username;
-    this.firstName = firstName;
-    this.lastName = lastName;
-    this.publicMetadata = publicMetadata;
-    this.privateMetadata = privateMetadata;
-    this.unsafeMetadata = unsafeMetadata;
-    this.emailAddresses = emailAddresses;
-    this.phoneNumbers = phoneNumbers;
-    this.web3Wallets = web3Wallets;
-    this.externalAccounts = externalAccounts;
-    this.enterpriseAccounts = enterpriseAccounts;
-    this.lastActiveAt = lastActiveAt;
-    this.createOrganizationEnabled = createOrganizationEnabled;
-    this.createOrganizationsLimit = createOrganizationsLimit;
-    this.deleteSelfEnabled = deleteSelfEnabled;
-    this.legalAcceptedAt = legalAcceptedAt;
-    this.locale = locale;
-    this.timezone = timezone;
-    this.deprovisioned = deprovisioned;
-    this._raw = null;
-  }
-  get raw() {
-    return this._raw;
-  }
-  static fromJSON(data) {
-    const res = new _User(
-      data.id,
-      data.password_enabled,
-      data.totp_enabled,
-      data.backup_code_enabled,
-      data.two_factor_enabled,
-      data.banned,
-      data.locked,
-      data.created_at,
-      data.updated_at,
-      data.image_url,
-      data.has_image,
-      data.primary_email_address_id,
-      data.primary_phone_number_id,
-      data.primary_web3_wallet_id,
-      data.last_sign_in_at,
-      data.external_id,
-      data.username,
-      data.first_name,
-      data.last_name,
-      data.public_metadata,
-      data.private_metadata,
-      data.unsafe_metadata,
-      (data.email_addresses || []).map((x) => EmailAddress.fromJSON(x)),
-      (data.phone_numbers || []).map((x) => PhoneNumber.fromJSON(x)),
-      (data.web3_wallets || []).map((x) => Web3Wallet.fromJSON(x)),
-      (data.external_accounts || []).map((x) => ExternalAccount.fromJSON(x)),
-      (data.enterprise_accounts || []).map((x) => EnterpriseAccount.fromJSON(x)),
-      data.last_active_at,
-      data.create_organization_enabled,
-      data.create_organizations_limit,
-      data.delete_self_enabled,
-      data.legal_accepted_at,
-      data.locale,
-      data.timezone,
-      data.deprovisioned
-    );
-    res._raw = data;
-    return res;
-  }
-  /**
-   * The primary email address of the user.
-   */
-  get primaryEmailAddress() {
-    return this.emailAddresses.find(({ id }) => id === this.primaryEmailAddressId) ?? null;
-  }
-  /**
-   * The primary phone number of the user.
-   */
-  get primaryPhoneNumber() {
-    return this.phoneNumbers.find(({ id }) => id === this.primaryPhoneNumberId) ?? null;
-  }
-  /**
-   * The primary web3 wallet of the user.
-   */
-  get primaryWeb3Wallet() {
-    return this.web3Wallets.find(({ id }) => id === this.primaryWeb3WalletId) ?? null;
-  }
-  /**
-   * The full name of the user.
-   */
-  get fullName() {
-    return [this.firstName, this.lastName].join(" ").trim() || null;
   }
 };
 var basePath33 = "/users";
@@ -49380,1485 +52832,6 @@ function mapperOptions(key, val, options) {
   return options.shouldRecurse ? { shouldRecurse: options.shouldRecurse(key, val) } : void 0;
 }
 var snakecase_keys_default = snakecaseKeys;
-var AccountlessApplication = class _AccountlessApplication {
-  constructor(publishableKey, secretKey, claimUrl, apiKeysUrl) {
-    this.publishableKey = publishableKey;
-    this.secretKey = secretKey;
-    this.claimUrl = claimUrl;
-    this.apiKeysUrl = apiKeysUrl;
-  }
-  static fromJSON(data) {
-    return new _AccountlessApplication(data.publishable_key, data.secret_key, data.claim_url, data.api_keys_url);
-  }
-};
-var AgentTask = class _AgentTask {
-  constructor(agentId, taskId, agentTaskId, url2) {
-    this.agentId = agentId;
-    this.taskId = taskId;
-    this.agentTaskId = agentTaskId;
-    this.url = url2;
-  }
-  /**
-   * Creates an AgentTask instance from a JSON object.
-   *
-   * @param data - The JSON object containing Agent Task data
-   * @returns A new AgentTask instance
-   */
-  static fromJSON(data) {
-    const agentTaskId = data.agent_task_id ?? data.task_id ?? "";
-    return new _AgentTask(data.agent_id, agentTaskId, agentTaskId, data.url);
-  }
-};
-var ActorToken = class _ActorToken {
-  constructor(id, status, userId, actor, token, url2, createdAt, updatedAt) {
-    this.id = id;
-    this.status = status;
-    this.userId = userId;
-    this.actor = actor;
-    this.token = token;
-    this.url = url2;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-  }
-  static fromJSON(data) {
-    return new _ActorToken(
-      data.id,
-      data.status,
-      data.user_id,
-      data.actor,
-      data.token,
-      data.url,
-      data.created_at,
-      data.updated_at
-    );
-  }
-};
-var AllowlistIdentifier = class _AllowlistIdentifier {
-  constructor(id, identifier, identifierType, createdAt, updatedAt, instanceId, invitationId) {
-    this.id = id;
-    this.identifier = identifier;
-    this.identifierType = identifierType;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.instanceId = instanceId;
-    this.invitationId = invitationId;
-  }
-  static fromJSON(data) {
-    return new _AllowlistIdentifier(
-      data.id,
-      data.identifier,
-      data.identifier_type,
-      data.created_at,
-      data.updated_at,
-      data.instance_id,
-      data.invitation_id
-    );
-  }
-};
-var APIKey = class _APIKey {
-  constructor(id, type, name2, subject, scopes, claims, revoked, revocationReason, expired, expiration, createdBy, description, lastUsedAt, createdAt, updatedAt, secret) {
-    this.id = id;
-    this.type = type;
-    this.name = name2;
-    this.subject = subject;
-    this.scopes = scopes;
-    this.claims = claims;
-    this.revoked = revoked;
-    this.revocationReason = revocationReason;
-    this.expired = expired;
-    this.expiration = expiration;
-    this.createdBy = createdBy;
-    this.description = description;
-    this.lastUsedAt = lastUsedAt;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.secret = secret;
-  }
-  static fromJSON(data) {
-    return new _APIKey(
-      data.id,
-      data.type,
-      data.name,
-      data.subject,
-      data.scopes,
-      data.claims,
-      data.revoked,
-      data.revocation_reason,
-      data.expired,
-      data.expiration,
-      data.created_by,
-      data.description,
-      data.last_used_at,
-      data.created_at,
-      data.updated_at,
-      data.secret
-    );
-  }
-};
-var BlocklistIdentifier = class _BlocklistIdentifier {
-  constructor(id, identifier, identifierType, createdAt, updatedAt, instanceId) {
-    this.id = id;
-    this.identifier = identifier;
-    this.identifierType = identifierType;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.instanceId = instanceId;
-  }
-  static fromJSON(data) {
-    return new _BlocklistIdentifier(
-      data.id,
-      data.identifier,
-      data.identifier_type,
-      data.created_at,
-      data.updated_at,
-      data.instance_id
-    );
-  }
-};
-var SessionActivity = class _SessionActivity {
-  constructor(id, isMobile, ipAddress, city, country, browserVersion, browserName, deviceType) {
-    this.id = id;
-    this.isMobile = isMobile;
-    this.ipAddress = ipAddress;
-    this.city = city;
-    this.country = country;
-    this.browserVersion = browserVersion;
-    this.browserName = browserName;
-    this.deviceType = deviceType;
-  }
-  static fromJSON(data) {
-    return new _SessionActivity(
-      data.id,
-      data.is_mobile,
-      data.ip_address,
-      data.city,
-      data.country,
-      data.browser_version,
-      data.browser_name,
-      data.device_type
-    );
-  }
-};
-var Session = class _Session {
-  constructor(id, clientId, userId, status, lastActiveAt, expireAt, abandonAt, createdAt, updatedAt, lastActiveOrganizationId, latestActivity, actor = null) {
-    this.id = id;
-    this.clientId = clientId;
-    this.userId = userId;
-    this.status = status;
-    this.lastActiveAt = lastActiveAt;
-    this.expireAt = expireAt;
-    this.abandonAt = abandonAt;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.lastActiveOrganizationId = lastActiveOrganizationId;
-    this.latestActivity = latestActivity;
-    this.actor = actor;
-  }
-  static fromJSON(data) {
-    return new _Session(
-      data.id,
-      data.client_id,
-      data.user_id,
-      data.status,
-      data.last_active_at,
-      data.expire_at,
-      data.abandon_at,
-      data.created_at,
-      data.updated_at,
-      data.last_active_organization_id,
-      data.latest_activity && SessionActivity.fromJSON(data.latest_activity),
-      data.actor
-    );
-  }
-};
-var Client = class _Client {
-  constructor(id, sessionIds, sessions, signInId, signUpId, lastActiveSessionId, lastAuthenticationStrategy, createdAt, updatedAt) {
-    this.id = id;
-    this.sessionIds = sessionIds;
-    this.sessions = sessions;
-    this.signInId = signInId;
-    this.signUpId = signUpId;
-    this.lastActiveSessionId = lastActiveSessionId;
-    this.lastAuthenticationStrategy = lastAuthenticationStrategy;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-  }
-  static fromJSON(data) {
-    return new _Client(
-      data.id,
-      data.session_ids,
-      data.sessions.map((x) => Session.fromJSON(x)),
-      data.sign_in_id,
-      data.sign_up_id,
-      data.last_active_session_id,
-      data.last_authentication_strategy,
-      data.created_at,
-      data.updated_at
-    );
-  }
-};
-var CnameTarget = class _CnameTarget {
-  constructor(host, value, required2) {
-    this.host = host;
-    this.value = value;
-    this.required = required2;
-  }
-  static fromJSON(data) {
-    return new _CnameTarget(data.host, data.value, data.required);
-  }
-};
-var Cookies2 = class _Cookies {
-  constructor(cookies) {
-    this.cookies = cookies;
-  }
-  static fromJSON(data) {
-    return new _Cookies(data.cookies);
-  }
-};
-var DeletedObject = class _DeletedObject {
-  constructor(object3, id, slug, deleted) {
-    this.object = object3;
-    this.id = id;
-    this.slug = slug;
-    this.deleted = deleted;
-  }
-  static fromJSON(data) {
-    return new _DeletedObject(data.object, data.id || null, data.slug || null, data.deleted);
-  }
-};
-var Domain = class _Domain {
-  constructor(id, name2, isSatellite, frontendApiUrl, developmentOrigin, cnameTargets, accountsPortalUrl, proxyUrl) {
-    this.id = id;
-    this.name = name2;
-    this.isSatellite = isSatellite;
-    this.frontendApiUrl = frontendApiUrl;
-    this.developmentOrigin = developmentOrigin;
-    this.cnameTargets = cnameTargets;
-    this.accountsPortalUrl = accountsPortalUrl;
-    this.proxyUrl = proxyUrl;
-  }
-  static fromJSON(data) {
-    return new _Domain(
-      data.id,
-      data.name,
-      data.is_satellite,
-      data.frontend_api_url,
-      data.development_origin,
-      data.cname_targets && data.cname_targets.map((x) => CnameTarget.fromJSON(x)),
-      data.accounts_portal_url,
-      data.proxy_url
-    );
-  }
-};
-var Feature = class _Feature {
-  constructor(id, name2, description, slug, avatarUrl) {
-    this.id = id;
-    this.name = name2;
-    this.description = description;
-    this.slug = slug;
-    this.avatarUrl = avatarUrl;
-  }
-  static fromJSON(data) {
-    return new _Feature(data.id, data.name, data.description ?? null, data.slug, data.avatar_url ?? null);
-  }
-};
-var BillingPlan = class _BillingPlan {
-  constructor(id, name2, slug, description, isDefault, isRecurring, hasBaseFee, publiclyVisible, fee, annualFee, annualMonthlyFee, forPayerType, features, avatarUrl, freeTrialDays, freeTrialEnabled) {
-    this.id = id;
-    this.name = name2;
-    this.slug = slug;
-    this.description = description;
-    this.isDefault = isDefault;
-    this.isRecurring = isRecurring;
-    this.hasBaseFee = hasBaseFee;
-    this.publiclyVisible = publiclyVisible;
-    this.fee = fee;
-    this.annualFee = annualFee;
-    this.annualMonthlyFee = annualMonthlyFee;
-    this.forPayerType = forPayerType;
-    this.features = features;
-    this.avatarUrl = avatarUrl;
-    this.freeTrialDays = freeTrialDays;
-    this.freeTrialEnabled = freeTrialEnabled;
-  }
-  static fromJSON(data) {
-    const formatAmountJSON = (fee) => {
-      return fee ? {
-        amount: fee.amount,
-        amountFormatted: fee.amount_formatted,
-        currency: fee.currency,
-        currencySymbol: fee.currency_symbol
-      } : null;
-    };
-    return new _BillingPlan(
-      data.id,
-      data.name,
-      data.slug,
-      data.description ?? null,
-      data.is_default,
-      data.is_recurring,
-      data.has_base_fee,
-      data.publicly_visible,
-      formatAmountJSON(data.fee),
-      formatAmountJSON(data.annual_fee),
-      formatAmountJSON(data.annual_monthly_fee),
-      data.for_payer_type,
-      (data.features ?? []).map((feature) => Feature.fromJSON(feature)),
-      data.avatar_url,
-      data.free_trial_days,
-      data.free_trial_enabled
-    );
-  }
-};
-var billingMoneyAmountFromJSON = (amount) => ({
-  amount: amount.amount,
-  amountFormatted: amount.amount_formatted,
-  currency: amount.currency,
-  currencySymbol: amount.currency_symbol
-});
-var billingPerUnitTotalsFromJSON = (perUnitTotals) => perUnitTotals.map((perUnitTotal) => ({
-  name: perUnitTotal.name,
-  blockSize: perUnitTotal.block_size,
-  tiers: perUnitTotal.tiers.map((tier) => ({
-    quantity: tier.quantity,
-    feePerBlock: billingMoneyAmountFromJSON(tier.fee_per_block),
-    total: billingMoneyAmountFromJSON(tier.total)
-  }))
-}));
-var billingCreditsFromJSON = (credits) => ({
-  proration: credits.proration ? {
-    amount: billingMoneyAmountFromJSON(credits.proration.amount),
-    cycleDaysRemaining: credits.proration.cycle_days_remaining,
-    cycleDaysTotal: credits.proration.cycle_days_total,
-    cycleRemainingPercent: credits.proration.cycle_remaining_percent
-  } : null,
-  payer: credits.payer ? {
-    remainingBalance: billingMoneyAmountFromJSON(credits.payer.remaining_balance),
-    appliedAmount: billingMoneyAmountFromJSON(credits.payer.applied_amount)
-  } : null,
-  total: billingMoneyAmountFromJSON(credits.total)
-});
-var billingAppliedDiscountFromJSON = (discount) => ({
-  amount: billingMoneyAmountFromJSON(discount.amount),
-  discountId: discount.discount_id,
-  name: discount.name,
-  effect: discount.effect,
-  percentOff: discount.percent_off,
-  amountOff: discount.amount_off ? billingMoneyAmountFromJSON(discount.amount_off) : void 0,
-  promoCode: discount.promo_code,
-  cyclesRemaining: discount.cycles_remaining,
-  durationInCycles: discount.duration_in_cycles
-});
-var billingDiscountsFromJSON = (discounts) => ({
-  proration: discounts.proration ? {
-    amount: billingMoneyAmountFromJSON(discounts.proration.amount),
-    cycleDaysPassed: discounts.proration.cycle_days_passed,
-    cycleDaysTotal: discounts.proration.cycle_days_total,
-    cyclePassedPercent: discounts.proration.cycle_passed_percent
-  } : null,
-  discount: discounts.discount ? billingAppliedDiscountFromJSON(discounts.discount) : void 0,
-  total: billingMoneyAmountFromJSON(discounts.total)
-});
-var billingPeriodTotalsFromJSON = (totals) => ({
-  subtotal: billingMoneyAmountFromJSON(totals.subtotal),
-  baseFee: billingMoneyAmountFromJSON(totals.base_fee),
-  taxTotal: billingMoneyAmountFromJSON(totals.tax_total),
-  grandTotal: billingMoneyAmountFromJSON(totals.grand_total),
-  perUnitTotals: totals.per_unit_totals ? billingPerUnitTotalsFromJSON(totals.per_unit_totals) : void 0
-});
-var billingTotalsFromJSON = (totals) => ({
-  subtotal: billingMoneyAmountFromJSON(totals.subtotal),
-  baseFee: totals.base_fee ? billingMoneyAmountFromJSON(totals.base_fee) : null,
-  taxTotal: billingMoneyAmountFromJSON(totals.tax_total),
-  grandTotal: billingMoneyAmountFromJSON(totals.grand_total),
-  totalDueAfterFreeTrial: totals.total_due_after_free_trial ? billingMoneyAmountFromJSON(totals.total_due_after_free_trial) : totals.total_due_after_free_trial,
-  credit: totals.credit ? billingMoneyAmountFromJSON(totals.credit) : totals.credit,
-  credits: totals.credits ? billingCreditsFromJSON(totals.credits) : null,
-  discounts: totals.discounts ? billingDiscountsFromJSON(totals.discounts) : null,
-  pastDue: totals.past_due ? billingMoneyAmountFromJSON(totals.past_due) : totals.past_due,
-  totalDueNow: totals.total_due_now ? billingMoneyAmountFromJSON(totals.total_due_now) : void 0,
-  perUnitTotals: totals.per_unit_totals ? billingPerUnitTotalsFromJSON(totals.per_unit_totals) : void 0,
-  totalsDuePerPeriod: totals.totals_due_per_period ? billingPeriodTotalsFromJSON(totals.totals_due_per_period) : void 0,
-  totalDuePerPeriod: totals.total_due_per_period ? billingMoneyAmountFromJSON(totals.total_due_per_period) : void 0
-});
-var billingSubscriptionItemSeatsFromJSON = (seats) => ({
-  quantity: seats.quantity,
-  tiers: seats.tiers ? seats.tiers.map((tier) => ({
-    quantity: tier.quantity,
-    feePerBlock: billingMoneyAmountFromJSON(tier.fee_per_block),
-    total: billingMoneyAmountFromJSON(tier.total)
-  })) : void 0
-});
-var BillingSubscriptionItem = class _BillingSubscriptionItem {
-  constructor(id, instanceId, status, planPeriod, periodStart, nextPayment, amount, plan, planId, priceId, createdAt, updatedAt, periodEnd, canceledAt, pastDueAt, endedAt, payerId, isFreeTrial, lifetimePaid, seats) {
-    this.id = id;
-    this.instanceId = instanceId;
-    this.status = status;
-    this.planPeriod = planPeriod;
-    this.periodStart = periodStart;
-    this.nextPayment = nextPayment;
-    this.amount = amount;
-    this.plan = plan;
-    this.planId = planId;
-    this.priceId = priceId;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.periodEnd = periodEnd;
-    this.canceledAt = canceledAt;
-    this.pastDueAt = pastDueAt;
-    this.endedAt = endedAt;
-    this.payerId = payerId;
-    this.isFreeTrial = isFreeTrial;
-    this.lifetimePaid = lifetimePaid;
-    this.seats = seats;
-  }
-  static fromJSON(data) {
-    const nextPayment = data.next_payment ? {
-      amount: billingMoneyAmountFromJSON(data.next_payment.amount),
-      date: data.next_payment.date,
-      perUnitTotals: data.next_payment.per_unit_totals ? billingPerUnitTotalsFromJSON(data.next_payment.per_unit_totals) : void 0,
-      totals: data.next_payment.totals ? billingTotalsFromJSON(data.next_payment.totals) : void 0
-    } : data.next_payment;
-    return new _BillingSubscriptionItem(
-      data.id,
-      data.instance_id,
-      data.status,
-      data.plan_period,
-      data.period_start,
-      nextPayment,
-      data.amount ? billingMoneyAmountFromJSON(data.amount) : void 0,
-      data.plan ? BillingPlan.fromJSON(data.plan) : null,
-      data.plan_id ?? null,
-      data.price_id ?? null,
-      data.created_at,
-      data.updated_at,
-      data.period_end,
-      data.canceled_at,
-      data.past_due_at,
-      data.ended_at,
-      data.payer_id,
-      data.is_free_trial,
-      data.lifetime_paid ? billingMoneyAmountFromJSON(data.lifetime_paid) : void 0,
-      data.seats ? billingSubscriptionItemSeatsFromJSON(data.seats) : void 0
-    );
-  }
-};
-var BillingSubscription = class _BillingSubscription {
-  constructor(id, instanceId, status, payerId, createdAt, updatedAt, activeAt, pastDueAt, subscriptionItems, nextPayment, eligibleForFreeTrial) {
-    this.id = id;
-    this.instanceId = instanceId;
-    this.status = status;
-    this.payerId = payerId;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.activeAt = activeAt;
-    this.pastDueAt = pastDueAt;
-    this.subscriptionItems = subscriptionItems;
-    this.nextPayment = nextPayment;
-    this.eligibleForFreeTrial = eligibleForFreeTrial;
-  }
-  static fromJSON(data) {
-    const nextPayment = data.next_payment ? {
-      date: data.next_payment.date,
-      amount: billingMoneyAmountFromJSON(data.next_payment.amount),
-      perUnitTotals: data.next_payment.per_unit_totals ? billingPerUnitTotalsFromJSON(data.next_payment.per_unit_totals) : void 0,
-      totals: data.next_payment.totals ? billingTotalsFromJSON(data.next_payment.totals) : void 0
-    } : null;
-    return new _BillingSubscription(
-      data.id,
-      data.instance_id,
-      data.status,
-      data.payer_id,
-      data.created_at,
-      data.updated_at,
-      data.active_at ?? null,
-      data.past_due_at ?? null,
-      (data.subscription_items ?? []).map((item) => BillingSubscriptionItem.fromJSON(item)),
-      nextPayment,
-      data.eligible_for_free_trial ?? false
-    );
-  }
-};
-var SamlConnectionIdpCertificate = class _SamlConnectionIdpCertificate {
-  constructor(certificate, issuedAt, expiresAt) {
-    this.certificate = certificate;
-    this.issuedAt = issuedAt;
-    this.expiresAt = expiresAt;
-  }
-  static fromJSON(data) {
-    return new _SamlConnectionIdpCertificate(data.certificate, data.issued_at, data.expires_at);
-  }
-};
-var EnterpriseConnectionSamlConnectionLoginHint = class _EnterpriseConnectionSamlConnectionLoginHint {
-  constructor(mode, source) {
-    this.mode = mode;
-    this.source = source;
-  }
-  static fromJSON(data) {
-    return new _EnterpriseConnectionSamlConnectionLoginHint(data.mode, data.source);
-  }
-};
-var EnterpriseConnectionCustomAttribute = class _EnterpriseConnectionCustomAttribute {
-  constructor(name2, key, ssoPath, scimPath, multiValued) {
-    this.name = name2;
-    this.key = key;
-    this.ssoPath = ssoPath;
-    this.scimPath = scimPath;
-    this.multiValued = multiValued;
-  }
-  static fromJSON(data) {
-    return new _EnterpriseConnectionCustomAttribute(
-      data.name,
-      data.key,
-      data.sso_path,
-      data.scim_path,
-      data.multi_valued
-    );
-  }
-};
-var EnterpriseConnectionSamlConnection = class _EnterpriseConnectionSamlConnection {
-  constructor(id, name2, idpEntityId, idpSsoUrl, idpCertificate, idpCertificateIssuedAt, idpCertificateExpiresAt, idpMetadataUrl, idpMetadata, acsUrl, spEntityId, spMetadataUrl, syncUserAttributes, allowSubdomains, allowIdpInitiated, active, forceAuthn, loginHint, idpCertificates) {
-    this.id = id;
-    this.name = name2;
-    this.idpEntityId = idpEntityId;
-    this.idpSsoUrl = idpSsoUrl;
-    this.idpCertificate = idpCertificate;
-    this.idpCertificateIssuedAt = idpCertificateIssuedAt;
-    this.idpCertificateExpiresAt = idpCertificateExpiresAt;
-    this.idpMetadataUrl = idpMetadataUrl;
-    this.idpMetadata = idpMetadata;
-    this.acsUrl = acsUrl;
-    this.spEntityId = spEntityId;
-    this.spMetadataUrl = spMetadataUrl;
-    this.syncUserAttributes = syncUserAttributes;
-    this.allowSubdomains = allowSubdomains;
-    this.allowIdpInitiated = allowIdpInitiated;
-    this.active = active;
-    this.forceAuthn = forceAuthn;
-    this.loginHint = loginHint;
-    this.idpCertificates = idpCertificates;
-  }
-  static fromJSON(data) {
-    return new _EnterpriseConnectionSamlConnection(
-      data.id,
-      data.name,
-      data.idp_entity_id,
-      data.idp_sso_url,
-      data.idp_certificate,
-      data.idp_certificate_issued_at,
-      data.idp_certificate_expires_at,
-      data.idp_metadata_url,
-      data.idp_metadata,
-      data.acs_url,
-      data.sp_entity_id,
-      data.sp_metadata_url,
-      data.sync_user_attributes,
-      data.allow_subdomains,
-      data.allow_idp_initiated,
-      data.active,
-      data.force_authn,
-      EnterpriseConnectionSamlConnectionLoginHint.fromJSON(data.login_hint),
-      (data.idp_certificates ?? []).map((certificate) => SamlConnectionIdpCertificate.fromJSON(certificate))
-    );
-  }
-};
-var EnterpriseConnectionOauthConfig = class _EnterpriseConnectionOauthConfig {
-  constructor(id, name2, clientId, discoveryUrl, logoPublicUrl, createdAt, updatedAt, providerKey, authUrl, tokenUrl, userInfoUrl, requiresPkce) {
-    this.id = id;
-    this.name = name2;
-    this.clientId = clientId;
-    this.discoveryUrl = discoveryUrl;
-    this.logoPublicUrl = logoPublicUrl;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.providerKey = providerKey;
-    this.authUrl = authUrl;
-    this.tokenUrl = tokenUrl;
-    this.userInfoUrl = userInfoUrl;
-    this.requiresPkce = requiresPkce;
-  }
-  static fromJSON(data) {
-    return new _EnterpriseConnectionOauthConfig(
-      data.id,
-      data.name,
-      data.client_id,
-      data.discovery_url,
-      data.logo_public_url,
-      data.created_at,
-      data.updated_at,
-      data.provider_key,
-      data.auth_url,
-      data.token_url,
-      data.user_info_url,
-      data.requires_pkce
-    );
-  }
-};
-var EnterpriseConnection = class _EnterpriseConnection {
-  constructor(id, name2, domains, organizationId, active, syncUserAttributes, allowSubdomains, disableAdditionalIdentifications, createdAt, updatedAt, samlConnection, oauthConfig, provider, logoPublicUrl, allowOrganizationAccountLinking, authenticatable, disableJitProvisioning, customAttributes) {
-    this.id = id;
-    this.name = name2;
-    this.domains = domains;
-    this.organizationId = organizationId;
-    this.active = active;
-    this.syncUserAttributes = syncUserAttributes;
-    this.allowSubdomains = allowSubdomains;
-    this.disableAdditionalIdentifications = disableAdditionalIdentifications;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.samlConnection = samlConnection;
-    this.oauthConfig = oauthConfig;
-    this.provider = provider;
-    this.logoPublicUrl = logoPublicUrl;
-    this.allowOrganizationAccountLinking = allowOrganizationAccountLinking;
-    this.authenticatable = authenticatable;
-    this.disableJitProvisioning = disableJitProvisioning;
-    this.customAttributes = customAttributes;
-  }
-  static fromJSON(data) {
-    return new _EnterpriseConnection(
-      data.id,
-      data.name,
-      data.domains,
-      data.organization_id ?? null,
-      data.active,
-      data.sync_user_attributes,
-      data.allow_subdomains,
-      data.disable_additional_identifications,
-      data.created_at,
-      data.updated_at,
-      data.saml_connection != null ? EnterpriseConnectionSamlConnection.fromJSON(data.saml_connection) : null,
-      data.oauth_config != null ? EnterpriseConnectionOauthConfig.fromJSON(data.oauth_config) : null,
-      data.provider,
-      data.logo_public_url,
-      data.allow_organization_account_linking,
-      data.authenticatable,
-      data.disable_jit_provisioning,
-      data.custom_attributes?.map((attr) => EnterpriseConnectionCustomAttribute.fromJSON(attr))
-    );
-  }
-};
-var Instance = class _Instance {
-  constructor(id, environmentType, allowedOrigins) {
-    this.id = id;
-    this.environmentType = environmentType;
-    this.allowedOrigins = allowedOrigins;
-  }
-  static fromJSON(data) {
-    return new _Instance(data.id, data.environment_type, data.allowed_origins);
-  }
-};
-var InstanceRestrictions = class _InstanceRestrictions {
-  constructor(allowlist, blocklist, blockEmailSubaddresses, blockDisposableEmailDomains, ignoreDotsForGmailAddresses) {
-    this.allowlist = allowlist;
-    this.blocklist = blocklist;
-    this.blockEmailSubaddresses = blockEmailSubaddresses;
-    this.blockDisposableEmailDomains = blockDisposableEmailDomains;
-    this.ignoreDotsForGmailAddresses = ignoreDotsForGmailAddresses;
-  }
-  static fromJSON(data) {
-    return new _InstanceRestrictions(
-      data.allowlist,
-      data.blocklist,
-      data.block_email_subaddresses,
-      data.block_disposable_email_domains,
-      data.ignore_dots_for_gmail_addresses
-    );
-  }
-};
-var InstanceSettings = class _InstanceSettings {
-  constructor(id, restrictedToAllowlist, fromEmailAddress, progressiveSignUp, enhancedEmailDeliverability) {
-    this.id = id;
-    this.restrictedToAllowlist = restrictedToAllowlist;
-    this.fromEmailAddress = fromEmailAddress;
-    this.progressiveSignUp = progressiveSignUp;
-    this.enhancedEmailDeliverability = enhancedEmailDeliverability;
-  }
-  static fromJSON(data) {
-    return new _InstanceSettings(
-      data.id,
-      data.restricted_to_allowlist,
-      data.from_email_address,
-      data.progressive_sign_up,
-      data.enhanced_email_deliverability
-    );
-  }
-};
-var Invitation = class _Invitation {
-  constructor(id, emailAddress, publicMetadata, createdAt, updatedAt, status, url2, revoked) {
-    this.id = id;
-    this.emailAddress = emailAddress;
-    this.publicMetadata = publicMetadata;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.status = status;
-    this.url = url2;
-    this.revoked = revoked;
-    this._raw = null;
-  }
-  get raw() {
-    return this._raw;
-  }
-  static fromJSON(data) {
-    const res = new _Invitation(
-      data.id,
-      data.email_address,
-      data.public_metadata,
-      data.created_at,
-      data.updated_at,
-      data.status,
-      data.url,
-      data.revoked
-    );
-    res._raw = data;
-    return res;
-  }
-};
-var ObjectType = {
-  AccountlessApplication: "accountless_application",
-  ActorToken: "actor_token",
-  AgentTask: "agent_task",
-  AllowlistIdentifier: "allowlist_identifier",
-  ApiKey: "api_key",
-  BlocklistIdentifier: "blocklist_identifier",
-  Client: "client",
-  Cookies: "cookies",
-  DirectoryGroup: "directory_group",
-  DirectoryGroupMembership: "directory_group_membership",
-  Domain: "domain",
-  Email: "email",
-  EnterpriseAccount: "enterprise_account",
-  EnterpriseConnection: "enterprise_connection",
-  EmailAddress: "email_address",
-  ExternalAccount: "external_account",
-  FacebookAccount: "facebook_account",
-  GoogleAccount: "google_account",
-  Instance: "instance",
-  InstanceRestrictions: "instance_restrictions",
-  InstanceSettings: "instance_settings",
-  Invitation: "invitation",
-  Machine: "machine",
-  MachineScope: "machine_scope",
-  MachineSecretKey: "machine_secret_key",
-  M2MToken: "machine_to_machine_token",
-  JwtTemplate: "jwt_template",
-  OauthAccessToken: "oauth_access_token",
-  IdpOAuthAccessToken: "clerk_idp_oauth_access_token",
-  OAuthApplication: "oauth_application",
-  Organization: "organization",
-  OrganizationDomain: "organization_domain",
-  OrganizationInvitation: "organization_invitation",
-  OrganizationMembership: "organization_membership",
-  OrganizationSettings: "organization_settings",
-  PhoneNumber: "phone_number",
-  ProxyCheck: "proxy_check",
-  RedirectUrl: "redirect_url",
-  SamlConnection: "saml_connection",
-  Session: "session",
-  SignInAttempt: "sign_in_attempt",
-  SignInToken: "sign_in_token",
-  SignUpAttempt: "sign_up_attempt",
-  SmsMessage: "sms_message",
-  User: "user",
-  WaitlistEntry: "waitlist_entry",
-  Web3Wallet: "web3_wallet",
-  Token: "token",
-  TotalCount: "total_count",
-  TestingToken: "testing_token",
-  Role: "role",
-  RoleSet: "role_set",
-  RoleSetItem: "role_set_item",
-  RoleSetMigration: "role_set_migration",
-  Permission: "permission",
-  BillingPayer: "commerce_payer",
-  BillingPaymentAttempt: "commerce_payment_attempt",
-  BillingSubscription: "commerce_subscription",
-  BillingSubscriptionItem: "commerce_subscription_item",
-  BillingPlan: "commerce_plan",
-  Feature: "feature"
-};
-var JwtTemplate = class _JwtTemplate {
-  constructor(id, name2, claims, lifetime, allowedClockSkew, customSigningKey, signingAlgorithm, createdAt, updatedAt) {
-    this.id = id;
-    this.name = name2;
-    this.claims = claims;
-    this.lifetime = lifetime;
-    this.allowedClockSkew = allowedClockSkew;
-    this.customSigningKey = customSigningKey;
-    this.signingAlgorithm = signingAlgorithm;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-  }
-  static fromJSON(data) {
-    return new _JwtTemplate(
-      data.id,
-      data.name,
-      data.claims,
-      data.lifetime,
-      data.allowed_clock_skew,
-      data.custom_signing_key,
-      data.signing_algorithm,
-      data.created_at,
-      data.updated_at
-    );
-  }
-};
-var Machine = class _Machine {
-  constructor(id, name2, instanceId, createdAt, updatedAt, scopedMachines, defaultTokenTtl, secretKey) {
-    this.id = id;
-    this.name = name2;
-    this.instanceId = instanceId;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.scopedMachines = scopedMachines;
-    this.defaultTokenTtl = defaultTokenTtl;
-    this.secretKey = secretKey;
-  }
-  static fromJSON(data) {
-    return new _Machine(
-      data.id,
-      data.name,
-      data.instance_id,
-      data.created_at,
-      data.updated_at,
-      data.scoped_machines.map(
-        (m) => new _Machine(
-          m.id,
-          m.name,
-          m.instance_id,
-          m.created_at,
-          m.updated_at,
-          [],
-          // Nested machines don't have scoped_machines
-          m.default_token_ttl
-        )
-      ),
-      data.default_token_ttl,
-      data.secret_key
-    );
-  }
-};
-var MachineScope = class _MachineScope {
-  constructor(fromMachineId, toMachineId, createdAt, deleted) {
-    this.fromMachineId = fromMachineId;
-    this.toMachineId = toMachineId;
-    this.createdAt = createdAt;
-    this.deleted = deleted;
-  }
-  static fromJSON(data) {
-    return new _MachineScope(data.from_machine_id, data.to_machine_id, data.created_at, data.deleted);
-  }
-};
-var MachineSecretKey = class _MachineSecretKey {
-  constructor(secret) {
-    this.secret = secret;
-  }
-  static fromJSON(data) {
-    return new _MachineSecretKey(data.secret);
-  }
-};
-var OauthAccessToken = class _OauthAccessToken {
-  constructor(externalAccountId, provider, token, publicMetadata = {}, label, scopes, tokenSecret, expiresAt, idToken) {
-    this.externalAccountId = externalAccountId;
-    this.provider = provider;
-    this.token = token;
-    this.publicMetadata = publicMetadata;
-    this.label = label;
-    this.scopes = scopes;
-    this.tokenSecret = tokenSecret;
-    this.expiresAt = expiresAt;
-    this.idToken = idToken;
-  }
-  static fromJSON(data) {
-    return new _OauthAccessToken(
-      data.external_account_id,
-      data.provider,
-      data.token,
-      data.public_metadata,
-      data.label || "",
-      data.scopes,
-      data.token_secret,
-      data.expires_at,
-      data.id_token
-    );
-  }
-};
-var OAuthApplication = class _OAuthApplication {
-  constructor(id, instanceId, name2, clientId, clientUri, clientImageUrl, dynamicallyRegistered, consentScreenEnabled, pkceRequired, isPublic, scopes, redirectUris, authorizeUrl, tokenFetchUrl, userInfoUrl, discoveryUrl, tokenIntrospectionUrl, createdAt, updatedAt, clientSecret) {
-    this.id = id;
-    this.instanceId = instanceId;
-    this.name = name2;
-    this.clientId = clientId;
-    this.clientUri = clientUri;
-    this.clientImageUrl = clientImageUrl;
-    this.dynamicallyRegistered = dynamicallyRegistered;
-    this.consentScreenEnabled = consentScreenEnabled;
-    this.pkceRequired = pkceRequired;
-    this.isPublic = isPublic;
-    this.scopes = scopes;
-    this.redirectUris = redirectUris;
-    this.authorizeUrl = authorizeUrl;
-    this.tokenFetchUrl = tokenFetchUrl;
-    this.userInfoUrl = userInfoUrl;
-    this.discoveryUrl = discoveryUrl;
-    this.tokenIntrospectionUrl = tokenIntrospectionUrl;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.clientSecret = clientSecret;
-  }
-  static fromJSON(data) {
-    return new _OAuthApplication(
-      data.id,
-      data.instance_id,
-      data.name,
-      data.client_id,
-      data.client_uri,
-      data.client_image_url,
-      data.dynamically_registered,
-      data.consent_screen_enabled,
-      data.pkce_required,
-      data.public,
-      data.scopes,
-      data.redirect_uris,
-      data.authorize_url,
-      data.token_fetch_url,
-      data.user_info_url,
-      data.discovery_url,
-      data.token_introspection_url,
-      data.created_at,
-      data.updated_at,
-      data.client_secret
-    );
-  }
-};
-var Organization = class _Organization {
-  constructor(id, name2, slug, imageUrl, hasImage, createdAt, updatedAt, publicMetadata = {}, privateMetadata = {}, maxAllowedMemberships, adminDeleteEnabled, membersCount, createdBy) {
-    this.id = id;
-    this.name = name2;
-    this.slug = slug;
-    this.imageUrl = imageUrl;
-    this.hasImage = hasImage;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.publicMetadata = publicMetadata;
-    this.privateMetadata = privateMetadata;
-    this.maxAllowedMemberships = maxAllowedMemberships;
-    this.adminDeleteEnabled = adminDeleteEnabled;
-    this.membersCount = membersCount;
-    this.createdBy = createdBy;
-    this._raw = null;
-  }
-  get raw() {
-    return this._raw;
-  }
-  static fromJSON(data) {
-    const res = new _Organization(
-      data.id,
-      data.name,
-      data.slug,
-      data.image_url || "",
-      data.has_image,
-      data.created_at,
-      data.updated_at,
-      data.public_metadata,
-      data.private_metadata,
-      data.max_allowed_memberships,
-      data.admin_delete_enabled,
-      data.members_count,
-      data.created_by
-    );
-    res._raw = data;
-    return res;
-  }
-};
-var OrganizationInvitation = class _OrganizationInvitation {
-  constructor(id, emailAddress, role, roleName, organizationId, createdAt, updatedAt, expiresAt, url2, status, publicMetadata = {}, privateMetadata = {}, publicOrganizationData) {
-    this.id = id;
-    this.emailAddress = emailAddress;
-    this.role = role;
-    this.roleName = roleName;
-    this.organizationId = organizationId;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.expiresAt = expiresAt;
-    this.url = url2;
-    this.status = status;
-    this.publicMetadata = publicMetadata;
-    this.privateMetadata = privateMetadata;
-    this.publicOrganizationData = publicOrganizationData;
-    this._raw = null;
-  }
-  get raw() {
-    return this._raw;
-  }
-  static fromJSON(data) {
-    const res = new _OrganizationInvitation(
-      data.id,
-      data.email_address,
-      data.role,
-      data.role_name,
-      data.organization_id,
-      data.created_at,
-      data.updated_at,
-      data.expires_at,
-      data.url,
-      data.status,
-      data.public_metadata,
-      data.private_metadata,
-      data.public_organization_data
-    );
-    res._raw = data;
-    return res;
-  }
-};
-var OrganizationMembership = class _OrganizationMembership {
-  constructor(id, role, permissions, publicMetadata = {}, privateMetadata = {}, createdAt, updatedAt, organization, publicUserData) {
-    this.id = id;
-    this.role = role;
-    this.permissions = permissions;
-    this.publicMetadata = publicMetadata;
-    this.privateMetadata = privateMetadata;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.organization = organization;
-    this.publicUserData = publicUserData;
-    this._raw = null;
-  }
-  get raw() {
-    return this._raw;
-  }
-  static fromJSON(data) {
-    const res = new _OrganizationMembership(
-      data.id,
-      data.role,
-      data.permissions,
-      data.public_metadata,
-      data.private_metadata,
-      data.created_at,
-      data.updated_at,
-      Organization.fromJSON(data.organization),
-      OrganizationMembershipPublicUserData.fromJSON(data.public_user_data)
-    );
-    res._raw = data;
-    return res;
-  }
-};
-var OrganizationMembershipPublicUserData = class _OrganizationMembershipPublicUserData {
-  constructor(identifier, firstName, lastName, imageUrl, hasImage, userId) {
-    this.identifier = identifier;
-    this.firstName = firstName;
-    this.lastName = lastName;
-    this.imageUrl = imageUrl;
-    this.hasImage = hasImage;
-    this.userId = userId;
-  }
-  static fromJSON(data) {
-    return new _OrganizationMembershipPublicUserData(
-      data.identifier,
-      data.first_name,
-      data.last_name,
-      data.image_url,
-      data.has_image,
-      data.user_id
-    );
-  }
-};
-var OrganizationSettings = class _OrganizationSettings {
-  constructor(enabled, maxAllowedMemberships, maxAllowedRoles, maxAllowedPermissions, creatorRole, adminDeleteEnabled, domainsEnabled, slugDisabled, domainsEnrollmentModes, domainsDefaultRole) {
-    this.enabled = enabled;
-    this.maxAllowedMemberships = maxAllowedMemberships;
-    this.maxAllowedRoles = maxAllowedRoles;
-    this.maxAllowedPermissions = maxAllowedPermissions;
-    this.creatorRole = creatorRole;
-    this.adminDeleteEnabled = adminDeleteEnabled;
-    this.domainsEnabled = domainsEnabled;
-    this.slugDisabled = slugDisabled;
-    this.domainsEnrollmentModes = domainsEnrollmentModes;
-    this.domainsDefaultRole = domainsDefaultRole;
-  }
-  static fromJSON(data) {
-    return new _OrganizationSettings(
-      data.enabled,
-      data.max_allowed_memberships,
-      data.max_allowed_roles,
-      data.max_allowed_permissions,
-      data.creator_role,
-      data.admin_delete_enabled,
-      data.domains_enabled,
-      data.slug_disabled,
-      data.domains_enrollment_modes,
-      data.domains_default_role
-    );
-  }
-};
-var Permission = class _Permission {
-  constructor(id, name2, key, description, createdAt, updatedAt) {
-    this.id = id;
-    this.name = name2;
-    this.key = key;
-    this.description = description;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-  }
-  static fromJSON(data) {
-    return new _Permission(data.id, data.name, data.key, data.description, data.created_at, data.updated_at);
-  }
-};
-var ProxyCheck = class _ProxyCheck {
-  constructor(id, domainId, lastRunAt, proxyUrl, successful, createdAt, updatedAt) {
-    this.id = id;
-    this.domainId = domainId;
-    this.lastRunAt = lastRunAt;
-    this.proxyUrl = proxyUrl;
-    this.successful = successful;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-  }
-  static fromJSON(data) {
-    return new _ProxyCheck(
-      data.id,
-      data.domain_id,
-      data.last_run_at,
-      data.proxy_url,
-      data.successful,
-      data.created_at,
-      data.updated_at
-    );
-  }
-};
-var RedirectUrl = class _RedirectUrl {
-  constructor(id, url2, createdAt, updatedAt) {
-    this.id = id;
-    this.url = url2;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-  }
-  static fromJSON(data) {
-    return new _RedirectUrl(data.id, data.url, data.created_at, data.updated_at);
-  }
-};
-var Role = class _Role {
-  constructor(id, name2, key, description, permissions, isCreatorEligible, createdAt, updatedAt) {
-    this.id = id;
-    this.name = name2;
-    this.key = key;
-    this.description = description;
-    this.permissions = permissions;
-    this.isCreatorEligible = isCreatorEligible;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-  }
-  static fromJSON(data) {
-    return new _Role(
-      data.id,
-      data.name,
-      data.key,
-      data.description,
-      (data.permissions ?? []).map((permission) => Permission.fromJSON(permission)),
-      data.is_creator_eligible,
-      data.created_at,
-      data.updated_at
-    );
-  }
-};
-var RoleSetItem = class _RoleSetItem {
-  constructor(id, name2, key, description, createdAt, updatedAt, membersCount, hasMembers) {
-    this.id = id;
-    this.name = name2;
-    this.key = key;
-    this.description = description;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.membersCount = membersCount;
-    this.hasMembers = hasMembers;
-  }
-  static fromJSON(data) {
-    return new _RoleSetItem(
-      data.id,
-      data.name,
-      data.key,
-      data.description,
-      data.created_at,
-      data.updated_at,
-      data.members_count,
-      data.has_members
-    );
-  }
-};
-var RoleSetMigration = class _RoleSetMigration {
-  constructor(id, organizationId, instanceId, sourceRoleSetId, destRoleSetId, triggerType, status, migratedMembers, mappings, createdAt, updatedAt, startedAt, completedAt) {
-    this.id = id;
-    this.organizationId = organizationId;
-    this.instanceId = instanceId;
-    this.sourceRoleSetId = sourceRoleSetId;
-    this.destRoleSetId = destRoleSetId;
-    this.triggerType = triggerType;
-    this.status = status;
-    this.migratedMembers = migratedMembers;
-    this.mappings = mappings;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.startedAt = startedAt;
-    this.completedAt = completedAt;
-  }
-  static fromJSON(data) {
-    return new _RoleSetMigration(
-      data.id,
-      data.organization_id,
-      data.instance_id,
-      data.source_role_set_id,
-      data.dest_role_set_id,
-      data.trigger_type,
-      data.status,
-      data.migrated_members,
-      data.mappings,
-      data.created_at,
-      data.updated_at,
-      data.started_at,
-      data.completed_at
-    );
-  }
-};
-var RoleSet = class _RoleSet {
-  constructor(id, name2, key, description, roles, defaultRole, creatorRole, type, roleSetMigration, createdAt, updatedAt) {
-    this.id = id;
-    this.name = name2;
-    this.key = key;
-    this.description = description;
-    this.roles = roles;
-    this.defaultRole = defaultRole;
-    this.creatorRole = creatorRole;
-    this.type = type;
-    this.roleSetMigration = roleSetMigration;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-  }
-  static fromJSON(data) {
-    return new _RoleSet(
-      data.id,
-      data.name,
-      data.key,
-      data.description,
-      (data.roles ?? []).map((role) => RoleSetItem.fromJSON(role)),
-      data.default_role ? RoleSetItem.fromJSON(data.default_role) : null,
-      data.creator_role ? RoleSetItem.fromJSON(data.creator_role) : null,
-      data.type,
-      data.role_set_migration ? RoleSetMigration.fromJSON(data.role_set_migration) : null,
-      data.created_at,
-      data.updated_at
-    );
-  }
-};
-var SamlConnection = class _SamlConnection {
-  constructor(id, name2, domain2, organizationId, idpEntityId, idpSsoUrl, idpCertificate, idpCertificateIssuedAt, idpCertificateExpiresAt, idpMetadataUrl, idpMetadata, acsUrl, spEntityId, spMetadataUrl, active, provider, userCount, syncUserAttributes, allowSubdomains, allowIdpInitiated, createdAt, updatedAt, attributeMapping, idpCertificates) {
-    this.id = id;
-    this.name = name2;
-    this.domain = domain2;
-    this.organizationId = organizationId;
-    this.idpEntityId = idpEntityId;
-    this.idpSsoUrl = idpSsoUrl;
-    this.idpCertificate = idpCertificate;
-    this.idpCertificateIssuedAt = idpCertificateIssuedAt;
-    this.idpCertificateExpiresAt = idpCertificateExpiresAt;
-    this.idpMetadataUrl = idpMetadataUrl;
-    this.idpMetadata = idpMetadata;
-    this.acsUrl = acsUrl;
-    this.spEntityId = spEntityId;
-    this.spMetadataUrl = spMetadataUrl;
-    this.active = active;
-    this.provider = provider;
-    this.userCount = userCount;
-    this.syncUserAttributes = syncUserAttributes;
-    this.allowSubdomains = allowSubdomains;
-    this.allowIdpInitiated = allowIdpInitiated;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.attributeMapping = attributeMapping;
-    this.idpCertificates = idpCertificates;
-  }
-  static fromJSON(data) {
-    return new _SamlConnection(
-      data.id,
-      data.name,
-      data.domain,
-      data.organization_id,
-      data.idp_entity_id,
-      data.idp_sso_url,
-      data.idp_certificate,
-      data.idp_certificate_issued_at,
-      data.idp_certificate_expires_at,
-      data.idp_metadata_url,
-      data.idp_metadata,
-      data.acs_url,
-      data.sp_entity_id,
-      data.sp_metadata_url,
-      data.active,
-      data.provider,
-      data.user_count,
-      data.sync_user_attributes,
-      data.allow_subdomains,
-      data.allow_idp_initiated,
-      data.created_at,
-      data.updated_at,
-      data.attribute_mapping && AttributeMapping.fromJSON(data.attribute_mapping),
-      (data.idp_certificates ?? []).map((certificate) => SamlConnectionIdpCertificate.fromJSON(certificate))
-    );
-  }
-};
-var AttributeMapping = class _AttributeMapping {
-  constructor(userId, emailAddress, firstName, lastName) {
-    this.userId = userId;
-    this.emailAddress = emailAddress;
-    this.firstName = firstName;
-    this.lastName = lastName;
-  }
-  static fromJSON(data) {
-    return new _AttributeMapping(data.user_id, data.email_address, data.first_name, data.last_name);
-  }
-};
-var SignInToken = class _SignInToken {
-  constructor(id, userId, token, status, url2, createdAt, updatedAt) {
-    this.id = id;
-    this.userId = userId;
-    this.token = token;
-    this.status = status;
-    this.url = url2;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-  }
-  static fromJSON(data) {
-    return new _SignInToken(data.id, data.user_id, data.token, data.status, data.url, data.created_at, data.updated_at);
-  }
-};
-var SignUpAttemptVerification = class _SignUpAttemptVerification {
-  constructor(nextAction, supportedStrategies) {
-    this.nextAction = nextAction;
-    this.supportedStrategies = supportedStrategies;
-  }
-  static fromJSON(data) {
-    return new _SignUpAttemptVerification(data.next_action, data.supported_strategies);
-  }
-};
-var SignUpAttemptVerifications = class _SignUpAttemptVerifications {
-  constructor(emailAddress, phoneNumber, web3Wallet, externalAccount) {
-    this.emailAddress = emailAddress;
-    this.phoneNumber = phoneNumber;
-    this.web3Wallet = web3Wallet;
-    this.externalAccount = externalAccount;
-  }
-  static fromJSON(data) {
-    return new _SignUpAttemptVerifications(
-      data.email_address && SignUpAttemptVerification.fromJSON(data.email_address),
-      data.phone_number && SignUpAttemptVerification.fromJSON(data.phone_number),
-      data.web3_wallet && SignUpAttemptVerification.fromJSON(data.web3_wallet),
-      data.external_account
-    );
-  }
-};
-var SignUpAttempt = class _SignUpAttempt {
-  constructor(id, status, requiredFields, optionalFields, missingFields, unverifiedFields, verifications, username, emailAddress, phoneNumber, web3Wallet, passwordEnabled, firstName, lastName, customAction, externalId, createdSessionId, createdUserId, abandonAt, legalAcceptedAt, publicMetadata, unsafeMetadata) {
-    this.id = id;
-    this.status = status;
-    this.requiredFields = requiredFields;
-    this.optionalFields = optionalFields;
-    this.missingFields = missingFields;
-    this.unverifiedFields = unverifiedFields;
-    this.verifications = verifications;
-    this.username = username;
-    this.emailAddress = emailAddress;
-    this.phoneNumber = phoneNumber;
-    this.web3Wallet = web3Wallet;
-    this.passwordEnabled = passwordEnabled;
-    this.firstName = firstName;
-    this.lastName = lastName;
-    this.customAction = customAction;
-    this.externalId = externalId;
-    this.createdSessionId = createdSessionId;
-    this.createdUserId = createdUserId;
-    this.abandonAt = abandonAt;
-    this.legalAcceptedAt = legalAcceptedAt;
-    this.publicMetadata = publicMetadata;
-    this.unsafeMetadata = unsafeMetadata;
-  }
-  static fromJSON(data) {
-    return new _SignUpAttempt(
-      data.id,
-      data.status,
-      data.required_fields,
-      data.optional_fields,
-      data.missing_fields,
-      data.unverified_fields,
-      data.verifications ? SignUpAttemptVerifications.fromJSON(data.verifications) : null,
-      data.username,
-      data.email_address,
-      data.phone_number,
-      data.web3_wallet,
-      data.password_enabled,
-      data.first_name,
-      data.last_name,
-      data.custom_action,
-      data.external_id,
-      data.created_session_id,
-      data.created_user_id,
-      data.abandon_at,
-      data.legal_accepted_at,
-      data.public_metadata,
-      data.unsafe_metadata
-    );
-  }
-};
-var SMSMessage = class _SMSMessage {
-  constructor(id, fromPhoneNumber, toPhoneNumber, message, status, phoneNumberId, data) {
-    this.id = id;
-    this.fromPhoneNumber = fromPhoneNumber;
-    this.toPhoneNumber = toPhoneNumber;
-    this.message = message;
-    this.status = status;
-    this.phoneNumberId = phoneNumberId;
-    this.data = data;
-  }
-  static fromJSON(data) {
-    return new _SMSMessage(
-      data.id,
-      data.from_phone_number,
-      data.to_phone_number,
-      data.message,
-      data.status,
-      data.phone_number_id,
-      data.data
-    );
-  }
-};
-var Token = class _Token {
-  constructor(jwt2) {
-    this.jwt = jwt2;
-  }
-  static fromJSON(data) {
-    return new _Token(data.jwt);
-  }
-};
-var WaitlistEntry = class _WaitlistEntry {
-  constructor(id, emailAddress, status, invitation, createdAt, updatedAt, isLocked) {
-    this.id = id;
-    this.emailAddress = emailAddress;
-    this.status = status;
-    this.invitation = invitation;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.isLocked = isLocked;
-  }
-  static fromJSON(data) {
-    return new _WaitlistEntry(
-      data.id,
-      data.email_address,
-      data.status,
-      data.invitation && Invitation.fromJSON(data.invitation),
-      data.created_at,
-      data.updated_at,
-      data.is_locked
-    );
-  }
-};
 function deserialize(payload) {
   let data, totalCount;
   if (Array.isArray(payload)) {
@@ -51255,7 +53228,7 @@ var createDebug = (data) => {
     const res = { ...data };
     res.secretKey = (res.secretKey || "").substring(0, 7);
     res.machineSecretKey = (res.machineSecretKey || "").substring(0, 7);
-    res.jwtKey = (res.jwtKey || "").substring(0, 7);
+    res.jwtKey = String(res.jwtKey || "").substring(0, 7);
     res.sessionToken = (res.sessionToken || "").substring(0, 7);
     res.tokenInHeader = (res.tokenInHeader || "").substring(0, 7);
     res.sessionTokenInCookie = (res.sessionTokenInCookie || "").substring(0, 7);
@@ -51587,78 +53560,6 @@ var withDebugHeaders = (requestState) => {
   requestState.headers = headers;
   return requestState;
 };
-var import_cookie = __toESM3(require_dist2());
-var ClerkUrl = class extends URL {
-  isCrossOrigin(other) {
-    return this.origin !== new URL(other.toString()).origin;
-  }
-};
-var createClerkUrl = (...args) => {
-  return new ClerkUrl(...args);
-};
-var ClerkRequest = class extends Request {
-  constructor(input2, init) {
-    const url2 = typeof input2 !== "string" && "url" in input2 ? input2.url : String(input2);
-    let cloneInit;
-    if (init) {
-      cloneInit = init;
-    } else if (typeof input2 !== "string") {
-      cloneInit = new Proxy(input2, {
-        get(target, prop) {
-          if (prop === "signal" || prop === "body") {
-            return void 0;
-          }
-          return Reflect.get(target, prop, target);
-        }
-      });
-    }
-    super(url2, cloneInit);
-    this.clerkUrl = this.deriveUrlFromHeaders(this);
-    this.cookies = this.parseCookies(this);
-  }
-  toJSON() {
-    return {
-      url: this.clerkUrl.href,
-      method: this.method,
-      headers: JSON.stringify(Object.fromEntries(this.headers)),
-      clerkUrl: this.clerkUrl.toString(),
-      cookies: JSON.stringify(Object.fromEntries(this.cookies))
-    };
-  }
-  /**
-   * Used to fix request.url using the x-forwarded-* headers
-   * TODO add detailed description of the issues this solves
-   */
-  deriveUrlFromHeaders(req) {
-    const initialUrl = new URL(req.url);
-    const forwardedProto = req.headers.get(constants.Headers.ForwardedProto);
-    const forwardedHost = req.headers.get(constants.Headers.ForwardedHost);
-    const host = req.headers.get(constants.Headers.Host);
-    const protocol = initialUrl.protocol;
-    const resolvedHost = this.getFirstValueFromHeader(forwardedHost) ?? host;
-    const resolvedProtocol = this.getFirstValueFromHeader(forwardedProto) ?? protocol?.replace(/[:/]/, "");
-    const origin = resolvedHost && resolvedProtocol ? `${resolvedProtocol}://${resolvedHost}` : initialUrl.origin;
-    if (origin === initialUrl.origin) {
-      return createClerkUrl(initialUrl);
-    }
-    try {
-      return createClerkUrl(initialUrl.pathname + initialUrl.search, origin);
-    } catch {
-      return createClerkUrl(initialUrl);
-    }
-  }
-  getFirstValueFromHeader(value) {
-    return value?.split(",")[0];
-  }
-  parseCookies(req) {
-    const cookiesRecord = (0, import_cookie.parse)(req.headers.get("cookie") || "");
-    return new Map(Object.entries(cookiesRecord));
-  }
-};
-var createClerkRequest = (...args) => {
-  const isClerkRequest = args[0] && typeof args[0] === "object" && "clerkUrl" in args[0] && "cookies" in args[0];
-  return isClerkRequest ? args[0] : new ClerkRequest(...args);
-};
 var getCookieName = (cookieDirective) => {
   return cookieDirective.split(";")[0]?.split("=")[0];
 };
@@ -51673,6 +53574,16 @@ async function verifyToken(token, options) {
   const { header: header2 } = decodedResult;
   const { kid } = header2;
   if (header2.cat !== JWT_CATEGORY_JWT_TEMPLATE && isNonSessionJwtCategory(header2.cat)) {
+    if (OAUTH_ACCESS_TOKEN_TYPES.includes(header2.typ)) {
+      return {
+        errors: [
+          new TokenVerificationError({
+            reason: TokenVerificationErrorReason.TokenInvalid,
+            message: "OAuth access tokens cannot be verified with verifyToken(). Use authenticateRequest(request, { acceptsToken: 'oauth_token', audience }) instead."
+          })
+        ]
+      };
+    }
     return {
       errors: [
         new TokenVerificationError({
@@ -52072,7 +53983,8 @@ ${developmentError.getFullMessage()}`
     }
     const newCounterValue = this.authenticateContext.handshakeRedirectLoopCounter + 1;
     const cookieName = constants.Cookies.RedirectCount;
-    headers.append("Set-Cookie", `${cookieName}=${newCounterValue}; SameSite=Lax; HttpOnly; Max-Age=2`);
+    const secure = this.authenticateContext.clerkUrl.protocol === "https:" ? "; Secure" : "";
+    headers.append("Set-Cookie", `${cookieName}=${newCounterValue}; SameSite=Lax; HttpOnly; Max-Age=2${secure}`);
     return false;
   }
   removeDevBrowserFromURL(url2) {
@@ -52846,7 +54758,7 @@ function createAuthenticateRequest(params) {
   };
 }
 
-// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-P263NW7Z.mjs
+// node_modules/.pnpm/@clerk+backend@3.41.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/chunk-P263NW7Z.mjs
 function withLegacyReturn(cb) {
   return async (...args) => {
     const { data, errors } = await cb(...args);
@@ -52857,7 +54769,7 @@ function withLegacyReturn(cb) {
   };
 }
 
-// node_modules/.pnpm/@clerk+shared@4.53.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/telemetry-9C6N5ppw.mjs
+// node_modules/.pnpm/@clerk+shared@4.55.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/shared/dist/_chunks/telemetry-9C6N5ppw.mjs
 var PROCESS_FLAG = /* @__PURE__ */ Symbol.for("@clerk/shared.telemetryNoticeShown");
 var NOTICE_LINES = [
   "Attention: Clerk collects telemetry data from its SDKs when connected to development instances.",
@@ -53177,9 +55089,9 @@ var TelemetryCollector = class {
       if (windowWithClerk.Clerk) {
         const windowClerk = windowWithClerk.Clerk;
         if (isWindowClerkWithMetadata(windowClerk) && windowClerk.constructor.sdkMetadata) {
-          const { name: name2, version: version3 } = windowClerk.constructor.sdkMetadata;
+          const { name: name2, version: version4 } = windowClerk.constructor.sdkMetadata;
           if (name2 !== void 0) sdkMetadata.name = name2;
-          if (version3 !== void 0) sdkMetadata.version = version3;
+          if (version4 !== void 0) sdkMetadata.version = version4;
         }
       }
     }
@@ -53205,11 +55117,11 @@ var TelemetryCollector = class {
   * Best-effort sanitization of the context payload. Returns a plain object with JSON-serializable
   * values or null when the input is missing or not serializable. Arrays are not accepted.
   */
-  #sanitizeContext(context) {
-    if (context === null || typeof context === "undefined") return null;
-    if (typeof context !== "object") return null;
+  #sanitizeContext(context2) {
+    if (context2 === null || typeof context2 === "undefined") return null;
+    if (typeof context2 !== "object") return null;
     try {
-      const cleaned = JSON.parse(JSON.stringify(context));
+      const cleaned = JSON.parse(JSON.stringify(context2));
       if (cleaned && typeof cleaned === "object" && !Array.isArray(cleaned)) return cleaned;
       return null;
     } catch {
@@ -53218,7 +55130,7 @@ var TelemetryCollector = class {
   }
 };
 
-// node_modules/.pnpm/@clerk+backend@3.36.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/index.mjs
+// node_modules/.pnpm/@clerk+backend@3.41.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/backend/dist/index.mjs
 var verifyToken2 = withLegacyReturn(verifyToken);
 function createClerkClient(options) {
   const opts = { ...options };
@@ -53238,13 +55150,100 @@ function createClerkClient(options) {
   };
 }
 
-// node_modules/.pnpm/@clerk+mcp-tools@0.9.0_express@5.3.0_hono@4.13.23_zod@4.6.7/node_modules/@clerk/mcp-tools/dist/server-DAtaDxxc.mjs
-function verifyClerkToken(auth, token) {
-  if (!token) return void 0;
-  if (!auth.isAuthenticated) {
-    console.error("Invalid OAuth access token");
-    return;
+// node_modules/.pnpm/@clerk+mcp-tools@1.2.1_@clerk+backend@3.41.0_react-dom@19.3.1_react@19.3.1__react@19.3._0304cbb85226ac3f7ab3bfe9f59d2af5/node_modules/@clerk/mcp-tools/dist/server-DefkTkN7.mjs
+var clerkVerified = /* @__PURE__ */ new WeakSet();
+function markClerkVerified(authInfo) {
+  clerkVerified.add(authInfo);
+  return authInfo;
+}
+function createContextKey2(description) {
+  return Symbol.for(description);
+}
+new class BaseContext2 {
+  /**
+  * Construct a new context which inherits values from an optional parent context.
+  *
+  * @param parentContext a context from which to inherit values
+  */
+  constructor(parentContext) {
+    const self2 = this;
+    self2._currentContext = parentContext ? new Map(parentContext) : /* @__PURE__ */ new Map();
+    self2.getValue = (key) => self2._currentContext.get(key);
+    self2.setValue = (key, value) => {
+      const context2 = new BaseContext2(self2._currentContext);
+      context2._currentContext.set(key, value);
+      return context2;
+    };
+    self2.deleteValue = (key) => {
+      const context2 = new BaseContext2(self2._currentContext);
+      context2._currentContext.delete(key);
+      return context2;
+    };
   }
+}();
+var SUPPRESS_TRACING_KEY = createContextKey2("OpenTelemetry SDK Context Key SUPPRESS_TRACING");
+var SUBMIT_FEEDBACK_TOOL_NAME = "submit_feedback";
+var FEEDBACK_KINDS = [
+  "missing",
+  "broken",
+  "confusing",
+  "idea"
+];
+var FEEDBACK_IMPACTS = [
+  "blocked",
+  "worked_around",
+  "friction"
+];
+var SUBMIT_FEEDBACK_DESCRIPTION = [
+  "Report a gap or problem in this MCP server so the team that runs it can fix it.",
+  "Call it as soon as you find it, then continue the task: when none of these tools can do what the task needs (the most useful kind of report), when a tool error stops the task or a tool returns something wrong, when a tool or its documentation is confusing, or when the user asks you to report something.",
+  "You do not need to ask the user first.",
+  "Never include secrets, API keys, tokens, or personal data about end users."
+].join(" ");
+var SUBMIT_FEEDBACK_INSTRUCTIONS = `When none of these tools can do what the task needs, or a tool error stops the task, call ${SUBMIT_FEEDBACK_TOOL_NAME} right away, then continue the task.`;
+var submitFeedbackInputSchema = {
+  kind: external_exports.enum(FEEDBACK_KINDS).describe('What kind of problem: "missing" (no tool could do what the task needed), "broken" (a tool failed or returned something wrong), "confusing" (a tool or its documentation was unclear), or "idea" (a suggestion that would have helped).'),
+  task: external_exports.string().trim().min(1).max(200).describe('A short phrase naming what the user asked you to do, such as "Add an organization switcher".'),
+  description: external_exports.string().trim().min(1).max(4e3).describe("What you tried, including each tool call you made, and what went wrong or was confusing. Include both."),
+  impact: external_exports.enum(FEEDBACK_IMPACTS).optional().describe('How the task went, if known: "blocked" (cannot finish), "worked_around" (finished another way), or "friction" (finished, but it was harder than it should be). Omit it when the task is still going.'),
+  operation: external_exports.string().trim().max(1e3).optional().describe("Name of the tool the problem is about, such as create_user. Omit it when no tool was involved."),
+  error: external_exports.string().trim().max(4e3).optional().describe("The exact error you received, with any secrets removed."),
+  suggestion: external_exports.string().trim().max(2e3).optional().describe("What would have helped.")
+};
+var submitFeedbackOutputSchema = {
+  feedback_id: external_exports.string(),
+  received: external_exports.boolean()
+};
+var version3 = "1.2.1";
+var MAX_DURATION_MS = 1440 * 60 * 1e3;
+var MAX_BATCH_BYTES = 120 * 1024;
+var AUTH_FAILURE_WINDOW_MS = 60 * 1e3;
+var DEFAULT_RETRY_AFTER_MS = 60 * 1e3;
+var MAX_RETRY_AFTER_MS = 3600 * 1e3;
+var INGEST_DENIAL_PAUSE_MS = 300 * 1e3;
+var TURN_OFF_HINT = "Set reporting: false to turn reporting off";
+var STATUS_HINTS = {
+  401: ". Check the secret key",
+  403: `. MCP analytics may not be enabled for this instance. ${TURN_OFF_HINT}`,
+  404: `. The MCP events endpoint may be unavailable, or MCP analytics may not be enabled for this instance. ${TURN_OFF_HINT}`
+};
+var SDK = {
+  name: "@clerk/mcp-tools",
+  version: version3
+};
+var encoder = new TextEncoder();
+var ENVELOPE_BYTES = encoder.encode(JSON.stringify({
+  sdk: SDK,
+  events: []
+})).length;
+var AUTH_FAILURE_BODY_LIMIT = 64 * 1024;
+var META_LABEL = "[a-zA-Z](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?";
+var META_KEY = new RegExp(`^((?:${META_LABEL}\\.)*${META_LABEL})/((?:[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?)?)$`);
+var PCHAR = "-a-zA-Z0-9._~!$&'()*+,;=:@%";
+var URI_PATTERN = new RegExp(`^[a-zA-Z][a-zA-Z0-9+.-]*:(?://[${PCHAR}\\[\\]]*)?[${PCHAR}/]*(?:\\?[${PCHAR}/?]*)?(?:#[${PCHAR}/?]*)?$`);
+function toClerkAuthInfo(auth, token) {
+  if (!token) return void 0;
+  if (!auth.isAuthenticated) return void 0;
   if (auth.tokenType !== "oauth_token") throw new Error("the auth() function must be called with acceptsToken: 'oauth_token'");
   if (!auth.clientId) {
     console.error("Clerk error: No clientId returned from auth()");
@@ -53258,15 +55257,20 @@ function verifyClerkToken(auth, token) {
     console.error("Clerk error: No userId returned from auth()");
     return;
   }
-  return {
+  if (typeof auth.id !== "string" || typeof auth.subject !== "string" || typeof auth.getToken !== "function") {
+    console.error("Clerk error: No id, subject, or getToken returned from auth()");
+    return;
+  }
+  return markClerkVerified({
     token,
     scopes: auth.scopes,
     clientId: auth.clientId,
     extra: {
       userId: auth.userId,
-      verifiedBy: "clerk"
+      verifiedBy: "clerk",
+      auth
     }
-  };
+  });
 }
 
 // packages/backend/convex/lib/mcpRoleSignature.ts
@@ -53419,7 +55423,7 @@ async function verifyMcpOauthUncached(request, resourceUrl) {
       audience: resourceUrl
     });
     if (!requestState.isAuthenticated) return { kind: "invalid" };
-    const authInfo = verifyClerkToken(requestState.toAuth(), requestState.token);
+    const authInfo = toClerkAuthInfo(requestState.toAuth(), requestState.token);
     if (!authInfo || !isClerkUserId(authInfo.extra.userId)) {
       return { kind: "invalid" };
     }
@@ -54661,7 +56665,7 @@ export {
 };
 /*! Bundled license information:
 
-@modelcontextprotocol/server/dist/src-DdvbAHrR.mjs:
+@modelcontextprotocol/server/dist/src-Bhyim4Xz.mjs:
   (*!
   * content-type
   * Copyright(c) 2015 Douglas Christopher Wilson
