@@ -55,7 +55,7 @@ import { MenuButton, type ShellProfile } from "./AppMenu";
 import { chipAfterSwipe } from "./chipSwipe";
 import { friendlyError, reportError } from "./ErrorReporting";
 import { playCompleteSound, triggerFeedback } from "./feedback";
-import { readShellLocation, writeShellLocation } from "./shellLocation";
+import { nextTaskSlice, readShellLocation, writeShellLocation } from "./shellLocation";
 import { MenuPageView, type BuildInfo } from "./MenuPages";
 import { SectionMeter } from "./SectionMeter";
 import { ProductRow } from "./Row";
@@ -605,6 +605,14 @@ export function Shell({
   const [slide, setSlide] = useState<"left" | "right" | "none">("none");
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const openedFromUrl = useRef(false);
+  const [pendingTaskId, setPendingTaskId] = useState<string | undefined>(initialLocation.taskId);
+  const triedTaskSlices = useRef<Chip[]>([]);
+  const searchedBeforeSettle = useRef(false);
+  const searchSecondPass = useRef(false);
+  const [boardSettled, setBoardSettled] = useState(false);
+  const [searchPass, setSearchPass] = useState(0);
+  const acceptedChip = useRef<Chip | null>(null);
+  const acceptedBoard = useRef<BoardSlice | null>(null);
   const visibleViewportHeight = useVisibleViewportHeight();
   const [clock, setClock] = useState(() => Date.now());
   const [revealed, setRevealed] = useState<{ id: string; side: "left" | "right" } | null>(null);
@@ -780,14 +788,19 @@ export function Shell({
     const { chip: currentChip, groupId: currentGroup } = refreshArgs.current;
     let cancelled = false;
     slicedAt.current = Date.now();
-    void refreshBoard.current({
-      tab: chipTab(currentChip),
-      timezone: TIMEZONE,
-      ...(currentGroup ? { groupId: currentGroup } : {}),
-    }).catch((caught: unknown) => {
-      if (cancelled || currentChip === "events") return;
-      setError(friendlyError(caught, "Could not refresh the board"));
-    });
+    void refreshBoard
+      .current({
+        tab: chipTab(currentChip),
+        timezone: TIMEZONE,
+        ...(currentGroup ? { groupId: currentGroup } : {}),
+      })
+      .catch((caught: unknown) => {
+        if (cancelled || currentChip === "events") return;
+        setError(friendlyError(caught, "Could not refresh the board"));
+      })
+      .finally(() => {
+        if (!cancelled) setBoardSettled(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -936,17 +949,55 @@ export function Shell({
       menuPage: menuPage ?? undefined,
       selectedId: selected?.id,
       form: form ?? undefined,
+      taskId: pendingTaskId,
     });
-  }, [destination, chip, groupId, selectedGroupId, menuPage, selected?.id, form]);
+  }, [destination, chip, groupId, selectedGroupId, menuPage, selected?.id, form, pendingTaskId]);
 
   useEffect(() => {
     if (openedFromUrl.current || !board) return;
-    const taskId = new URLSearchParams(window.location.search).get("task");
+    const taskId = pendingTaskId;
     if (taskId) {
+      // A chip change can leave the previous slice on screen until the new
+      // subscription arrives. Do not treat that board as the next slice.
+      if (acceptedChip.current !== null && acceptedChip.current !== chip && board === acceptedBoard.current) {
+        return;
+      }
+      acceptedChip.current = chip;
+      acceptedBoard.current = board;
+      if (!boardSettled) searchedBeforeSettle.current = true;
       const task = board.tasks.find((item) => String(item.id) === taskId);
-      if (!task) return;
-      openedFromUrl.current = true;
-      openRow(taskToRow(task, locallySeen, Date.now(), board.defaultGroupId));
+      if (task) {
+        openedFromUrl.current = true;
+        setPendingTaskId(undefined);
+        if (destination !== "tasks") setDestination("tasks");
+        openRow(taskToRow(task, locallySeen, Date.now(), board.defaultGroupId));
+        return;
+      }
+      if (!triedTaskSlices.current.includes(chip)) {
+        triedTaskSlices.current = [...triedTaskSlices.current, chip];
+      }
+      const next = nextTaskSlice(triedTaskSlices.current);
+      if (next) {
+        if (destination !== "tasks") setDestination("tasks");
+        setChip(next);
+      } else if (!boardSettled) {
+        // The first snapshots can predate the ready-time board reconcile.
+        // Wait for it before concluding the task is gone.
+      } else if (searchedBeforeSettle.current && !searchSecondPass.current) {
+        // Some slices were searched on pre-reconcile snapshots: search once
+        // more on the settled board, in case the task appeared on a slice
+        // already passed. The stale-slice guard stays armed so the second
+        // pass never trusts the previous slice's board.
+        searchSecondPass.current = true;
+        setSearchPass((pass) => pass + 1);
+        triedTaskSlices.current = [];
+        if (chip !== initialLocation.chip) setChip(initialLocation.chip);
+      } else {
+        // No slice contains it (deleted or filtered out). Drop the id and
+        // return to the slice the visit started on instead of Monthly.
+        setPendingTaskId(undefined);
+        if (chip !== initialLocation.chip) setChip(initialLocation.chip);
+      }
       return;
     }
     if (!initialLocation.selectedId || destination !== "tasks") return;
@@ -954,7 +1005,7 @@ export function Shell({
     if (!row) return;
     openedFromUrl.current = true;
     openRow(row);
-  }, [board, destination, initialLocation.selectedId, locallySeen, rows]);
+  }, [board, boardSettled, chip, destination, initialLocation.chip, initialLocation.selectedId, locallySeen, pendingTaskId, rows, searchPass]);
 
   const selectedGroup = groups.find((group) => group.id === selectedGroupId);
   const filterGroup = groups.find((group) => group.id === groupId);

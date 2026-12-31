@@ -47,6 +47,23 @@ describe("mobile web shell", () => {
     expect(manifest.icons.some((icon) => icon.purpose === "maskable")).toBe(true);
   });
 
+  it("points install shortcuts at shell routes", () => {
+    const manifest = JSON.parse(read("public/manifest.webmanifest")) as {
+      shortcuts: Array<{ name: string; url: string }>;
+    };
+    expect(manifest.shortcuts).toEqual([
+      expect.objectContaining({ name: "New task", url: "/?view=tasks&form=task" }),
+      expect.objectContaining({ name: "Messages", url: "/?view=messages" }),
+    ]);
+  });
+
+  it("opens the notification URL when the focused window cannot navigate", () => {
+    const worker = read("public/sw.js");
+    expect(worker).toContain("async function openNotificationUrl");
+    expect(worker).toContain("await clients.openWindow(url)");
+    expect(worker).toContain("event.waitUntil(openNotificationUrl(self.clients, self.location.origin, url))");
+  });
+
   it("pre-caches hashed assets and honours motion and data-saving preferences", () => {
     expect(read("public/sw.js")).toContain('const ASSETS = "__MANAGER_ASSET_LIST__";');
     const styles = read("../../packages/ui/src/styles.css");

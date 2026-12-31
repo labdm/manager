@@ -45,7 +45,8 @@ vi.mock("convex/react", async () => {
       }, []);
       state.subscriptions.push({ query, args });
       if (args === "skip") return { status: "pending" };
-      const result = state.queries.get(query);
+      const stored = state.queries.get(query);
+      const result = typeof stored === "function" ? stored(args) : stored;
       if (result instanceof Error) return { status: "error", error: result };
       if (result === undefined) return { status: "error", error: new Error("function not deployed") };
       return { status: "success", data: result };
@@ -325,6 +326,139 @@ describe("signed-in shell", () => {
           (call.args as { tab?: string }).tab === "daily",
       ),
     ).toBe(true);
+  });
+
+  it("opens a reminder on the slice that contains the task", async () => {
+    const dailyId = "daily-1" as Id<"tasks">;
+    state.queries.set(boardReadRef, (args: { tab?: string }) => {
+      if (args.tab !== "daily") {
+        return { tasks: [], progressions: [], quests: [], alerts: [], questions: [] };
+      }
+      return {
+        tasks: [
+          {
+            id: dailyId,
+            title: "Take medicine",
+            done: false,
+            dueAt: null,
+            origin: "self",
+            seenAt: 1,
+            routineKind: "daily",
+          },
+        ],
+        progressions: [],
+        quests: [],
+        alerts: [],
+        questions: [],
+      };
+    });
+    window.history.replaceState({}, "", "/?task=daily-1");
+    render(<Shell />);
+
+    expect(await screen.findByRole("heading", { name: "Take medicine" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Daily", selected: true })).toBeTruthy();
+    expect(destinationButton("Tasks").getAttribute("aria-current")).toBe("page");
+    expect(
+      state.subscriptions.some(
+        (call) =>
+          call.query === boardReadRef &&
+          call.args !== "skip" &&
+          (call.args as { tab?: string }).tab === "daily",
+      ),
+    ).toBe(true);
+  });
+
+  it("returns to the starting slice when a reminder task is gone", async () => {
+    state.queries.set(boardReadRef, () => ({
+      tasks: [],
+      progressions: [],
+      quests: [],
+      alerts: [],
+      questions: [],
+    }));
+    window.history.replaceState({}, "", "/?task=missing-1&tab=weekly");
+    render(<Shell />);
+
+    // The search walks every slice, then drops the id and restores Weekly.
+    await waitFor(() => {
+      expect(new URLSearchParams(window.location.search).get("task")).toBeNull();
+      expect(screen.getByRole("tab", { name: "Weekly", selected: true })).toBeTruthy();
+    });
+  });
+
+  it("waits for the board reconcile before giving up on a reminder", async () => {
+    let reconciled = false;
+    let finishReconcile: () => void = () => undefined;
+    state.mutations.set(
+      boardSliceRef,
+      vi.fn(
+        () =>
+          new Promise((resolve) => {
+            finishReconcile = () => resolve(board);
+          }),
+      ),
+    );
+    state.queries.set(boardReadRef, (args: { tab?: string }) => {
+      if (!reconciled || args.tab !== "monthly") {
+        return { tasks: [], progressions: [], quests: [], alerts: [], questions: [] };
+      }
+      return {
+        tasks: [
+          {
+            id: "monthly-1" as Id<"tasks">,
+            title: "Pay rent",
+            done: false,
+            dueAt: null,
+            origin: "self",
+            seenAt: 1,
+            routineKind: "monthly",
+          },
+        ],
+        progressions: [],
+        quests: [],
+        alerts: [],
+        questions: [],
+      };
+    });
+    window.history.replaceState({}, "", "/?task=monthly-1");
+    render(<Shell />);
+
+    // The search walks to Monthly and waits there, id still in the URL,
+    // instead of concluding the task is gone before reconcile lands.
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "Monthly", selected: true })).toBeTruthy(),
+    );
+    expect(new URLSearchParams(window.location.search).get("task")).toBe("monthly-1");
+
+    reconciled = true;
+    act(() => finishReconcile());
+    expect(await screen.findByRole("heading", { name: "Pay rent" })).toBeTruthy();
+  });
+
+  it("opens the task form from the compose shortcut", async () => {
+    window.history.replaceState({}, "", "/?compose=task");
+    render(<Shell />);
+
+    expect(await screen.findByRole("region", { name: "New task" })).toBeTruthy();
+    expect(destinationButton("Tasks").getAttribute("aria-current")).toBe("page");
+  });
+
+  it("opens Messages from the tab shortcut without treating it as a chip", async () => {
+    window.history.replaceState({}, "", "/?tab=messages");
+    render(<Shell />);
+
+    expect(await screen.findByRole("region", { name: "Messages" })).toBeTruthy();
+    expect(destinationButton("Messages").getAttribute("aria-current")).toBe("page");
+    await waitFor(() =>
+      expect(
+        state.subscriptions.some(
+          (call) =>
+            call.query === boardReadRef &&
+            call.args !== "skip" &&
+            (call.args as { tab?: string }).tab === "tasks",
+        ),
+      ).toBe(true),
+    );
   });
 
   it("opens Settings from the left menu drawer and closes the drawer", async () => {

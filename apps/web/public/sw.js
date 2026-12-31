@@ -99,17 +99,27 @@ self.addEventListener("push", (event) => {
   );
 });
 
+async function openNotificationUrl(clients, origin, url) {
+  const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
+  for (const client of windows) {
+    if (!client.url.startsWith(origin) || typeof client.focus !== "function") continue;
+    const focused = await client.focus().catch(() => null);
+    const target = focused ?? client;
+    if (typeof target.navigate === "function") {
+      try {
+        if ((await target.navigate(url)) !== null) return;
+      } catch {
+        // navigate can reject. Open the URL in a window instead.
+      }
+    }
+    await clients.openWindow(url);
+    return;
+  }
+  await clients.openWindow(url);
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = new URL(event.notification.data?.url || "/", self.location.origin).href;
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      for (const client of clients) {
-        if (client.url.startsWith(self.location.origin) && "focus" in client) {
-          return client.focus().then((focused) => focused.navigate?.(url));
-        }
-      }
-      return self.clients.openWindow(url);
-    }),
-  );
+  event.waitUntil(openNotificationUrl(self.clients, self.location.origin, url));
 });
