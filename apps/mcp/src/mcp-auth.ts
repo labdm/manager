@@ -1,5 +1,5 @@
 import { createClerkClient } from "@clerk/backend";
-import { verifyClerkToken } from "@clerk/mcp-tools/server";
+import { toClerkAuthInfo } from "@clerk/mcp-tools/server";
 import {
   isClerkUserId,
   mcpRolePayload,
@@ -196,7 +196,7 @@ async function verifyMcpOauthUncached(
     });
     if (!requestState.isAuthenticated) return { kind: "invalid" };
 
-    const authInfo = verifyClerkToken(requestState.toAuth(), requestState.token);
+    const authInfo = toClerkAuthInfo(requestState.toAuth(), requestState.token);
     if (!authInfo || !isClerkUserId(authInfo.extra.userId)) {
       return { kind: "invalid" };
     }

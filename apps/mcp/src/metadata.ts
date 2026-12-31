@@ -1,7 +1,7 @@
 import {
-  corsHeaders,
-  fetchClerkAuthorizationServerMetadata,
-  generateClerkProtectedResourceMetadata,
+  fetchAuthorizationServerMetadata,
+  generateProtectedResourceMetadata,
+  metadataCorsHeaders,
 } from "@clerk/mcp-tools/server";
 import {
   MCP_SCOPES,
@@ -13,18 +13,18 @@ import {
 const NO_STORE = { "Cache-Control": "no-store" };
 
 function json(body: unknown, status: number, cache: Record<string, string>): Response {
-  return Response.json(body, { status, headers: { ...cache, ...corsHeaders } });
+  return Response.json(body, { status, headers: { ...cache, ...metadataCorsHeaders } });
 }
 
 export function metadataOptions(): Response {
-  return new Response(null, { status: 204, headers: corsHeaders });
+  return new Response(null, { status: 204, headers: metadataCorsHeaders });
 }
 
 export async function authorizationServerMetadata(): Promise<Response> {
   const configError = mcpMetadataConfigError();
   if (configError) return json({ error: configError }, 503, NO_STORE);
   try {
-    const metadata = await fetchClerkAuthorizationServerMetadata({
+    const metadata = await fetchAuthorizationServerMetadata({
       publishableKey: clerkPublishableKey(),
     });
     return json(metadata, 200, { "Cache-Control": "max-age=3600" });
@@ -37,17 +37,16 @@ export async function authorizationServerMetadata(): Promise<Response> {
   }
 }
 
-export function protectedResourceMetadata(request: Request): Response {
+export function protectedResourceMetadata(): Response {
   const configError = mcpMetadataConfigError();
   if (configError) return json({ error: configError }, 503, NO_STORE);
   const resource = mcpResourceUrl();
   if (resource.kind !== "ok") return json({ error: resource.message }, 503, NO_STORE);
 
-  const metadata = generateClerkProtectedResourceMetadata({
+  const metadata = generateProtectedResourceMetadata({
     publishableKey: clerkPublishableKey(),
-    resourceUrl: new URL(request.url).origin,
+    resourceUrl: resource.url,
     properties: {
-      resource: resource.url,
       scopes_supported: [...MCP_SCOPES],
     },
   });

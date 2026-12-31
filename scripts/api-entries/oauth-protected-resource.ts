@@ -2,7 +2,7 @@ import { metadataOptions, protectedResourceMetadata } from "../../apps/mcp/src/m
 import { vercelHandler } from "../../apps/mcp/src/vercel-handler.js";
 
 const handler = vercelHandler((request: Request) =>
-  request.method === "OPTIONS" ? metadataOptions() : protectedResourceMetadata(request),
+  request.method === "OPTIONS" ? metadataOptions() : protectedResourceMetadata(),
 );
 
 export default handler;
