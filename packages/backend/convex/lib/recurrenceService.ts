@@ -215,7 +215,7 @@ export async function reconcileRecurrence(
         row.periodStart !== undefined &&
         row.periodStart < current
       ) {
-        await db.patch(row._id, { outcome: "superseded", open: false });
+        await db.patch(row._id, { outcome: "superseded", outcomeAt: Date.now(), open: false });
       }
     }
     if (!byPeriod.has(current)) await mint(db, recurrence, current);

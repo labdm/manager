@@ -24,14 +24,31 @@ describe("retention purge", () => {
     await writer.insert("tasks", { ...base, deletedAt: NOW - 10 * DAY });
     await writer.insert("tasks", {
       ...base,
-      outcome: "superseded",
-      periodStart: NOW - 100 * DAY,
+      outcome: "missed",
+      outcomeAt: NOW - 100 * DAY,
     });
     await writer.insert("tasks", {
       ...base,
       outcome: "archived",
-      periodStart: NOW - 10 * DAY,
+      outcomeAt: NOW - 10 * DAY,
     });
+    // Recurrence occurrences own their period forever; purging one would
+    // let reconcile mint it again.
+    await writer.insert("tasks", {
+      ...base,
+      outcome: "superseded",
+      outcomeAt: NOW - 100 * DAY,
+      recurrenceId: "recurrences-1" as Id<"recurrences">,
+      periodStart: NOW - 100 * DAY,
+    });
+    await writer.insert("tasks", {
+      ...base,
+      deletedAt: NOW - 100 * DAY,
+      recurrenceId: "recurrences-1" as Id<"recurrences">,
+      periodStart: NOW - 100 * DAY,
+    });
+    // Legacy outcome rows without outcomeAt are kept, not guessed at.
+    await writer.insert("tasks", { ...base, outcome: "archived" });
     await writer.insert("tasks", { ...base });
     await writer.insert("alerts", {
       ownerId: OWNER,
@@ -65,7 +82,7 @@ describe("retention purge", () => {
     const result = await purgeRetained(writer, NOW);
 
     expect(result.deleted).toBe(5);
-    expect(db.all("tasks")).toHaveLength(3);
+    expect(db.all("tasks")).toHaveLength(6);
     expect(db.all("alerts")).toHaveLength(0);
     expect(db.all("routingRuns")).toHaveLength(0);
     expect(db.all("taskCompletions")).toHaveLength(1);

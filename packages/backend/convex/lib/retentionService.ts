@@ -25,6 +25,9 @@ export async function purgeRetained(
     .withIndex("by_deleted_at", (q) => q.gt("deletedAt", 0).lt("deletedAt", cutoff))
     .take(BATCH);
   for (const task of deletedTasks) {
+    // A recurrence occurrence owns its periodStart even when deleted;
+    // removing the row would let reconcile mint the period again.
+    if (task.recurrenceId !== undefined) continue;
     await db.delete(task._id);
     deleted += 1;
   }
@@ -35,8 +38,10 @@ export async function purgeRetained(
       .withIndex("by_outcome", (q) => q.eq("outcome", outcome))
       .take(BATCH);
     for (const task of rows) {
-      const age = task.periodStart ?? task.completedAt ?? task._creationTime;
-      if (age < cutoff) {
+      if (task.recurrenceId !== undefined) continue;
+      // The retention clock starts when the outcome was recorded. Rows
+      // from before outcomeAt existed are kept rather than guessed at.
+      if (task.outcomeAt !== undefined && task.outcomeAt < cutoff) {
         await db.delete(task._id);
         deleted += 1;
       }
@@ -49,6 +54,15 @@ export async function purgeRetained(
     .take(BATCH);
   for (const alert of deletedAlerts) {
     await db.delete(alert._id);
+    deleted += 1;
+  }
+
+  const deletedRoutings = await db
+    .query("routings")
+    .withIndex("by_deleted_at", (q) => q.gt("deletedAt", 0).lt("deletedAt", cutoff))
+    .take(BATCH);
+  for (const routing of deletedRoutings) {
+    await db.delete(routing._id);
     deleted += 1;
   }
 

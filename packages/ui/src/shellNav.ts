@@ -211,6 +211,12 @@ export function useShellNav(data: ShellData) {
     if (openedFromUrl.current) return;
     const taskId = pendingTaskId;
     if (taskId) {
+      // A malformed id fails the tasks:get subscription; drop it instead
+      // of blocking URL selection forever.
+      if (reminderTaskSubscription.error) {
+        setPendingTaskId(undefined);
+        return;
+      }
       const task = reminderTaskSubscription.data;
       if (task === undefined) return;
       if (task) {
@@ -262,6 +268,7 @@ export function useShellNav(data: ShellData) {
     locallySeen,
     pendingTaskId,
     reminderTaskSubscription.data,
+    reminderTaskSubscription.error,
     rows,
   ]);
 

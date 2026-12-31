@@ -268,19 +268,28 @@ export const deliverOne = internalMutation({
 const DELIVER_DUE_BATCH = 200;
 
 export const deliverDue = internalMutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, args) => {
     const now = Date.now();
-    const tasks = await ctx.db
+    // Paginate rather than take(): handled reminders can keep a due
+    // remindAt (waiting, already reminded, no accepted push yet), so a
+    // fixed head batch would starve later rows and loop forever.
+    const page = await ctx.db
       .query("tasks")
       .withIndex("by_remind_at", (q) => q.gt("remindAt", 0).lte("remindAt", now))
-      .take(DELIVER_DUE_BATCH);
-    for (const task of tasks) {
-      if (task.deletedAt !== undefined || task.remindAt === undefined) continue;
+      .paginate({ numItems: DELIVER_DUE_BATCH, cursor: args.cursor ?? null });
+    for (const task of page.page) {
+      if (task.remindAt === undefined) continue;
+      if (task.deletedAt !== undefined) {
+        await ctx.db.patch(task._id, { remindAt: undefined });
+        continue;
+      }
       await claimReminder(ctx, task._id, task.remindAt);
     }
-    if (tasks.length === DELIVER_DUE_BATCH) {
-      await ctx.scheduler.runAfter(0, internal.push.deliverDue, {});
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.push.deliverDue, {
+        cursor: page.continueCursor,
+      });
     }
   },
 });

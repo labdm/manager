@@ -123,7 +123,7 @@ export async function archiveTask(
   taskId: Id<"tasks">,
 ): Promise<{ success: true; id: Id<"tasks"> }> {
   const task = await liveTaskForWrite(db, ownerId, taskId);
-  await db.patch(task._id, { outcome: "archived", open: false });
+  await db.patch(task._id, { outcome: "archived", outcomeAt: Date.now(), open: false });
   return { success: true, id: taskId };
 }
 

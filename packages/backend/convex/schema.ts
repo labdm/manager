@@ -130,7 +130,8 @@ export default defineSchema({
   })
     .index("by_owner", ["ownerId"])
     .index("by_group", ["groupId"])
-    .index("by_trigger_type", ["trigger.type"]),
+    .index("by_trigger_type", ["trigger.type"])
+    .index("by_deleted_at", ["deletedAt"]),
 
   routingRuns: defineTable({
     routingId: v.id("routings"),
@@ -187,6 +188,7 @@ export default defineSchema({
     priorityRank: v.optional(v.number()),
     overduePolicy: v.optional(v.string()),
     outcome: v.optional(v.string()),
+    outcomeAt: v.optional(v.number()),
     seenAt: v.optional(v.number()),
     origin: v.optional(v.string()),
     presentationHint: v.optional(v.string()),
