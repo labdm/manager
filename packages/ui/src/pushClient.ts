@@ -204,23 +204,37 @@ export async function withTimeout(work: Promise<unknown>, timeoutMs: number): Pr
   }
 }
 
+/** Unsubscribes only if the current subscription is still `endpoint`. */
+async function unsubscribeEndpoint(endpoint: string): Promise<void> {
+  assertCanSubscribe();
+  const manager = await getPushManager();
+  const subscription = await manager.getSubscription();
+  if (subscription?.endpoint === endpoint) await subscription.unsubscribe();
+}
+
 /**
  * Drops this device's push subscription before sign-out: deletes the saved
  * endpoint server-side and always unsubscribes locally, even when the server
- * call fails. Bounded by a timeout so a hung service-worker lookup or an
- * offline mutation can never block sign-out itself; any cleanup still in
- * flight continues in the background.
+ * call fails. Bounded by a deadline so a hung service-worker lookup or an
+ * offline mutation can never block sign-out itself. Steps that would run
+ * after the deadline are abandoned instead of continuing in the background,
+ * so a slow cleanup cannot remove a subscription created by the next
+ * sign-in; useDropPushOnSignOut covers the local unsubscribe in that case.
  */
 export async function dropPushSubscriptionBeforeSignOut(
   removeSaved: (endpoint: string) => Promise<unknown>,
   timeoutMs = 3_000,
 ): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
   const cleanup = (async () => {
     const endpoint = await localPushEndpoint();
+    if (!endpoint || Date.now() >= deadline) return;
     try {
-      if (endpoint) await removeSaved(endpoint);
+      await removeSaved(endpoint);
     } finally {
-      await unsubscribeFromPush().catch(() => undefined);
+      if (Date.now() < deadline) {
+        await unsubscribeEndpoint(endpoint).catch(() => undefined);
+      }
     }
   })();
   await withTimeout(cleanup, timeoutMs);
@@ -231,7 +245,9 @@ export async function dropPushSubscriptionBeforeSignOut(
  * menu, session expiry): once a signed-in session ends, unsubscribe this
  * device locally so the previous account's reminders stop arriving. The
  * saved server row is dropped by the push service returning 410 on the
- * next send, which sendToUser already cleans up.
+ * next send, which sendToUser already cleans up. If a new session starts
+ * before the drop runs, it is cancelled so it cannot remove the new
+ * session's subscription.
  */
 export function useDropPushOnSignOut(isSignedIn: boolean | undefined): void {
   const wasSignedIn = useRef(false);
@@ -240,9 +256,16 @@ export function useDropPushOnSignOut(isSignedIn: boolean | undefined): void {
       wasSignedIn.current = true;
       return;
     }
-    if (isSignedIn === false && wasSignedIn.current) {
-      wasSignedIn.current = false;
-      void unsubscribeFromPush().catch(() => undefined);
-    }
+    if (isSignedIn !== false || !wasSignedIn.current) return;
+    wasSignedIn.current = false;
+    let cancelled = false;
+    void (async () => {
+      const endpoint = await localPushEndpoint();
+      if (cancelled || !endpoint) return;
+      await unsubscribeEndpoint(endpoint).catch(() => undefined);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [isSignedIn]);
 }
