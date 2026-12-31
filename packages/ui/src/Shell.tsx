@@ -84,6 +84,7 @@ import {
   listInvitesRef,
   listResourcesRef,
   listRoutingsRef,
+  listTasksRef,
   logProgressionRef,
   markInviteSeenRef,
   markSeenRef,
@@ -100,7 +101,7 @@ import {
   updateAlertRef,
   updateTaskRef,
 } from "./homeApi";
-import type { AlertItem, BoardSlice } from "./homeTypes";
+import type { AlertItem, BoardSlice, BoardTask } from "./homeTypes";
 import { resolveLucideIcon } from "./iconCatalog";
 import { cn } from "./lib/utils";
 import { useThemePreference } from "./theme";
@@ -605,6 +606,8 @@ export function Shell({
   const [slide, setSlide] = useState<"left" | "right" | "none">("none");
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const openedFromUrl = useRef(false);
+  const [pendingTaskId, setPendingTaskId] = useState<string | undefined>(initialLocation.taskId);
+  const [boardSettled, setBoardSettled] = useState(false);
   const visibleViewportHeight = useVisibleViewportHeight();
   const [clock, setClock] = useState(() => Date.now());
   const [revealed, setRevealed] = useState<{ id: string; side: "left" | "right" } | null>(null);
@@ -634,6 +637,13 @@ export function Shell({
           ...(groupId ? { groupId } : {}),
         }
       : "skip",
+  );
+  // A reminder names a task, not a slice. Resolve it against the full task
+  // list instead of walking board slices, whose snapshots can predate the
+  // ready-time reconcile.
+  const reminderTasksSubscription = useSubscribed<BoardTask[]>(
+    listTasksRef,
+    ready && pendingTaskId ? ({} as const) : "skip",
   );
   const alertsSubscription = useSubscribed<AlertItem[]>(listAlertsRef, listArgs);
   const groupsSubscription = useSubscribed<{
@@ -780,14 +790,19 @@ export function Shell({
     const { chip: currentChip, groupId: currentGroup } = refreshArgs.current;
     let cancelled = false;
     slicedAt.current = Date.now();
-    void refreshBoard.current({
-      tab: chipTab(currentChip),
-      timezone: TIMEZONE,
-      ...(currentGroup ? { groupId: currentGroup } : {}),
-    }).catch((caught: unknown) => {
-      if (cancelled || currentChip === "events") return;
-      setError(friendlyError(caught, "Could not refresh the board"));
-    });
+    void refreshBoard
+      .current({
+        tab: chipTab(currentChip),
+        timezone: TIMEZONE,
+        ...(currentGroup ? { groupId: currentGroup } : {}),
+      })
+      .catch((caught: unknown) => {
+        if (cancelled || currentChip === "events") return;
+        setError(friendlyError(caught, "Could not refresh the board"));
+      })
+      .finally(() => {
+        if (!cancelled) setBoardSettled(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -936,25 +951,68 @@ export function Shell({
       menuPage: menuPage ?? undefined,
       selectedId: selected?.id,
       form: form ?? undefined,
+      taskId: pendingTaskId,
     });
-  }, [destination, chip, groupId, selectedGroupId, menuPage, selected?.id, form]);
+  }, [destination, chip, groupId, selectedGroupId, menuPage, selected?.id, form, pendingTaskId]);
 
   useEffect(() => {
-    if (openedFromUrl.current || !board) return;
-    const taskId = new URLSearchParams(window.location.search).get("task");
+    if (openedFromUrl.current) return;
+    const taskId = pendingTaskId;
     if (taskId) {
-      const task = board.tasks.find((item) => String(item.id) === taskId);
-      if (!task) return;
-      openedFromUrl.current = true;
-      openRow(taskToRow(task, locallySeen, Date.now(), board.defaultGroupId));
+      const tasks = reminderTasksSubscription.data;
+      if (!tasks) return;
+      const task = tasks.find((item) => String(item.id) === taskId);
+      if (task) {
+        // Wait until the default group is known (from the board or the
+        // groups list) so the detail does not label a default-group task
+        // as shared. If both queries fail, open anyway: a wrong label is
+        // better than a reminder that never opens.
+        const defaultGroupId =
+          board?.defaultGroupId ?? groups.find((group) => group.isDefault)?.id;
+        if (!defaultGroupId && !boardSubscription.error && !groupsSubscription.error) {
+          return;
+        }
+        openedFromUrl.current = true;
+        setPendingTaskId(undefined);
+        if (destination !== "tasks") setDestination("tasks");
+        if (groupId && task.groupId && task.groupId !== groupId) {
+          setGroupId(task.groupId);
+        }
+        const section = task.section;
+        if (section === "daily" || section === "weekly" || section === "monthly") {
+          setChip(section);
+        } else {
+          setChip("all");
+        }
+        openRow(taskToRow(task, locallySeen, Date.now(), defaultGroupId));
+        return;
+      }
+      // The reminder id names a task that already existed when the reminder
+      // was sent, so once the ready-time reconcile has settled and the live
+      // list still has no such task, it is deleted or finished. Drop the id
+      // without moving the person from the slice they started on.
+      if (boardSettled) setPendingTaskId(undefined);
       return;
     }
-    if (!initialLocation.selectedId || destination !== "tasks") return;
+    if (!board || !initialLocation.selectedId || destination !== "tasks") return;
     const row = rows.find((item) => item.id === initialLocation.selectedId);
     if (!row) return;
     openedFromUrl.current = true;
     openRow(row);
-  }, [board, destination, initialLocation.selectedId, locallySeen, rows]);
+  }, [
+    board,
+    boardSettled,
+    boardSubscription.error,
+    destination,
+    groupId,
+    groups,
+    groupsSubscription.error,
+    initialLocation.selectedId,
+    locallySeen,
+    pendingTaskId,
+    reminderTasksSubscription.data,
+    rows,
+  ]);
 
   const selectedGroup = groups.find((group) => group.id === selectedGroupId);
   const filterGroup = groups.find((group) => group.id === groupId);

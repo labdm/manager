@@ -29,6 +29,8 @@ export interface BoardTask extends TaskItem {
   resetHint?: string | null;
   remindAt?: number | null;
   remindMinutes?: number | null;
+  /** Board section from `tasks:list`: quests, daily, weekly, or monthly. */
+  section?: string | null;
 }
 
 export interface ProgressionItem {

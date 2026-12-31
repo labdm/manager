@@ -4,6 +4,7 @@ import type {
   AlertItem,
   BoardSlice,
   BoardSliceArgs,
+  BoardTask,
 } from "./homeTypes";
 import type { TaskCreatePayload, TaskUpdatePayload } from "./taskTypes";
 import type {
@@ -36,6 +37,13 @@ export const boardReadRef = makeFunctionReference<
   BoardSliceArgs,
   BoardSlice | null
 >("board:read");
+
+/** Every readable task, for resolving a `?task=` reminder to its slice. */
+export const listTasksRef = makeFunctionReference<
+  "query",
+  Record<string, never>,
+  BoardTask[]
+>("tasks:list");
 
 export const markSeenRef = makeFunctionReference<
   "mutation",
