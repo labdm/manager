@@ -60,7 +60,7 @@ A chip badge counts unseen items in that slice. Daily, Weekly, and Monthly also 
 
 Above the rows, the section meter counts tasks in the visible list: done, then waiting, then open. Milestones sit at 25, 50, and 75 percent. Filling the meter unlocks the trophy. Messages, questions, invites, progressions, and quests do not move the meter.
 
-The Tasks list, after the chip filter, is tasks, questions, answerable invites, progressions, and quests. Alerts stay on Messages. Settings stores Activity on Tasks (Others, All, None) with `users:setActivityOnTasks`, which filters message rows when a feed contains them.
+The Tasks list, after the chip filter, is tasks, questions, answerable invites, progressions, quests, and activity records. Notes stay on Messages. Settings reads Activity on Tasks (Others, All, None) from `users:me` and saves it with `users:setActivityOnTasks`. That setting filters the activity rows on the Tasks feed. History still shows every record.
 
 ## The shared row
 

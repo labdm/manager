@@ -126,6 +126,7 @@ export interface AlertRecord {
   id: string;
   title: string;
   body?: string | null;
+  kind?: "note" | "activity" | string | null;
   seenAt?: number | null;
   origin?: string | null;
   source?: string | null;

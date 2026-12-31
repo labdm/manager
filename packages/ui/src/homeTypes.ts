@@ -62,6 +62,7 @@ export interface AlertItem {
   id: string;
   title: string;
   body?: string | null;
+  kind?: "note" | "activity" | string | null;
   seenAt?: number | null;
   origin?: string | null;
   authorOrigin?: string | null;
