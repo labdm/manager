@@ -9,6 +9,15 @@ export type PushMessageInput = {
 
 export type PushTiming = Pick<PushMessageInput, "requestId" | "requestedAt" | "sentAt">;
 
+/** Reminders stay with the push service for a day so an undelivered one is not dropped. */
+export const REMINDER_TTL_SECONDS = 24 * 60 * 60;
+
+export function pushTtlSeconds(kind: "test" | "reminder" | "invite"): number {
+  if (kind === "test") return 60;
+  if (kind === "reminder") return REMINDER_TTL_SECONDS;
+  return 300;
+}
+
 /**
  * Build a Web Push payload that is native-declarative on WebKit and still
  * understandable by the original service worker handler.

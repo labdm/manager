@@ -188,3 +188,85 @@ export async function localPushEndpoint(): Promise<string | null> {
     return null;
   }
 }
+
+/** Resolves when `work` settles or after `timeoutMs`, whichever comes first. */
+export async function withTimeout(work: Promise<unknown>, timeoutMs: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      work.catch(() => undefined),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+/** Unsubscribes only if the current subscription is still `endpoint`. */
+async function unsubscribeEndpoint(endpoint: string): Promise<void> {
+  assertCanSubscribe();
+  const manager = await getPushManager();
+  const subscription = await manager.getSubscription();
+  if (subscription?.endpoint === endpoint) await subscription.unsubscribe();
+}
+
+/**
+ * Drops this device's push subscription before sign-out: deletes the saved
+ * endpoint server-side and always unsubscribes locally, even when the server
+ * call fails. Bounded by a deadline so a hung service-worker lookup or an
+ * offline mutation can never block sign-out itself. Steps that would run
+ * after the deadline are abandoned instead of continuing in the background,
+ * so a slow cleanup cannot remove a subscription created by the next
+ * sign-in; useDropPushOnSignOut covers the local unsubscribe in that case.
+ */
+export async function dropPushSubscriptionBeforeSignOut(
+  removeSaved: (endpoint: string) => Promise<unknown>,
+  timeoutMs = 3_000,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  const cleanup = (async () => {
+    const endpoint = await localPushEndpoint();
+    if (!endpoint || Date.now() >= deadline) return;
+    try {
+      await removeSaved(endpoint);
+    } finally {
+      if (Date.now() < deadline) {
+        await unsubscribeEndpoint(endpoint).catch(() => undefined);
+      }
+    }
+  })();
+  await withTimeout(cleanup, timeoutMs);
+}
+
+/**
+ * Bumped whenever a session starts, so a pending sign-out drop can tell a
+ * new sign-in apart from a plain unmount and leave the new session's
+ * subscription alone.
+ */
+let pushSessionGeneration = 0;
+
+/**
+ * Covers sign-out paths that bypass the Settings button (the Clerk account
+ * menu, session expiry): while signed out, unsubscribe this device locally
+ * so the previous account's reminders stop arriving. The saved server row
+ * is dropped by the push service returning 410 on the next send, which
+ * sendToUser already cleans up. Unmounting does not cancel the drop; a new
+ * sign-in does.
+ */
+export function useDropPushOnSignOut(isSignedIn: boolean | undefined): void {
+  useEffect(() => {
+    if (isSignedIn) {
+      pushSessionGeneration += 1;
+      return;
+    }
+    if (isSignedIn !== false) return;
+    const generation = pushSessionGeneration;
+    void (async () => {
+      const endpoint = await localPushEndpoint();
+      if (!endpoint || generation !== pushSessionGeneration) return;
+      await unsubscribeEndpoint(endpoint).catch(() => undefined);
+    })();
+  }, [isSignedIn]);
+}

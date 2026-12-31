@@ -12,6 +12,7 @@ import {
   groupAssetsByPlatform,
 } from "./downloadAssetsView";
 import { shouldLoadReleases } from "./downloadEnvironment";
+import { useDropPushOnSignOut } from "./pushClient";
 import { useOffline, useOnlineMutation } from "./offline";
 import "./downloads.css";
 
@@ -211,6 +212,7 @@ function PreviewNotice() {
 export function DownloadPage({ deployEnv }: DownloadPageProps = {}) {
   const isPreview = !shouldLoadReleases(deployEnv);
   const { isLoaded, isSignedIn } = useAuth();
+  useDropPushOnSignOut(isSignedIn);
   useOffline();
   const ensureUser = useOnlineMutation(api.users.ensure);
   const listReleases = useAction(api.downloads.list);

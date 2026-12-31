@@ -163,23 +163,44 @@ export function streakFor(
   return count;
 }
 
+/**
+ * Instant of `minutes` that belongs to the period starting at `start`.
+ * A clock time before the reset is still the previous period, so that
+ * reminder falls on the morning the period ends.
+ */
+function reminderInstantInPeriod(
+  routine: Routine,
+  start: number,
+  minutes: number,
+  resetMinute: number,
+  zone: string,
+): number {
+  const day = minutes < resetMinute ? shiftPeriod(routine, start, 1, zone) : start;
+  return instantOnCivilDay(day, minutes, zone);
+}
+
 /** Next future instant for a time-of-day reminder. Quests use the next civil day. */
 export function nextReminderAt(
   now: number,
   timezone: string,
   routine: Routine,
   minutes: number,
+  resetMinute = 0,
 ): number {
   const zone = timezoneOf(timezone);
   const on = (start: number) => instantOnCivilDay(start, minutes, zone);
-  if (routine.kind === "none" || routine.kind === "daily") {
+  if (routine.kind === "none") {
     const today = civilDayStart(now, zone);
     const at = on(today);
     return at > now ? at : on(addPeriods("daily", today, 1, zone));
   }
-  const start = periodStartEpoch(routine, now, zone);
-  const at = on(start);
-  return at > now ? at : on(shiftPeriod(routine, start, 1, zone));
+  let start = periodStartEpoch(routine, now, zone, resetMinute);
+  for (let step = 0; step < 4; step += 1) {
+    const at = reminderInstantInPeriod(routine, start, minutes, resetMinute, zone);
+    if (at > now) return at;
+    start = shiftPeriod(routine, start, 1, zone);
+  }
+  return reminderInstantInPeriod(routine, start, minutes, resetMinute, zone);
 }
 
 function clockLabel(minutes: number): string {

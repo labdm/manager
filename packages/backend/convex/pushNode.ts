@@ -7,7 +7,7 @@ import { sendNotification, setVapidDetails } from "web-push";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
-import { buildPushPayload } from "./lib/pushPayload";
+import { buildPushPayload, pushTtlSeconds } from "./lib/pushPayload";
 
 function statusCode(error: unknown): number {
   if (typeof error === "object" && error !== null && "statusCode" in error) {
@@ -47,6 +47,9 @@ export const sendToUser = internalAction({
     ),
     requestId: v.string(),
     requestedAt: v.number(),
+    taskId: v.optional(v.id("tasks")),
+    remindAt: v.optional(v.number()),
+    reminderAttemptAt: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const actionStartedAt = Date.now();
@@ -58,6 +61,13 @@ export const sendToUser = internalAction({
       !privateKey && "VAPID_PRIVATE_KEY",
       !subject && "VAPID_SUBJECT",
     ].filter((name): name is string => Boolean(name));
+    const reminder =
+      args.kind === "reminder" && args.taskId !== undefined && args.remindAt !== undefined
+        ? { taskId: args.taskId, remindAt: args.remindAt }
+        : null;
+    const release = reminder
+      ? { ...reminder, attemptAt: args.reminderAttemptAt ?? 0 }
+      : null;
     if (missing.length > 0) {
       console.warn(
         "push_timing",
@@ -71,6 +81,9 @@ export const sendToUser = internalAction({
           missing,
         }),
       );
+      if (release) {
+        await ctx.runMutation(internal.push.releaseReminderAttempt, release);
+      }
       return { sent: 0, skipped: "vapid_not_configured" as const };
     }
     setVapidDetails(subject!, publicKey!, privateKey!);
@@ -86,40 +99,53 @@ export const sendToUser = internalAction({
       requestedAt: args.requestedAt,
       sentAt,
     });
-    const results: Array<{ host: string; status: string; durationMs: number }> = [];
-    for (const sub of subs) {
-      const startedAt = Date.now();
-      try {
-        await sendNotification(
-          {
-            endpoint: sub.endpoint,
-            keys: { p256dh: sub.p256dh, auth: sub.auth },
-          },
-          payload,
-          {
-            TTL: args.kind === "test" ? 60 : 300,
-            urgency: "high",
-          },
-        );
-        results.push({
-          host: endpointHost(sub.endpoint),
-          status: "accepted",
-          durationMs: Date.now() - startedAt,
-        });
-      } catch (error) {
-        const status = statusCode(error);
-        if (status === 404 || status === 410) {
-          await ctx.runMutation(internal.push.removeSubscription, { id: sub.id });
+    // Send in parallel with a socket timeout so one stalled push service
+    // cannot outlive the five-minute reminder attempt lock and get resent
+    // by the next pass while still in flight.
+    type SendResult = { host: string; status: string; durationMs: number };
+    const results: SendResult[] = await Promise.all(
+      subs.map(async (sub): Promise<SendResult> => {
+        const startedAt = Date.now();
+        try {
+          await sendNotification(
+            {
+              endpoint: sub.endpoint,
+              keys: { p256dh: sub.p256dh, auth: sub.auth },
+            },
+            payload,
+            {
+              TTL: pushTtlSeconds(args.kind),
+              urgency: "high",
+              timeout: 30_000,
+            },
+          );
+          return {
+            host: endpointHost(sub.endpoint),
+            status: "accepted",
+            durationMs: Date.now() - startedAt,
+          };
+        } catch (error) {
+          const status = statusCode(error);
+          if (status === 404 || status === 410) {
+            await ctx.runMutation(internal.push.removeSubscription, { id: sub.id });
+          }
+          return {
+            host: endpointHost(sub.endpoint),
+            status: errorLabel(error),
+            durationMs: Date.now() - startedAt,
+          };
         }
-        results.push({
-          host: endpointHost(sub.endpoint),
-          status: errorLabel(error),
-          durationMs: Date.now() - startedAt,
-        });
-      }
-    }
+      }),
+    );
     const finishedAt = Date.now();
     const sent = results.filter((result) => result.status === "accepted").length;
+    if (reminder) {
+      if (sent > 0) {
+        await ctx.runMutation(internal.push.markReminderAccepted, reminder);
+      } else if (release) {
+        await ctx.runMutation(internal.push.releaseReminderAttempt, release);
+      }
+    }
     console.info(
       "push_timing",
       JSON.stringify({
