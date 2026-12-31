@@ -55,7 +55,7 @@ import { MenuButton, type ShellProfile } from "./AppMenu";
 import { chipAfterSwipe } from "./chipSwipe";
 import { friendlyError, reportError } from "./ErrorReporting";
 import { playCompleteSound, triggerFeedback } from "./feedback";
-import { nextTaskSlice, readShellLocation, writeShellLocation } from "./shellLocation";
+import { readShellLocation, writeShellLocation } from "./shellLocation";
 import { MenuPageView, type BuildInfo } from "./MenuPages";
 import { SectionMeter } from "./SectionMeter";
 import { ProductRow } from "./Row";
@@ -84,6 +84,7 @@ import {
   listInvitesRef,
   listResourcesRef,
   listRoutingsRef,
+  listTasksRef,
   logProgressionRef,
   markInviteSeenRef,
   markSeenRef,
@@ -100,7 +101,7 @@ import {
   updateAlertRef,
   updateTaskRef,
 } from "./homeApi";
-import type { AlertItem, BoardSlice } from "./homeTypes";
+import type { AlertItem, BoardSlice, BoardTask } from "./homeTypes";
 import { resolveLucideIcon } from "./iconCatalog";
 import { cn } from "./lib/utils";
 import { useThemePreference } from "./theme";
@@ -606,13 +607,7 @@ export function Shell({
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const openedFromUrl = useRef(false);
   const [pendingTaskId, setPendingTaskId] = useState<string | undefined>(initialLocation.taskId);
-  const triedTaskSlices = useRef<Chip[]>([]);
-  const searchedBeforeSettle = useRef(false);
-  const searchSecondPass = useRef(false);
   const [boardSettled, setBoardSettled] = useState(false);
-  const [searchPass, setSearchPass] = useState(0);
-  const acceptedChip = useRef<Chip | null>(null);
-  const acceptedBoard = useRef<BoardSlice | null>(null);
   const visibleViewportHeight = useVisibleViewportHeight();
   const [clock, setClock] = useState(() => Date.now());
   const [revealed, setRevealed] = useState<{ id: string; side: "left" | "right" } | null>(null);
@@ -642,6 +637,13 @@ export function Shell({
           ...(groupId ? { groupId } : {}),
         }
       : "skip",
+  );
+  // A reminder names a task, not a slice. Resolve it against the full task
+  // list instead of walking board slices, whose snapshots can predate the
+  // ready-time reconcile.
+  const reminderTasksSubscription = useSubscribed<BoardTask[]>(
+    listTasksRef,
+    ready && pendingTaskId ? ({} as const) : "skip",
   );
   const alertsSubscription = useSubscribed<AlertItem[]>(listAlertsRef, listArgs);
   const groupsSubscription = useSubscribed<{
@@ -954,58 +956,47 @@ export function Shell({
   }, [destination, chip, groupId, selectedGroupId, menuPage, selected?.id, form, pendingTaskId]);
 
   useEffect(() => {
-    if (openedFromUrl.current || !board) return;
+    if (openedFromUrl.current) return;
     const taskId = pendingTaskId;
     if (taskId) {
-      // A chip change can leave the previous slice on screen until the new
-      // subscription arrives. Do not treat that board as the next slice.
-      if (acceptedChip.current !== null && acceptedChip.current !== chip && board === acceptedBoard.current) {
-        return;
-      }
-      acceptedChip.current = chip;
-      acceptedBoard.current = board;
-      if (!boardSettled) searchedBeforeSettle.current = true;
-      const task = board.tasks.find((item) => String(item.id) === taskId);
+      const tasks = reminderTasksSubscription.data;
+      if (!tasks) return;
+      const task = tasks.find((item) => String(item.id) === taskId);
       if (task) {
         openedFromUrl.current = true;
         setPendingTaskId(undefined);
         if (destination !== "tasks") setDestination("tasks");
-        openRow(taskToRow(task, locallySeen, Date.now(), board.defaultGroupId));
+        const section = task.section;
+        if (section === "daily" || section === "weekly" || section === "monthly") {
+          setChip(section);
+        } else {
+          setChip("all");
+        }
+        openRow(taskToRow(task, locallySeen, Date.now(), board?.defaultGroupId));
         return;
       }
-      if (!triedTaskSlices.current.includes(chip)) {
-        triedTaskSlices.current = [...triedTaskSlices.current, chip];
-      }
-      const next = nextTaskSlice(triedTaskSlices.current);
-      if (next) {
-        if (destination !== "tasks") setDestination("tasks");
-        setChip(next);
-      } else if (!boardSettled) {
-        // The first snapshots can predate the ready-time board reconcile.
-        // Wait for it before concluding the task is gone.
-      } else if (searchedBeforeSettle.current && !searchSecondPass.current) {
-        // Some slices were searched on pre-reconcile snapshots: search once
-        // more on the settled board, in case the task appeared on a slice
-        // already passed. The stale-slice guard stays armed so the second
-        // pass never trusts the previous slice's board.
-        searchSecondPass.current = true;
-        setSearchPass((pass) => pass + 1);
-        triedTaskSlices.current = [];
-        if (chip !== initialLocation.chip) setChip(initialLocation.chip);
-      } else {
-        // No slice contains it (deleted or filtered out). Drop the id and
-        // return to the slice the visit started on instead of Monthly.
-        setPendingTaskId(undefined);
-        if (chip !== initialLocation.chip) setChip(initialLocation.chip);
-      }
+      // The reminder id names a task that already existed when the reminder
+      // was sent, so once the ready-time reconcile has settled and the live
+      // list still has no such task, it is deleted or finished. Drop the id
+      // without moving the person from the slice they started on.
+      if (boardSettled) setPendingTaskId(undefined);
       return;
     }
-    if (!initialLocation.selectedId || destination !== "tasks") return;
+    if (!board || !initialLocation.selectedId || destination !== "tasks") return;
     const row = rows.find((item) => item.id === initialLocation.selectedId);
     if (!row) return;
     openedFromUrl.current = true;
     openRow(row);
-  }, [board, boardSettled, chip, destination, initialLocation.chip, initialLocation.selectedId, locallySeen, pendingTaskId, rows, searchPass]);
+  }, [
+    board,
+    boardSettled,
+    destination,
+    initialLocation.selectedId,
+    locallySeen,
+    pendingTaskId,
+    reminderTasksSubscription.data,
+    rows,
+  ]);
 
   const selectedGroup = groups.find((group) => group.id === selectedGroupId);
   const filterGroup = groups.find((group) => group.id === groupId);

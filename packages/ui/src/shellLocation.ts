@@ -25,13 +25,6 @@ const KEYS = {
   form: "form",
 } as const;
 
-/** Slices a `?task=` reminder may live in. Interval tasks sit on Daily or Weekly. */
-export const TASK_LINK_SLICES: readonly Chip[] = ["all", "daily", "weekly", "monthly"];
-
-export function nextTaskSlice(tried: readonly Chip[]): Chip | null {
-  return TASK_LINK_SLICES.find((chip) => !tried.includes(chip)) ?? null;
-}
-
 export interface ShellLocation {
   destination: Destination;
   chip: Chip;

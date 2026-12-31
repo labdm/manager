@@ -56,6 +56,7 @@ vi.mock("convex/react", async () => {
 
 import {
   boardReadRef,
+  listTasksRef,
   boardSliceRef,
   createAlertRef,
   createEventRef,
@@ -329,57 +330,34 @@ describe("signed-in shell", () => {
   });
 
   it("opens a reminder on the slice that contains the task", async () => {
-    const dailyId = "daily-1" as Id<"tasks">;
-    state.queries.set(boardReadRef, (args: { tab?: string }) => {
-      if (args.tab !== "daily") {
-        return { tasks: [], progressions: [], quests: [], alerts: [], questions: [] };
-      }
-      return {
-        tasks: [
-          {
-            id: dailyId,
-            title: "Take medicine",
-            done: false,
-            dueAt: null,
-            origin: "self",
-            seenAt: 1,
-            routineKind: "daily",
-          },
-        ],
-        progressions: [],
-        quests: [],
-        alerts: [],
-        questions: [],
-      };
-    });
+    state.queries.set(listTasksRef, [
+      {
+        id: "daily-1" as Id<"tasks">,
+        title: "Take medicine",
+        done: false,
+        dueAt: null,
+        origin: "self",
+        seenAt: 1,
+        routineKind: "daily",
+        section: "daily",
+      },
+    ]);
     window.history.replaceState({}, "", "/?task=daily-1");
     render(<Shell />);
 
     expect(await screen.findByRole("heading", { name: "Take medicine" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Daily", selected: true })).toBeTruthy();
     expect(destinationButton("Tasks").getAttribute("aria-current")).toBe("page");
-    expect(
-      state.subscriptions.some(
-        (call) =>
-          call.query === boardReadRef &&
-          call.args !== "skip" &&
-          (call.args as { tab?: string }).tab === "daily",
-      ),
-    ).toBe(true);
+    await waitFor(() =>
+      expect(new URLSearchParams(window.location.search).get("task")).toBeNull(),
+    );
   });
 
-  it("returns to the starting slice when a reminder task is gone", async () => {
-    state.queries.set(boardReadRef, () => ({
-      tasks: [],
-      progressions: [],
-      quests: [],
-      alerts: [],
-      questions: [],
-    }));
+  it("stays on the starting slice when a reminder task is gone", async () => {
+    state.queries.set(listTasksRef, []);
     window.history.replaceState({}, "", "/?task=missing-1&tab=weekly");
     render(<Shell />);
 
-    // The search walks every slice, then drops the id and restores Weekly.
     await waitFor(() => {
       expect(new URLSearchParams(window.location.search).get("task")).toBeNull();
       expect(screen.getByRole("tab", { name: "Weekly", selected: true })).toBeTruthy();
@@ -398,41 +376,38 @@ describe("signed-in shell", () => {
           }),
       ),
     );
-    state.queries.set(boardReadRef, (args: { tab?: string }) => {
-      if (!reconciled || args.tab !== "monthly") {
-        return { tasks: [], progressions: [], quests: [], alerts: [], questions: [] };
-      }
-      return {
-        tasks: [
-          {
-            id: "monthly-1" as Id<"tasks">,
-            title: "Pay rent",
-            done: false,
-            dueAt: null,
-            origin: "self",
-            seenAt: 1,
-            routineKind: "monthly",
-          },
-        ],
-        progressions: [],
-        quests: [],
-        alerts: [],
-        questions: [],
-      };
-    });
+    state.queries.set(listTasksRef, () =>
+      reconciled
+        ? [
+            {
+              id: "monthly-1" as Id<"tasks">,
+              title: "Pay rent",
+              done: false,
+              dueAt: null,
+              origin: "self",
+              seenAt: 1,
+              routineKind: "monthly",
+              section: "monthly",
+            },
+          ]
+        : [],
+    );
     window.history.replaceState({}, "", "/?task=monthly-1");
     render(<Shell />);
 
-    // The search walks to Monthly and waits there, id still in the URL,
-    // instead of concluding the task is gone before reconcile lands.
+    // The id stays in the URL while reconcile is pending, instead of the
+    // shell concluding the task is gone.
     await waitFor(() =>
-      expect(screen.getByRole("tab", { name: "Monthly", selected: true })).toBeTruthy(),
+      expect(
+        state.subscriptions.some((call) => call.query === listTasksRef && call.args !== "skip"),
+      ).toBe(true),
     );
     expect(new URLSearchParams(window.location.search).get("task")).toBe("monthly-1");
 
     reconciled = true;
     act(() => finishReconcile());
     expect(await screen.findByRole("heading", { name: "Pay rent" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Monthly", selected: true })).toBeTruthy();
   });
 
   it("opens the task form from the compose shortcut", async () => {

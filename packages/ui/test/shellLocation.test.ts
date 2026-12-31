@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { nextTaskSlice, readShellLocation, writeShellLocation } from "../src/shellLocation";
+import { readShellLocation, writeShellLocation } from "../src/shellLocation";
 
 afterEach(() => {
   window.history.replaceState({}, "", "/");
@@ -33,13 +33,6 @@ describe("inbound shell links", () => {
     expect(readShellLocation("?view=groups&tab=messages").destination).toBe("groups");
   });
 
-  it("walks quests, then daily, weekly, and monthly", () => {
-    expect(nextTaskSlice([])).toBe("all");
-    expect(nextTaskSlice(["all"])).toBe("daily");
-    expect(nextTaskSlice(["all", "daily"])).toBe("weekly");
-    expect(nextTaskSlice(["all", "daily", "weekly"])).toBe("monthly");
-    expect(nextTaskSlice(["all", "daily", "weekly", "monthly"])).toBeNull();
-  });
 
   it("drops the inbound aliases once the shell has applied them", () => {
     window.history.replaceState({}, "", "/?compose=task&task=daily-1");
