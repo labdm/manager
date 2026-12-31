@@ -1,6 +1,6 @@
 {
   "name": "manager",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "private": true,
   "engines": {
     "node": "26.x",
@@ -29,7 +29,8 @@
     "android:install": "scripts/android-gradle.sh installDebug",
     "android:package": "scripts/package-android-artifacts.sh",
     "check:functions": "scripts/check-convex-functions.sh",
-    "deps:scan": "pnpm audit --audit-level=high"
+    "deps:scan": "pnpm audit --audit-level=high",
+    "smoke:web": "node scripts/smoke-web.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

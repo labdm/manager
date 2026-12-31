@@ -8,29 +8,70 @@ type Row = {
   [key: string]: unknown;
 };
 
+type RangeOp = "eq" | "gt" | "gte" | "lt" | "lte";
+
+function fieldValue(row: Row, field: string): unknown {
+  return field.split(".").reduce<unknown>(
+    (value, part) =>
+      value && typeof value === "object"
+        ? (value as Record<string, unknown>)[part]
+        : undefined,
+    row,
+  );
+}
+
 class QueryStub {
-  private filters: Record<string, unknown> = {};
+  private filters: Array<{ field: string; op: RangeOp; value: unknown }> = [];
 
   constructor(private readonly rows: Row[]) {}
 
   withIndex(
     _name: string,
-    builder: (q: { eq: (field: string, value: unknown) => void }) => void,
+    builder: (q: Record<RangeOp, (field: string, value: unknown) => unknown>) => void,
   ): QueryStub {
-    const collector = {
-      eq: (field: string, value: unknown) => {
-        this.filters[field] = value;
+    const collector = {} as Record<RangeOp, (field: string, value: unknown) => unknown>;
+    for (const op of ["eq", "gt", "gte", "lt", "lte"] as const) {
+      collector[op] = (field: string, value: unknown) => {
+        this.filters.push({ field, op, value });
         return collector;
-      },
-    };
+      };
+    }
     builder(collector);
     return this;
   }
 
   collect(): Row[] {
     return this.rows.filter((row) =>
-      Object.entries(this.filters).every(([field, value]) => row[field] === value),
+      this.filters.every(({ field, op, value }) => {
+        const actual = fieldValue(row, field);
+        if (op === "eq") return actual === value;
+        if (typeof actual !== "number" || typeof value !== "number") return false;
+        if (op === "gt") return actual > value;
+        if (op === "gte") return actual >= value;
+        if (op === "lt") return actual < value;
+        return actual <= value;
+      }),
     );
+  }
+
+  take(count: number): Row[] {
+    return this.collect().slice(0, count);
+  }
+
+  paginate(options: { cursor: string | null; numItems: number }): {
+    page: Row[];
+    isDone: boolean;
+    continueCursor: string;
+  } {
+    const start = options.cursor ? Number(options.cursor) : 0;
+    const rows = this.collect();
+    const page = rows.slice(start, start + options.numItems);
+    const next = start + page.length;
+    return {
+      page,
+      isDone: next >= rows.length,
+      continueCursor: String(next),
+    };
   }
 
   first(): Row | null {

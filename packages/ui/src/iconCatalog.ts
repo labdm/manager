@@ -1,6 +1,5 @@
-import { Circle, icons, type LucideIcon } from "lucide-react";
-
-const registry = icons as unknown as Record<string, LucideIcon>;
+import { Circle, type LucideIcon } from "lucide-react";
+import { createElement, useEffect, useState, type ReactElement } from "react";
 
 /** A familiar first page; the full registry stays available through search. */
 const FIRST_PAGE = [
@@ -135,47 +134,111 @@ export interface IconChoice {
   icon: LucideIcon;
 }
 
-/** Lucide exports PascalCase keys; the UI stores lowercase kebab-case names. */
-function storedName(key: string): string {
-  return key
-    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
-
 /**
- * Keyed by the stored name, not by a reverse PascalCase guess. Some Lucide
- * exports (AArrowDown, for example) do not round-trip through that guess.
+ * The full Lucide registry is most of the web bundle, so neither it nor
+ * the per-icon import map ships in the initial chunk. The map loads as
+ * its own chunk on first use, and each icon loads as a tiny chunk of its
+ * own. Until an icon arrives it renders as Circle; the hooks below
+ * re-render with the real icon once it lands.
  */
-const BY_STORED_NAME = new Map<string, LucideIcon>();
-for (const [key, icon] of Object.entries(registry)) {
-  if (key.endsWith("Icon") || key.startsWith("Lucide")) continue;
-  const name = storedName(key);
-  if (name && !BY_STORED_NAME.has(name)) BY_STORED_NAME.set(name, icon);
+type IconImports = Record<
+  string,
+  () => Promise<{ default: LucideIcon }>
+>;
+
+let imports: IconImports | null = null;
+let loadingMap: Promise<void> | null = null;
+const loaded = new Map<string, LucideIcon>();
+const loadingIcons = new Map<string, Promise<void>>();
+const listeners = new Set<() => void>();
+
+function notify(): void {
+  for (const listener of listeners) listener();
 }
 
-const ALL_CHOICES: IconChoice[] = [...BY_STORED_NAME.entries()]
-  .sort(([a], [b]) => a.localeCompare(b))
-  .map(([name, icon]) => ({ name, icon }));
+export function loadIconRegistry(): Promise<void> {
+  if (imports) return Promise.resolve();
+  loadingMap ??= import("lucide-react/dynamicIconImports").then((module) => {
+    imports = module.default as IconImports;
+    notify();
+  });
+  return loadingMap;
+}
 
-const FIRST_CHOICES: IconChoice[] = [];
-const seen = new Set<string>();
-for (const name of FIRST_PAGE) {
-  const icon = BY_STORED_NAME.get(name);
-  if (!icon || seen.has(name)) continue;
-  seen.add(name);
-  FIRST_CHOICES.push({ name, icon });
+function loadIcon(name: string): Promise<void> {
+  if (loaded.has(name)) return Promise.resolve();
+  const pending = loadingIcons.get(name);
+  if (pending) return pending;
+  const promise = loadIconRegistry()
+    .then(async () => {
+      const load = imports?.[name];
+      if (!load) return;
+      const module = await load();
+      loaded.set(name, module.default);
+      notify();
+    })
+    .catch(() => undefined);
+  loadingIcons.set(name, promise);
+  return promise;
+}
+
+function useIconRegistry(): void {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const listener = () => setTick((tick) => tick + 1);
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }, []);
 }
 
 export function resolveLucideIcon(name: string | null | undefined): LucideIcon {
-  return (name ? BY_STORED_NAME.get(name) : undefined) ?? Circle;
+  return (name ? loaded.get(name) : undefined) ?? Circle;
 }
 
 /** Every installed Lucide icon is searchable; an empty query starts with the familiar set. */
 export function iconChoices(query: string | null | undefined): IconChoice[] {
   const needle = (query ?? "").trim().toLowerCase().replace(/[\s_]+/g, "-");
-  if (!needle) return FIRST_CHOICES;
-  return ALL_CHOICES.filter((choice) => choice.name.includes(needle));
+  const names = !needle
+    ? FIRST_PAGE.filter((name, index) => FIRST_PAGE.indexOf(name) === index)
+    : Object.keys(imports ?? {})
+        .filter((name) => name.includes(needle))
+        .sort((a, b) => a.localeCompare(b));
+  return names.map((name) => ({ name, icon: resolveLucideIcon(name) }));
+}
+
+/** resolveLucideIcon that loads the icon and re-renders when it arrives. */
+export function useLucideIcon(name: string | null | undefined): LucideIcon {
+  useIconRegistry();
+  useEffect(() => {
+    if (name) void loadIcon(name);
+  }, [name]);
+  return resolveLucideIcon(name);
+}
+
+/** iconChoices that loads the map and the visible icons, then re-renders. */
+export function useIconChoices(query: string | null | undefined): IconChoice[] {
+  useIconRegistry();
+  const choices = iconChoices(query);
+  const key = choices.map((choice) => choice.name).join(",");
+  useEffect(() => {
+    void loadIconRegistry();
+    for (const name of key.split(",")) {
+      if (name) void loadIcon(name);
+    }
+  }, [key]);
+  return choices;
+}
+
+/** A stored icon by name, for lists where a hook per row is not possible. */
+export function CatalogIcon({
+  name,
+  className,
+}: {
+  name: string | null | undefined;
+  className?: string;
+}): ReactElement {
+  const Icon = useLucideIcon(name);
+  return createElement(Icon, { className, "aria-hidden": true });
 }

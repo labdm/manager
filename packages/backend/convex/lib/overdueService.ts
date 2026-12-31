@@ -23,7 +23,7 @@ export async function applyOverdue(
   }
 
   if (task.overduePolicy === "retire") {
-    await db.patch(task._id, { outcome: "missed", open: false });
+    await db.patch(task._id, { outcome: "missed", outcomeAt: now, open: false });
     return true;
   }
 

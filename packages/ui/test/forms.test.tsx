@@ -46,8 +46,11 @@ describe("appearance picker", () => {
     );
 
     await user.type(screen.getByLabelText("Search icons"), "a-arrow-down");
-    expect(await screen.findByRole("button", { name: "a-arrow-down icon" })).toBeTruthy();
-  });
+    // The icon registry loads as a lazy chunk; give it time to arrive.
+    expect(
+      await screen.findByRole("button", { name: "a-arrow-down icon" }, { timeout: 5000 }),
+    ).toBeTruthy();
+  }, 15_000);
 });
 
 describe("entity forms", () => {

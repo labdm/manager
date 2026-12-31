@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -57,10 +57,11 @@ export function readBuildStamp(): BuildStamp {
 /** Hashed assets must be cached at install so an offline reload paints the app. */
 function builtAssets(distDir: string): string[] {
   try {
-    return readdirSync(resolve(distDir, "assets"))
-      .filter((name) => !name.endsWith(".map"))
-      .sort()
-      .map((name) => `/assets/${name}`);
+    // Only what index.html loads for first paint. Lazy chunks (the icon
+    // registry, per-icon chunks, the download page) are runtime-cached by
+    // the service worker when actually fetched, not precached at install.
+    const html = readFileSync(resolve(distDir, "index.html"), "utf8");
+    return [...new Set(html.match(/\/assets\/[A-Za-z0-9._-]+/g) ?? [])].sort();
   } catch {
     return [];
   }

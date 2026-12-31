@@ -72,15 +72,23 @@ export const runOne = internalMutation({
 
 /** The cron calls this beside recurrence reconcile. */
 export const runDue = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const rows = await ctx.db.query("routings").collect();
-    const due = rows.filter(
-      (row) => row.deletedAt === undefined && row.trigger.type === "cron",
-    );
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    // Paginate: soft-deleted cron routings stay in the index until the
+    // retention purge, so a fixed head batch would drop later live rows.
+    const page = await ctx.db
+      .query("routings")
+      .withIndex("by_trigger_type", (q) => q.eq("trigger.type", "cron"))
+      .paginate({ numItems: 500, cursor: args.cursor ?? null });
+    const due = page.page.filter((row) => row.deletedAt === undefined);
     for (const row of due) {
       await ctx.scheduler.runAfter(0, internal.routings.runOne, {
         routingId: row._id,
+      });
+    }
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.routings.runDue, {
+        cursor: page.continueCursor,
       });
     }
     return { scheduled: due.length };

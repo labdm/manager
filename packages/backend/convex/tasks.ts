@@ -34,6 +34,16 @@ export const list = query({
   },
 });
 
+/** One readable task by id, for reminder deep links. Null when gone. */
+export const get = query({
+  args: { id: v.id("tasks") },
+  handler: async (ctx, args) => {
+    const user = await findCurrentUser(ctx);
+    if (!user) return null;
+    return await taskService.getTask(ctx.db, user._id, args.id);
+  },
+});
+
 /**
  * Lazy mint for clients. `list` stays a query so subscriptions keep working;
  * call this before or alongside a list to move a series forward immediately.

@@ -18,6 +18,22 @@ function stampWebRuntime(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), stampWebRuntime()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Vendor code changes rarely; keep it in cacheable chunks apart
+        // from the app code that ships on every deploy.
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (id.includes("@clerk")) return "clerk";
+          if (id.includes("convex")) return "convex";
+          if (id.includes("lucide-react")) return undefined;
+          if (id.includes("react") || id.includes("scheduler")) return "react";
+          return "vendor";
+        },
+      },
+    },
+  },
   server: { port: 3000 },
   define: {
     __MANAGER_VERSION__: JSON.stringify(stamp.version),

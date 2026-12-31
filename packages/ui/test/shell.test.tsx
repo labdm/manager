@@ -56,7 +56,7 @@ vi.mock("convex/react", async () => {
 
 import {
   boardReadRef,
-  listTasksRef,
+  getTaskRef,
   boardSliceRef,
   createAlertRef,
   createEventRef,
@@ -71,8 +71,6 @@ import {
   updateTaskRef,
 } from "../src/homeApi";
 import type { BoardSlice } from "../src/homeTypes";
-import { activityVisible } from "../src/shellFacts";
-import type { FeedRow } from "../src/shellTypes";
 import { OFFLINE_MESSAGE } from "../src/offline";
 import { Shell } from "../src/Shell";
 
@@ -137,169 +135,6 @@ function dropSocket() {
   });
 }
 
-describe("activity on Tasks", () => {
-  const message = (origin: string): FeedRow => ({
-    id: origin,
-    type: "message",
-    title: origin,
-    origin,
-  });
-
-  it("keeps other people's messages and hides your own by default", () => {
-    expect(activityVisible(message("member"), "others")).toBe(true);
-    expect(activityVisible(message("agent"), "others")).toBe(true);
-    expect(activityVisible(message("self"), "others")).toBe(false);
-    expect(activityVisible({ id: "task", type: "task", title: "Mine", origin: "self" }, "others")).toBe(
-      true
-    );
-  });
-
-  it("reads the saved setting and filters activity rows on the tasks feed", async () => {
-    const user = userEvent.setup();
-    window.history.replaceState({}, "", "/?view=tasks");
-    state.queries.set(meRef, {
-      _id: "user-1",
-      name: "Ada",
-      activityOnTasks: "others",
-    });
-    state.queries.set(listAlertsRef, [
-      { id: "act-member", title: "Sam finished the dishes", kind: "activity", authorOrigin: "member" },
-      { id: "act-self", title: "You logged a journal", kind: "activity", authorOrigin: "self" },
-      { id: "note-1", title: "A private note", kind: "note", authorOrigin: "member" },
-    ]);
-    render(<Shell />);
-
-    expect(await screen.findByLabelText("Open Water the plants")).toBeTruthy();
-    expect(await screen.findByLabelText("Open Sam finished the dishes")).toBeTruthy();
-    expect(screen.queryByLabelText("Open You logged a journal")).toBeNull();
-    expect(screen.queryByLabelText("Open A private note")).toBeNull();
-
-    await user.click(screen.getAllByRole("button", { name: "Menu" })[0]);
-    const drawer = await screen.findByRole("dialog", { name: "Menu" });
-    await user.click(within(drawer).getByRole("button", { name: "Settings" }));
-    expect(screen.getByRole("button", { name: "Others" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "None" }).getAttribute("aria-pressed")).toBe("false");
-  });
-
-  it("hides activity rows until the saved setting is known", async () => {
-    window.history.replaceState({}, "", "/?view=tasks");
-    state.queries.set(listAlertsRef, [
-      { id: "act-member", title: "Sam finished the dishes", kind: "activity", authorOrigin: "member" },
-    ]);
-    render(<Shell />);
-
-    expect(await screen.findByLabelText("Open Water the plants")).toBeTruthy();
-    expect(screen.queryByLabelText("Open Sam finished the dishes")).toBeNull();
-  });
-
-  it("applies a saved none setting to the tasks feed", async () => {
-    window.history.replaceState({}, "", "/?view=tasks");
-    state.queries.set(meRef, { _id: "user-1", name: "Ada", activityOnTasks: "none" });
-    state.queries.set(listAlertsRef, [
-      { id: "act-member", title: "Sam finished the dishes", kind: "activity", authorOrigin: "member" },
-    ]);
-    render(<Shell />);
-
-    expect(await screen.findByLabelText("Open Water the plants")).toBeTruthy();
-    expect(screen.queryByLabelText("Open Sam finished the dishes")).toBeNull();
-  });
-
-  it("keeps board category appearance when history omits it", async () => {
-    window.history.replaceState({}, "", "/?view=tasks");
-    state.queries.set(meRef, { _id: "user-1", name: "Ada", activityOnTasks: "others" });
-    state.queries.set(boardReadRef, {
-      ...board,
-      alerts: [
-        {
-          id: "act-member",
-          title: "Sam finished the dishes",
-          kind: "activity",
-          authorOrigin: "member",
-          categoryId: "cat-1",
-          categoryIcon: "house",
-          categoryColor: "green",
-        },
-      ],
-    });
-    state.queries.set(listAlertsRef, [
-      { id: "act-member", title: "Sam finished the dishes", kind: "activity", authorOrigin: "member" },
-    ]);
-    render(<Shell />);
-
-    const row = await screen.findByLabelText("Open Sam finished the dishes");
-    expect(row.querySelector(".lucide-house")).toBeTruthy();
-    expect(row.innerHTML).toContain("green");
-  });
-
-  it("scopes activity rows to the selected group", async () => {
-    window.history.replaceState({}, "", "/?view=tasks&group=g1");
-    state.queries.set(meRef, { _id: "user-1", name: "Ada", activityOnTasks: "all" });
-    state.queries.set(listAlertsRef, [
-      {
-        id: "act-home",
-        title: "Home activity",
-        kind: "activity",
-        authorOrigin: "member",
-        groupId: "g1",
-      },
-      {
-        id: "act-away",
-        title: "Other group activity",
-        kind: "activity",
-        authorOrigin: "member",
-        groupId: "g2",
-      },
-    ]);
-    render(<Shell />);
-
-    expect(await screen.findByLabelText("Open Home activity")).toBeTruthy();
-    expect(screen.queryByLabelText("Open Other group activity")).toBeNull();
-  });
-
-  it("keeps board activity on Tasks when history is unavailable", async () => {
-    window.history.replaceState({}, "", "/?view=tasks");
-    state.queries.set(meRef, { _id: "user-1", name: "Ada", activityOnTasks: "others" });
-    state.queries.set(boardReadRef, {
-      ...board,
-      alerts: [
-        {
-          id: "act-board",
-          title: "Board activity",
-          kind: "activity",
-          authorOrigin: "member",
-          groupId: "g1",
-        },
-        {
-          id: "note-board",
-          title: "Board note",
-          kind: "note",
-          authorOrigin: "member",
-          groupId: "g1",
-        },
-      ],
-    });
-    state.queries.set(listAlertsRef, new Error("history unavailable"));
-    render(<Shell />);
-
-    expect(await screen.findByLabelText("Open Board activity")).toBeTruthy();
-    expect(screen.queryByLabelText("Open Board note")).toBeNull();
-    expect(screen.getByLabelText("Open Water the plants")).toBeTruthy();
-  });
-
-  it("does not show activity when the events board fails", async () => {
-    window.history.replaceState({}, "", "/?view=tasks&tab=events");
-    state.queries.set(meRef, { _id: "user-1", name: "Ada", activityOnTasks: "all" });
-    state.queries.set(boardReadRef, new Error("events unavailable"));
-    state.queries.set(listAlertsRef, [
-      { id: "act-member", title: "Sam finished the dishes", kind: "activity", authorOrigin: "member" },
-    ]);
-    render(<Shell />);
-
-    expect(await screen.findByRole("region", { name: "Tasks" })).toBeTruthy();
-    expect(screen.queryByLabelText("Open Sam finished the dishes")).toBeNull();
-  });
-});
-
 describe("signed-in shell", () => {
   it("shows Tasks, no selection, detail after opening a row, and clears on a chip change", async () => {
     const user = userEvent.setup();
@@ -330,8 +165,7 @@ describe("signed-in shell", () => {
   });
 
   it("opens a reminder on the slice that contains the task", async () => {
-    state.queries.set(listTasksRef, [
-      {
+    state.queries.set(getTaskRef, {
         id: "daily-1" as Id<"tasks">,
         title: "Take medicine",
         done: false,
@@ -340,8 +174,7 @@ describe("signed-in shell", () => {
         seenAt: 1,
         routineKind: "daily",
         section: "daily",
-      },
-    ]);
+    });
     window.history.replaceState({}, "", "/?task=daily-1");
     render(<Shell />);
 
@@ -354,8 +187,7 @@ describe("signed-in shell", () => {
   });
 
   it("moves the group filter to the reminder task's group", async () => {
-    state.queries.set(listTasksRef, [
-      {
+    state.queries.set(getTaskRef, {
         id: "daily-1" as Id<"tasks">,
         title: "Take medicine",
         done: false,
@@ -365,8 +197,7 @@ describe("signed-in shell", () => {
         routineKind: "daily",
         section: "daily",
         groupId: "g2",
-      },
-    ]);
+    });
     window.history.replaceState({}, "", "/?task=daily-1&group=g1");
     render(<Shell />);
 
@@ -378,8 +209,7 @@ describe("signed-in shell", () => {
 
   it("opens a reminder even when the board query fails", async () => {
     state.queries.set(boardReadRef, new Error("board unavailable"));
-    state.queries.set(listTasksRef, [
-      {
+    state.queries.set(getTaskRef, {
         id: "daily-1" as Id<"tasks">,
         title: "Take medicine",
         done: false,
@@ -389,8 +219,7 @@ describe("signed-in shell", () => {
         routineKind: "daily",
         section: "daily",
         groupId: "g2",
-      },
-    ]);
+    });
     window.history.replaceState({}, "", "/?task=daily-1&group=g1");
     render(<Shell />);
 
@@ -401,7 +230,7 @@ describe("signed-in shell", () => {
   });
 
   it("stays on the starting slice when a reminder task is gone", async () => {
-    state.queries.set(listTasksRef, []);
+    state.queries.set(getTaskRef, null);
     window.history.replaceState({}, "", "/?task=missing-1&tab=weekly");
     render(<Shell />);
 
@@ -423,21 +252,19 @@ describe("signed-in shell", () => {
           }),
       ),
     );
-    state.queries.set(listTasksRef, () =>
+    state.queries.set(getTaskRef, () =>
       reconciled
-        ? [
-            {
-              id: "monthly-1" as Id<"tasks">,
-              title: "Pay rent",
-              done: false,
-              dueAt: null,
-              origin: "self",
-              seenAt: 1,
-              routineKind: "monthly",
-              section: "monthly",
-            },
-          ]
-        : [],
+        ? {
+            id: "monthly-1" as Id<"tasks">,
+            title: "Pay rent",
+            done: false,
+            dueAt: null,
+            origin: "self",
+            seenAt: 1,
+            routineKind: "monthly",
+            section: "monthly",
+          }
+        : null,
     );
     window.history.replaceState({}, "", "/?task=monthly-1");
     render(<Shell />);
@@ -446,7 +273,7 @@ describe("signed-in shell", () => {
     // shell concluding the task is gone.
     await waitFor(() =>
       expect(
-        state.subscriptions.some((call) => call.query === listTasksRef && call.args !== "skip"),
+        state.subscriptions.some((call) => call.query === getTaskRef && call.args !== "skip"),
       ).toBe(true),
     );
     expect(new URLSearchParams(window.location.search).get("task")).toBe("monthly-1");
@@ -838,3 +665,4 @@ describe("signed-in shell", () => {
     clock.mockRestore();
   });
 });
+

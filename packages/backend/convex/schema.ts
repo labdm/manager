@@ -129,7 +129,9 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_owner", ["ownerId"])
-    .index("by_group", ["groupId"]),
+    .index("by_group", ["groupId"])
+    .index("by_trigger_type", ["trigger.type"])
+    .index("by_deleted_at", ["deletedAt"]),
 
   routingRuns: defineTable({
     routingId: v.id("routings"),
@@ -139,7 +141,8 @@ export default defineSchema({
     ranAt: v.number(),
   })
     .index("by_routing_key", ["routingId", "key"])
-    .index("by_owner", ["ownerId"]),
+    .index("by_owner", ["ownerId"])
+    .index("by_ran_at", ["ranAt"]),
 
   recurrences: defineTable({
     ownerId: v.id("users"),
@@ -185,6 +188,7 @@ export default defineSchema({
     priorityRank: v.optional(v.number()),
     overduePolicy: v.optional(v.string()),
     outcome: v.optional(v.string()),
+    outcomeAt: v.optional(v.number()),
     seenAt: v.optional(v.number()),
     origin: v.optional(v.string()),
     presentationHint: v.optional(v.string()),
@@ -220,7 +224,10 @@ export default defineSchema({
   })
     .index("by_owner", ["ownerId"])
     .index("by_group", ["groupId"])
-    .index("by_recurrence_period", ["recurrenceId", "periodStart"]),
+    .index("by_recurrence_period", ["recurrenceId", "periodStart"])
+    .index("by_remind_at", ["remindAt"])
+    .index("by_deleted_at", ["deletedAt"])
+    .index("by_outcome", ["outcome"]),
 
   resources: defineTable({
     ownerId: v.id("users"),
@@ -380,7 +387,8 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
   })
     .index("by_owner", ["ownerId"])
-    .index("by_group", ["groupId"]),
+    .index("by_group", ["groupId"])
+    .index("by_deleted_at", ["deletedAt"]),
 
   taskCompletions: defineTable({
     ownerId: v.id("users"),
@@ -389,7 +397,8 @@ export default defineSchema({
     completedAt: v.number(),
   })
     .index("by_owner", ["ownerId"])
-    .index("by_task_period", ["taskId", "periodId"]),
+    .index("by_task_period", ["taskId", "periodId"])
+    .index("by_completed_at", ["completedAt"]),
 
   pushSubscriptions: defineTable({
     ownerId: v.id("users"),

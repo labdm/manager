@@ -38,12 +38,12 @@ export const boardReadRef = makeFunctionReference<
   BoardSlice | null
 >("board:read");
 
-/** Every readable task, for resolving a `?task=` reminder to its slice. */
-export const listTasksRef = makeFunctionReference<
+/** One readable task by id, for resolving a `?task=` reminder to its slice. */
+export const getTaskRef = makeFunctionReference<
   "query",
-  Record<string, never>,
-  BoardTask[]
->("tasks:list");
+  { id: string },
+  BoardTask | null
+>("tasks:get");
 
 export const markSeenRef = makeFunctionReference<
   "mutation",
