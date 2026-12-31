@@ -268,9 +268,11 @@ export const deliverOne = internalMutation({
 const DELIVER_DUE_BATCH = 200;
 
 export const deliverDue = internalMutation({
-  args: { cursor: v.optional(v.string()) },
+  args: { cursor: v.optional(v.string()), until: v.optional(v.number()) },
   handler: async (ctx, args) => {
-    const now = Date.now();
+    // Fixed upper bound across pages: a cursor belongs to one query, so
+    // rebuilding the range from Date.now() would invalidate it.
+    const now = args.until ?? Date.now();
     // Paginate rather than take(): handled reminders can keep a due
     // remindAt (waiting, already reminded, no accepted push yet), so a
     // fixed head batch would starve later rows and loop forever.
@@ -289,6 +291,7 @@ export const deliverDue = internalMutation({
     if (!page.isDone) {
       await ctx.scheduler.runAfter(0, internal.push.deliverDue, {
         cursor: page.continueCursor,
+        until: now,
       });
     }
   },

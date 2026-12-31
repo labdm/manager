@@ -1,4 +1,5 @@
 import type { DatabaseWriter } from "../_generated/server";
+import type { Doc } from "../_generated/dataModel";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Soft-deleted and superseded rows are history for a while, not forever. */
@@ -20,32 +21,63 @@ export async function purgeRetained(
   const cutoff = now - RETENTION_DAYS * DAY_MS;
   let deleted = 0;
 
-  const deletedTasks = await db
-    .query("tasks")
-    .withIndex("by_deleted_at", (q) => q.gt("deletedAt", 0).lt("deletedAt", cutoff))
-    .take(BATCH);
-  for (const task of deletedTasks) {
-    // A recurrence occurrence owns its periodStart even when deleted;
-    // removing the row would let reconcile mint the period again.
-    if (task.recurrenceId !== undefined) continue;
-    await db.delete(task._id);
-    deleted += 1;
-  }
-
-  for (const outcome of ["superseded", "missed", "archived"]) {
-    const rows = await db
-      .query("tasks")
-      .withIndex("by_outcome", (q) => q.eq("outcome", outcome))
-      .take(BATCH);
-    for (const task of rows) {
-      if (task.recurrenceId !== undefined) continue;
-      // The retention clock starts when the outcome was recorded. Rows
-      // from before outcomeAt existed are kept rather than guessed at.
-      if (task.outcomeAt !== undefined && task.outcomeAt < cutoff) {
+  // Scan past skipped rows (recurrence occurrences, legacy outcomes,
+  // rows still inside the window): a fixed head batch would stall
+  // behind them forever. Bounded by deletions and pages per run.
+  const MAX_PAGES = 10;
+  type TaskQuery = {
+    paginate: (options: {
+      numItems: number;
+      cursor: string | null;
+    }) => Promise<{
+      page: Array<Doc<"tasks">>;
+      isDone: boolean;
+      continueCursor: string;
+    }>;
+  };
+  async function scanTasks(
+    query: () => TaskQuery,
+    eligible: (task: Doc<"tasks">) => boolean,
+  ): Promise<void> {
+    let cursor: string | null = null;
+    let removed = 0;
+    for (let page = 0; page < MAX_PAGES && removed < BATCH; page += 1) {
+      const result = await query().paginate({ numItems: BATCH, cursor });
+      for (const task of result.page) {
+        if (removed >= BATCH) break;
+        if (!eligible(task)) continue;
         await db.delete(task._id);
+        removed += 1;
         deleted += 1;
       }
+      if (result.isDone) break;
+      cursor = result.continueCursor;
     }
+  }
+
+  await scanTasks(
+    () =>
+      db
+        .query("tasks")
+        .withIndex("by_deleted_at", (q) => q.gt("deletedAt", 0).lt("deletedAt", cutoff)),
+    // A recurrence occurrence owns its periodStart even when deleted;
+    // removing the row would let reconcile mint the period again.
+    (task) => task.recurrenceId === undefined,
+  );
+
+  for (const outcome of ["superseded", "missed", "archived"]) {
+    await scanTasks(
+      () =>
+        db
+          .query("tasks")
+          .withIndex("by_outcome", (q) => q.eq("outcome", outcome)),
+      // The retention clock starts when the outcome was recorded. Rows
+      // from before outcomeAt existed are kept rather than guessed at.
+      (task) =>
+        task.recurrenceId === undefined &&
+        task.outcomeAt !== undefined &&
+        task.outcomeAt < cutoff,
+    );
   }
 
   const deletedAlerts = await db
