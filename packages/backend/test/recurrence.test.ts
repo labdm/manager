@@ -66,7 +66,10 @@ describe("recurrence", () => {
     expect(superseded).toHaveLength(1);
     expect(superseded[0].periodStart).toBe(TWO_DAYS_AGO);
     expect(superseded[0].deletedAt).toBeUndefined();
-    expect(await listTasks(writer, OWNER, NOW)).toHaveLength(1);
+    const listed = await listTasks(writer, OWNER, NOW);
+    expect(listed).toHaveLength(1);
+    // The occurrence has no routine of its own; its section is the series cadence.
+    expect(listed[0].section).toBe("daily");
   });
 
   it("replace hides a completed older occurrence after the reset", async () => {

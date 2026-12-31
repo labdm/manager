@@ -23,6 +23,7 @@ import {
   resetHint,
   sectionForRoutine,
   streakFor,
+  taskSection,
   type Routine,
   type Section,
 } from "./routinePeriod";
@@ -264,6 +265,19 @@ export async function listTasks(
       resetMinute,
     ),
   );
+  // A series occurrence carries no routine of its own; its section comes
+  // from the series cadence, matching where the board places it.
+  const cadenceOf = new Map(
+    (await readableDocs(db, ownerId, "recurrences"))
+      .filter((row) => row.deletedAt === undefined)
+      .map((row) => [String(row._id), row.cadence]),
+  );
+  for (const view of views) {
+    view.section = taskSection(
+      view,
+      view.recurrenceId ? cadenceOf.get(String(view.recurrenceId)) : undefined,
+    );
+  }
   views.sort((a, b) => Number(a.done) - Number(b.done));
   return views;
 }

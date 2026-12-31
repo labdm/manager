@@ -963,16 +963,22 @@ export function Shell({
       if (!tasks) return;
       const task = tasks.find((item) => String(item.id) === taskId);
       if (task) {
+        // Wait for the board so the detail row knows the default group
+        // instead of labelling a default-group task as shared.
+        if (!board) return;
         openedFromUrl.current = true;
         setPendingTaskId(undefined);
         if (destination !== "tasks") setDestination("tasks");
+        if (groupId && task.groupId && task.groupId !== groupId) {
+          setGroupId(task.groupId);
+        }
         const section = task.section;
         if (section === "daily" || section === "weekly" || section === "monthly") {
           setChip(section);
         } else {
           setChip("all");
         }
-        openRow(taskToRow(task, locallySeen, Date.now(), board?.defaultGroupId));
+        openRow(taskToRow(task, locallySeen, Date.now(), board.defaultGroupId));
         return;
       }
       // The reminder id names a task that already existed when the reminder
@@ -991,6 +997,7 @@ export function Shell({
     board,
     boardSettled,
     destination,
+    groupId,
     initialLocation.selectedId,
     locallySeen,
     pendingTaskId,
