@@ -240,6 +240,55 @@ describe("signed-in shell", () => {
     });
   });
 
+  it("waits for the board reconcile before giving up on a reminder", async () => {
+    let reconciled = false;
+    let finishReconcile: () => void = () => undefined;
+    state.mutations.set(
+      boardSliceRef,
+      vi.fn(
+        () =>
+          new Promise((resolve) => {
+            finishReconcile = () => resolve(board);
+          }),
+      ),
+    );
+    state.queries.set(boardReadRef, (args: { tab?: string }) => {
+      if (!reconciled || args.tab !== "monthly") {
+        return { tasks: [], progressions: [], quests: [], alerts: [], questions: [] };
+      }
+      return {
+        tasks: [
+          {
+            id: "monthly-1" as Id<"tasks">,
+            title: "Pay rent",
+            done: false,
+            dueAt: null,
+            origin: "self",
+            seenAt: 1,
+            routineKind: "monthly",
+          },
+        ],
+        progressions: [],
+        quests: [],
+        alerts: [],
+        questions: [],
+      };
+    });
+    window.history.replaceState({}, "", "/?task=monthly-1");
+    render(<Shell />);
+
+    // The search walks to Monthly and waits there, id still in the URL,
+    // instead of concluding the task is gone before reconcile lands.
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "Monthly", selected: true })).toBeTruthy(),
+    );
+    expect(new URLSearchParams(window.location.search).get("task")).toBe("monthly-1");
+
+    reconciled = true;
+    act(() => finishReconcile());
+    expect(await screen.findByRole("heading", { name: "Pay rent" })).toBeTruthy();
+  });
+
   it("opens the task form from the compose shortcut", async () => {
     window.history.replaceState({}, "", "/?compose=task");
     render(<Shell />);

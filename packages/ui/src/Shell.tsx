@@ -594,6 +594,10 @@ export function Shell({
   const openedFromUrl = useRef(false);
   const [pendingTaskId, setPendingTaskId] = useState<string | undefined>(initialLocation.taskId);
   const triedTaskSlices = useRef<Chip[]>([]);
+  const searchExhaustedBeforeSettle = useRef(false);
+  const searchSecondPass = useRef(false);
+  const [boardSettled, setBoardSettled] = useState(false);
+  const [searchPass, setSearchPass] = useState(0);
   const acceptedChip = useRef<Chip | null>(null);
   const acceptedBoard = useRef<BoardSlice | null>(null);
   const visibleViewportHeight = useVisibleViewportHeight();
@@ -749,16 +753,23 @@ export function Shell({
     if (!ready) return;
     const { chip: currentChip, groupId: currentGroup } = refreshArgs.current;
     let cancelled = false;
-    void refreshBoard.current({
-      tab: chipTab(currentChip),
-      timezone: TIMEZONE,
-      ...(currentGroup ? { groupId: currentGroup } : {}),
-    }).catch((caught: unknown) => {
-      if (cancelled || currentChip === "events") return;
-      setError(friendlyError(caught, "Could not refresh the board"));
-    });
+    void refreshBoard
+      .current({
+        tab: chipTab(currentChip),
+        timezone: TIMEZONE,
+        ...(currentGroup ? { groupId: currentGroup } : {}),
+      })
+      .catch((caught: unknown) => {
+        if (cancelled || currentChip === "events") return;
+        setError(friendlyError(caught, "Could not refresh the board"));
+      })
+      .finally(() => {
+        if (!cancelled) setBoardSettled(true);
+      });
+    const timer = window.setTimeout(() => setBoardSettled(true), 5_000);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [ready]);
 
@@ -867,6 +878,19 @@ export function Shell({
       if (next) {
         if (destination !== "tasks") setDestination("tasks");
         setChip(next);
+      } else if (!boardSettled) {
+        // The first snapshots can predate the ready-time board reconcile.
+        // Wait for it before concluding the task is gone.
+        searchExhaustedBeforeSettle.current = true;
+      } else if (searchExhaustedBeforeSettle.current && !searchSecondPass.current) {
+        // Reconcile landed after the first pass: search once more on the
+        // settled board, in case the task appeared on a slice already passed.
+        searchSecondPass.current = true;
+        setSearchPass((pass) => pass + 1);
+        triedTaskSlices.current = [];
+        acceptedChip.current = null;
+        acceptedBoard.current = null;
+        if (chip !== initialLocation.chip) setChip(initialLocation.chip);
       } else {
         // No slice contains it (deleted or filtered out). Drop the id and
         // return to the slice the visit started on instead of Monthly.
@@ -880,7 +904,7 @@ export function Shell({
     if (!row) return;
     openedFromUrl.current = true;
     openRow(row);
-  }, [board, chip, destination, initialLocation.chip, initialLocation.selectedId, locallySeen, pendingTaskId, rows]);
+  }, [board, boardSettled, chip, destination, initialLocation.chip, initialLocation.selectedId, locallySeen, pendingTaskId, rows, searchPass]);
 
   const selectedGroup = groups.find((group) => group.id === selectedGroupId);
   const filterGroup = groups.find((group) => group.id === groupId);
