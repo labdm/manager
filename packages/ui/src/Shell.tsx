@@ -963,9 +963,15 @@ export function Shell({
       if (!tasks) return;
       const task = tasks.find((item) => String(item.id) === taskId);
       if (task) {
-        // Wait for the board so the detail row knows the default group
-        // instead of labelling a default-group task as shared.
-        if (!board) return;
+        // Wait until the default group is known (from the board or the
+        // groups list) so the detail does not label a default-group task
+        // as shared. If both queries fail, open anyway: a wrong label is
+        // better than a reminder that never opens.
+        const defaultGroupId =
+          board?.defaultGroupId ?? groups.find((group) => group.isDefault)?.id;
+        if (!defaultGroupId && !boardSubscription.error && !groupsSubscription.error) {
+          return;
+        }
         openedFromUrl.current = true;
         setPendingTaskId(undefined);
         if (destination !== "tasks") setDestination("tasks");
@@ -978,7 +984,7 @@ export function Shell({
         } else {
           setChip("all");
         }
-        openRow(taskToRow(task, locallySeen, Date.now(), board.defaultGroupId));
+        openRow(taskToRow(task, locallySeen, Date.now(), defaultGroupId));
         return;
       }
       // The reminder id names a task that already existed when the reminder
@@ -996,8 +1002,11 @@ export function Shell({
   }, [
     board,
     boardSettled,
+    boardSubscription.error,
     destination,
     groupId,
+    groups,
+    groupsSubscription.error,
     initialLocation.selectedId,
     locallySeen,
     pendingTaskId,

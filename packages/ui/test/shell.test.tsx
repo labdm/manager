@@ -376,6 +376,30 @@ describe("signed-in shell", () => {
     );
   });
 
+  it("opens a reminder even when the board query fails", async () => {
+    state.queries.set(boardReadRef, new Error("board unavailable"));
+    state.queries.set(listTasksRef, [
+      {
+        id: "daily-1" as Id<"tasks">,
+        title: "Take medicine",
+        done: false,
+        dueAt: null,
+        origin: "self",
+        seenAt: 1,
+        routineKind: "daily",
+        section: "daily",
+        groupId: "g2",
+      },
+    ]);
+    window.history.replaceState({}, "", "/?task=daily-1&group=g1");
+    render(<Shell />);
+
+    expect(await screen.findByRole("heading", { name: "Take medicine" })).toBeTruthy();
+    await waitFor(() =>
+      expect(new URLSearchParams(window.location.search).get("group")).toBe("g2"),
+    );
+  });
+
   it("stays on the starting slice when a reminder task is gone", async () => {
     state.queries.set(listTasksRef, []);
     window.history.replaceState({}, "", "/?task=missing-1&tab=weekly");
