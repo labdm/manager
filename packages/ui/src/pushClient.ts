@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 export function isIos(): boolean {
   if (typeof navigator === "undefined") return false;
@@ -241,31 +241,32 @@ export async function dropPushSubscriptionBeforeSignOut(
 }
 
 /**
+ * Bumped whenever a session starts, so a pending sign-out drop can tell a
+ * new sign-in apart from a plain unmount and leave the new session's
+ * subscription alone.
+ */
+let pushSessionGeneration = 0;
+
+/**
  * Covers sign-out paths that bypass the Settings button (the Clerk account
- * menu, session expiry): once a signed-in session ends, unsubscribe this
- * device locally so the previous account's reminders stop arriving. The
- * saved server row is dropped by the push service returning 410 on the
- * next send, which sendToUser already cleans up. If a new session starts
- * before the drop runs, it is cancelled so it cannot remove the new
- * session's subscription.
+ * menu, session expiry): while signed out, unsubscribe this device locally
+ * so the previous account's reminders stop arriving. The saved server row
+ * is dropped by the push service returning 410 on the next send, which
+ * sendToUser already cleans up. Unmounting does not cancel the drop; a new
+ * sign-in does.
  */
 export function useDropPushOnSignOut(isSignedIn: boolean | undefined): void {
-  const wasSignedIn = useRef(false);
   useEffect(() => {
     if (isSignedIn) {
-      wasSignedIn.current = true;
+      pushSessionGeneration += 1;
       return;
     }
-    if (isSignedIn !== false || !wasSignedIn.current) return;
-    wasSignedIn.current = false;
-    let cancelled = false;
+    if (isSignedIn !== false) return;
+    const generation = pushSessionGeneration;
     void (async () => {
       const endpoint = await localPushEndpoint();
-      if (cancelled || !endpoint) return;
+      if (!endpoint || generation !== pushSessionGeneration) return;
       await unsubscribeEndpoint(endpoint).catch(() => undefined);
     })();
-    return () => {
-      cancelled = true;
-    };
   }, [isSignedIn]);
 }
