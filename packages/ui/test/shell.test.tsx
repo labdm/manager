@@ -222,6 +222,24 @@ describe("signed-in shell", () => {
     ).toBe(true);
   });
 
+  it("returns to the starting slice when a reminder task is gone", async () => {
+    state.queries.set(boardReadRef, () => ({
+      tasks: [],
+      progressions: [],
+      quests: [],
+      alerts: [],
+      questions: [],
+    }));
+    window.history.replaceState({}, "", "/?task=missing-1&tab=weekly");
+    render(<Shell />);
+
+    // The search walks every slice, then drops the id and restores Weekly.
+    await waitFor(() => {
+      expect(new URLSearchParams(window.location.search).get("task")).toBeNull();
+      expect(screen.getByRole("tab", { name: "Weekly", selected: true })).toBeTruthy();
+    });
+  });
+
   it("opens the task form from the compose shortcut", async () => {
     window.history.replaceState({}, "", "/?compose=task");
     render(<Shell />);

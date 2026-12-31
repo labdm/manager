@@ -103,11 +103,11 @@ async function openNotificationUrl(clients, origin, url) {
   const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
   for (const client of windows) {
     if (!client.url.startsWith(origin) || typeof client.focus !== "function") continue;
-    const focused = await client.focus();
-    if (typeof focused.navigate === "function") {
+    const focused = await client.focus().catch(() => null);
+    const target = focused ?? client;
+    if (typeof target.navigate === "function") {
       try {
-        await focused.navigate(url);
-        return;
+        if ((await target.navigate(url)) !== null) return;
       } catch {
         // navigate can reject. Open the URL in a window instead.
       }

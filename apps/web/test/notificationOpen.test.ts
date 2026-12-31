@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 type Focused = { navigate?: (url: string) => Promise<void> };
-type Client = { url: string; focus?: () => Promise<Focused> };
+type Client = { url: string; focus?: () => Promise<Focused | null>; navigate?: (url: string) => Promise<unknown> };
 
 function loadOpenNotificationUrl() {
   const source = readFileSync(resolve(process.cwd(), "public/sw.js"), "utf8");
@@ -66,6 +66,39 @@ describe("notification click", () => {
                 throw new Error("navigate failed");
               },
             }),
+          },
+        ],
+        openWindow,
+      },
+      origin,
+      url,
+    );
+    expect(openWindow).toHaveBeenCalledWith(url);
+  });
+
+  it("opens the URL when focus resolves to null", async () => {
+    const openWindow = vi.fn(async () => undefined);
+    await openNotificationUrl(
+      {
+        matchAll: async () => [{ url: `${origin}/`, focus: async () => null }],
+        openWindow,
+      },
+      origin,
+      url,
+    );
+    expect(openWindow).toHaveBeenCalledWith(url);
+  });
+
+  it("opens the URL when focus rejects", async () => {
+    const openWindow = vi.fn(async () => undefined);
+    await openNotificationUrl(
+      {
+        matchAll: async () => [
+          {
+            url: `${origin}/`,
+            focus: async () => {
+              throw new Error("focus failed");
+            },
           },
         ],
         openWindow,

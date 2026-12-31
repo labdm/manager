@@ -51,4 +51,13 @@ describe("inbound shell links", () => {
     expect(params.get("tab")).toBe("daily");
     expect(params.get("form")).toBe("task");
   });
+
+  it("keeps a reminder id in the URL while its search is pending", () => {
+    window.history.replaceState({}, "", "/?task=daily-1");
+    writeShellLocation({ destination: "tasks", chip: "all", taskId: "daily-1" });
+    expect(new URLSearchParams(window.location.search).get("task")).toBe("daily-1");
+    // Once resolved, the id is dropped so it does not reopen later.
+    writeShellLocation({ destination: "tasks", chip: "daily" });
+    expect(new URLSearchParams(window.location.search).get("task")).toBeNull();
+  });
 });

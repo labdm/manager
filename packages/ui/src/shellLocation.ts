@@ -97,9 +97,11 @@ export function writeShellLocation(location: ShellLocation): void {
   const params = new URLSearchParams(window.location.search);
   for (const key of Object.values(KEYS)) params.delete(key);
   // Aliases are applied on the way in. Leaving them in the URL would reopen
-  // the form or the reminder after the person navigates away.
+  // the form or the reminder after the person navigates away. A reminder id
+  // stays until its slice search resolves, so a reload mid-search can retry.
   params.delete("compose");
   params.delete("task");
+  if (location.taskId) params.set("task", location.taskId);
 
   if (location.destination !== DEFAULT_DESTINATION) params.set(KEYS.destination, location.destination);
   if (location.chip !== "all") params.set(KEYS.chip, location.chip);

@@ -592,7 +592,7 @@ export function Shell({
   const [slide, setSlide] = useState<"left" | "right" | "none">("none");
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const openedFromUrl = useRef(false);
-  const reminderTaskId = useRef(initialLocation.taskId);
+  const [pendingTaskId, setPendingTaskId] = useState<string | undefined>(initialLocation.taskId);
   const triedTaskSlices = useRef<Chip[]>([]);
   const acceptedChip = useRef<Chip | null>(null);
   const acceptedBoard = useRef<BoardSlice | null>(null);
@@ -837,12 +837,13 @@ export function Shell({
       menuPage: menuPage ?? undefined,
       selectedId: selected?.id,
       form: form ?? undefined,
+      taskId: pendingTaskId,
     });
-  }, [destination, chip, groupId, selectedGroupId, menuPage, selected?.id, form]);
+  }, [destination, chip, groupId, selectedGroupId, menuPage, selected?.id, form, pendingTaskId]);
 
   useEffect(() => {
     if (openedFromUrl.current || !board) return;
-    const taskId = reminderTaskId.current;
+    const taskId = pendingTaskId;
     if (taskId) {
       // A chip change can leave the previous slice on screen until the new
       // subscription arrives. Do not treat that board as the next slice.
@@ -854,6 +855,7 @@ export function Shell({
       const task = board.tasks.find((item) => String(item.id) === taskId);
       if (task) {
         openedFromUrl.current = true;
+        setPendingTaskId(undefined);
         if (destination !== "tasks") setDestination("tasks");
         openRow(taskToRow(task, locallySeen, Date.now(), board.defaultGroupId));
         return;
@@ -865,6 +867,11 @@ export function Shell({
       if (next) {
         if (destination !== "tasks") setDestination("tasks");
         setChip(next);
+      } else {
+        // No slice contains it (deleted or filtered out). Drop the id and
+        // return to the slice the visit started on instead of Monthly.
+        setPendingTaskId(undefined);
+        if (chip !== initialLocation.chip) setChip(initialLocation.chip);
       }
       return;
     }
@@ -873,7 +880,7 @@ export function Shell({
     if (!row) return;
     openedFromUrl.current = true;
     openRow(row);
-  }, [board, chip, destination, initialLocation.selectedId, locallySeen, rows]);
+  }, [board, chip, destination, initialLocation.chip, initialLocation.selectedId, locallySeen, pendingTaskId, rows]);
 
   const selectedGroup = groups.find((group) => group.id === selectedGroupId);
   const filterGroup = groups.find((group) => group.id === groupId);
