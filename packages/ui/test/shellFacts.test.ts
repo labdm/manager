@@ -1,6 +1,6 @@
 import type { Id } from "@manager/backend/convex/_generated/dataModel";
 import { describe, expect, it } from "vitest";
-import { alertToRow, answerableInvites, eventSpanFromDraft, taskPayloadFromForm, taskToRow } from "../src/shellFacts";
+import { alertToRow, answerableInvites, categoryRecord, eventSpanFromDraft, taskPayloadFromForm, taskToRow, taskUpdatePayloadFromForm } from "../src/shellFacts";
 import { emptyTaskDraft } from "../src/Forms";
 import type { BoardTask } from "../src/homeTypes";
 import type { GroupItem, InviteItem } from "../src/shellTypes";
@@ -31,6 +31,12 @@ describe("task rows", () => {
     const row = taskToRow(task({ deadlineAt }), new Set(), NOW);
     expect(row.countdown?.text).toBe("1h");
     expect(row.dueText).toBeTruthy();
+  });
+
+  it("keeps the task group on the row", () => {
+    const row = taskToRow(task({ groupId: "g2", categoryId: "cat-2" }), new Set(), NOW);
+    expect(row.groupId).toBe("g2");
+    expect(row.categoryId).toBe("cat-2");
   });
 
   it("carries the linked category appearance onto the row", () => {
@@ -106,6 +112,40 @@ describe("calendar event span", () => {
   it("treats a planned day with no clock as that civil day", () => {
     const span = eventSpanFromDraft({ ...draft, plannedDay: "2026-12-05" });
     expect(span.endsAt - span.startsAt).toBe(24 * 60 * 60 * 1000);
+  });
+});
+
+describe("task group and category payload", () => {
+  it("sends group, category, and notes on create and update", () => {
+    const draft = {
+      ...emptyTaskDraft(),
+      title: "Wash up",
+      notes: "After dinner",
+      groupId: "g2",
+      categoryId: "cat-kitchen",
+    };
+    expect(taskPayloadFromForm(draft, "UTC")).toEqual(
+      expect.objectContaining({
+        title: "Wash up",
+        notes: "After dinner",
+        groupId: "g2",
+        categoryId: "cat-kitchen",
+      }),
+    );
+    expect(taskUpdatePayloadFromForm("task-1", draft)).toEqual(
+      expect.objectContaining({
+        id: "task-1",
+        notes: "After dinner",
+        groupId: "g2",
+        categoryId: "cat-kitchen",
+      }),
+    );
+  });
+
+  it("reads a category id from a Convex document", () => {
+    expect(categoryRecord({ id: "", _id: "cat-kitchen", name: "Kitchen", groupId: "g2" }).id).toBe(
+      "cat-kitchen",
+    );
   });
 });
 

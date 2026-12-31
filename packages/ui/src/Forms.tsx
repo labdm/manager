@@ -1,4 +1,4 @@
-import { useDeferredValue, useState, type FormEvent, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { calendarKindFromTitle, resolveCalendarKind } from "@manager/backend/convex/lib/calendarKind";
 import { ArrowLeft, Search } from "lucide-react";
 import { Button } from "./components/ui/button";
@@ -20,7 +20,7 @@ import { Input } from "./components/ui/input";
 import { iconChoices, resolveLucideIcon } from "./iconCatalog";
 import { cn } from "./lib/utils";
 import { COLOR_OPTIONS, colorClass } from "./shellFacts";
-import type { ActivityValue, CategoryRecord, TaskFormDraft } from "./shellTypes";
+import type { ActivityValue, CategoryRecord, GroupItem, TaskFormDraft } from "./shellTypes";
 
 export function FormFrame({
   title,
@@ -224,6 +224,32 @@ export function emptyTaskDraft(): TaskFormDraft {
   };
 }
 
+function categoriesInGroup(
+  categories: ReadonlyArray<CategoryRecord>,
+  groupId?: string,
+): ReadonlyArray<CategoryRecord> {
+  if (!groupId) return categories.filter((category) => !category.groupId);
+  return categories.filter((category) => !category.groupId || category.groupId === groupId);
+}
+
+/**
+ * Keep a saved category until the list has loaded. Once it has, the category
+ * stays only when that list shows it belongs to the chosen group.
+ */
+function categoryFitsGroup(
+  categories: ReadonlyArray<CategoryRecord>,
+  categoryId: string | undefined,
+  groupId: string | undefined,
+  categoriesReady: boolean,
+): boolean {
+  if (!categoryId) return true;
+  if (!categoriesReady) return true;
+  if (!groupId) return false;
+  const category = categories.find((item) => item.id === categoryId);
+  if (!category) return false;
+  return !category.groupId || category.groupId === groupId;
+}
+
 export function TaskForm({
   onSubmit,
   onCancel,
@@ -232,6 +258,9 @@ export function TaskForm({
   editing = false,
   onDelete,
   categories = [],
+  categoriesReady = true,
+  groups = [],
+  defaultGroupId,
 }: {
   onSubmit: (draft: TaskFormDraft) => Promise<void> | void;
   onCancel: () => void;
@@ -240,12 +269,47 @@ export function TaskForm({
   editing?: boolean;
   onDelete?: () => void;
   categories?: ReadonlyArray<CategoryRecord>;
+  /** False while the category list is still loading. A saved category is kept until then. */
+  categoriesReady?: boolean;
+  groups?: ReadonlyArray<Pick<GroupItem, "id" | "name" | "isDefault">>;
+  /** Used when the draft has no group yet, including a new task. */
+  defaultGroupId?: string;
 }) {
-  const [draft, setDraft] = useState<TaskFormDraft>({
-    ...emptyTaskDraft(),
-    ...initialDraft,
+  const [draft, setDraft] = useState<TaskFormDraft>(() => {
+    const next = { ...emptyTaskDraft(), ...initialDraft };
+    if (!next.groupId && defaultGroupId) next.groupId = defaultGroupId;
+    if (!categoryFitsGroup(categories, next.categoryId, next.groupId, categoriesReady)) {
+      next.categoryId = undefined;
+    }
+    return next;
   });
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (draft.groupId || groups.length === 0) return;
+    const next = groups.find((group) => group.isDefault)?.id ?? groups[0]?.id;
+    if (!next) return;
+    setDraft((current) => {
+      if (current.groupId) return current;
+      return {
+        ...current,
+        groupId: next,
+        categoryId: categoryFitsGroup(categories, current.categoryId, next, categoriesReady)
+          ? current.categoryId
+          : undefined,
+      };
+    });
+  }, [categories, categoriesReady, draft.groupId, groups]);
+
+  useEffect(() => {
+    if (!categoriesReady || !draft.categoryId || !draft.groupId) return;
+    if (categoryFitsGroup(categories, draft.categoryId, draft.groupId, true)) return;
+    setDraft((current) =>
+      categoryFitsGroup(categories, current.categoryId, current.groupId, true)
+        ? current
+        : { ...current, categoryId: undefined },
+    );
+  }, [categories, categoriesReady, draft.categoryId, draft.groupId]);
   const detected = calendarKindFromTitle(draft.title);
   const selectedKind = resolveCalendarKind(draft) ?? "task";
   const calendar = selectedKind !== "task";
@@ -315,11 +379,37 @@ export function TaskForm({
             </Field>
           </>
         ) : (
-          <CategoryField
-            categories={categories}
-            value={draft.categoryId}
-            onChange={(categoryId) => setDraft({ ...draft, categoryId: categoryId ?? undefined })}
-          />
+          <>
+            <Field label="Group">
+              <select
+                className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
+                value={draft.groupId ?? ""}
+                onChange={(event) => {
+                  const groupId = event.target.value || undefined;
+                  setDraft({
+                    ...draft,
+                    groupId,
+                    categoryId: categoryFitsGroup(categories, draft.categoryId, groupId, categoriesReady)
+                      ? draft.categoryId
+                      : undefined,
+                  });
+                }}
+              >
+                {groups.length === 0 ? <option value="">No groups yet</option> : null}
+                {groups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name}
+                    {group.isDefault ? " (default)" : ""}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <CategoryField
+              categories={categoriesInGroup(categories, draft.groupId)}
+              value={draft.categoryId}
+              onChange={(categoryId) => setDraft({ ...draft, categoryId: categoryId ?? undefined })}
+            />
+          </>
         )}
         {calendar ? null : (
           <>

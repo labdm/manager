@@ -480,7 +480,12 @@ export async function updateTask(
   }
   const groups = await readableGroupIds(db, ownerId);
   if (!groups.has(String(task.groupId))) throw new Error("Task not found");
-  const targetGroupId = await resolveGroupId(db, ownerId, input.groupId);
+  // An omitted group stays on the task. Resolving a missing id would pick the
+  // default group and then reject a category that belongs to the real one.
+  const targetGroupId =
+    input.groupId !== undefined
+      ? await resolveGroupId(db, ownerId, input.groupId)
+      : task.groupId;
   await assertCanWriteGroup(db, ownerId, task.groupId);
   if (targetGroupId !== task.groupId) {
     await assertCanWriteGroup(db, ownerId, targetGroupId);
@@ -495,6 +500,21 @@ export async function updateTask(
   const patch: Partial<Doc<"tasks">> = {};
   if (input.groupId !== undefined) patch.groupId = targetGroupId;
   if (categoryId !== undefined) patch.categoryId = categoryId ?? undefined;
+  // A group move that does not name a category must not keep one from the old group.
+  if (
+    input.categoryId === undefined &&
+    targetGroupId !== task.groupId &&
+    task.categoryId
+  ) {
+    const current = await db.get(task.categoryId);
+    if (
+      !current ||
+      current.deletedAt !== undefined ||
+      String(current.groupId) !== String(targetGroupId)
+    ) {
+      patch.categoryId = undefined;
+    }
+  }
 
   if (input.title !== undefined) {
     patch.title = normalizeTitle(input.title);

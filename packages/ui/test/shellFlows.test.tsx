@@ -422,6 +422,76 @@ describe("shell navigation", () => {
 });
 
 describe("shell item actions", () => {
+  it("saves a group and category and shows them when the task is opened again", async () => {
+    const user = userEvent.setup();
+    state.queries.set(listCategoriesRef, [
+      { id: "cat-home", name: "Home", groupId: "g1" },
+      { id: "cat-kitchen", name: "Kitchen", groupId: "g2" },
+    ]);
+    state.queries.set(boardReadRef, {
+      ...board,
+      tasks: [
+        {
+          ...board.tasks[0],
+          title: "Wash up",
+          notes: "After dinner",
+          groupId: "g2",
+          categoryId: "cat-kitchen",
+        },
+      ],
+    });
+    renderShell("tasks");
+
+    await user.click(screen.getByRole("button", { name: "Create task" }));
+    const form = screen.getByLabelText("New task");
+    expect(within(form).getByLabelText("Kind")).toBeTruthy();
+    expect(within(form).getByLabelText("Notes")).toBeTruthy();
+    await user.type(within(form).getByLabelText("Title"), "Wash the dishes");
+    await user.type(within(form).getByLabelText("Notes"), "After dinner");
+    await user.selectOptions(within(form).getByLabelText("Group"), "g2");
+    await user.selectOptions(within(form).getByLabelText("Category"), "cat-kitchen");
+    await user.click(within(form).getByRole("button", { name: "Create task" }));
+    await waitFor(() =>
+      expect(mutation(createTaskRef)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Wash the dishes",
+          notes: "After dinner",
+          groupId: "g2",
+          categoryId: "cat-kitchen",
+        }),
+      ),
+    );
+
+    await user.click(await screen.findByLabelText("Open Wash up"));
+    const detail = screen.getByLabelText("Row detail");
+    expect(within(detail).getByText("Household")).toBeTruthy();
+    expect(within(detail).getByText("Kitchen")).toBeTruthy();
+    await user.click(within(detail).getByRole("button", { name: "Edit" }));
+    const edit = screen.getByLabelText("Edit task");
+    expect((within(edit).getByLabelText("Kind") as HTMLSelectElement).value).toBe("task");
+    expect((within(edit).getByLabelText("Group") as HTMLSelectElement).value).toBe("g2");
+    expect((within(edit).getByLabelText("Category") as HTMLSelectElement).value).toBe("cat-kitchen");
+    expect((within(edit).getByLabelText("Notes") as HTMLInputElement).value).toBe("After dinner");
+  });
+
+  it("does not offer a group the viewer cannot write", async () => {
+    const user = userEvent.setup();
+    state.queries.set(listGroupsRef, {
+      groups: [
+        { id: "g1", name: "Personal", isDefault: true, role: "owner", canInvite: true },
+        { id: "g3", name: "Shared view", role: "viewer", canInvite: false },
+      ],
+      me: { id: "u1", name: "Ada Lovelace", email: "ada@example.com" },
+    });
+    renderShell("tasks");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
+    const form = screen.getByLabelText("New task");
+    const group = within(form).getByLabelText("Group") as HTMLSelectElement;
+    expect(group.value).toBe("g1");
+    expect(within(form).queryByRole("option", { name: "Shared view" })).toBeNull();
+    expect(within(form).getByRole("option", { name: "Personal (default)" })).toBeTruthy();
+  });
+
   it("creates a task", async () => {
     const user = userEvent.setup();
     renderShell("tasks");

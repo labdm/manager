@@ -372,6 +372,108 @@ describe("M1 task facts contract tests", () => {
   });
 });
 
+describe("task group and category", () => {
+  it("persists a group and category through create, read, and update", async () => {
+    const { db } = fakeDb();
+    const shared = await db.insert("spaces", {
+      ownerId: OWNER,
+      name: "Household",
+      isDefault: false,
+      createdAt: 1,
+    });
+    await db.insert("spaceMembers", {
+      spaceId: shared,
+      userId: OWNER,
+      role: "owner",
+      canInvite: true,
+      createdAt: 1,
+    });
+    const kitchen = await db.insert("categories", {
+      ownerId: OWNER,
+      groupId: shared,
+      name: "Kitchen",
+      slug: "kitchen",
+    });
+    const created = await createTask(db, OWNER, {
+      title: "Wash up",
+      notes: "After dinner",
+      groupId: shared as Id<"spaces">,
+      categoryId: kitchen as Id<"categories">,
+    });
+    expect(created.groupId).toBe(shared);
+    expect(created.categoryId).toBe(kitchen);
+    expect(created.notes).toBe("After dinner");
+
+    const found = (await listTasks(db, OWNER)).find((item) => item.id === created.id);
+    expect(found?.groupId).toBe(shared);
+    expect(found?.categoryId).toBe(kitchen);
+    expect(found?.notes).toBe("After dinner");
+
+    const home = await db.insert("categories", {
+      ownerId: OWNER,
+      groupId: OWNER_GROUP,
+      name: "Home",
+      slug: "home",
+    });
+    const updated = await updateTask(db, OWNER, created.id, {
+      groupId: OWNER_GROUP,
+      categoryId: home as Id<"categories">,
+    });
+    expect(updated.groupId).toBe(OWNER_GROUP);
+    expect(updated.categoryId).toBe(home);
+
+    const reread = (await listTasks(db, OWNER)).find((item) => item.id === created.id);
+    expect(reread?.groupId).toBe(OWNER_GROUP);
+    expect(reread?.categoryId).toBe(home);
+
+    await updateTask(db, OWNER, created.id, {
+      groupId: shared as Id<"spaces">,
+      categoryId: kitchen as Id<"categories">,
+    });
+    const kept = await updateTask(db, OWNER, created.id, {
+      categoryId: kitchen as Id<"categories">,
+      notes: "Still the kitchen",
+    });
+    expect(kept.groupId).toBe(shared);
+    expect(kept.categoryId).toBe(kitchen);
+    expect(kept.notes).toBe("Still the kitchen");
+    expect((await listTasks(db, OWNER)).find((item) => item.id === created.id)?.groupId).toBe(shared);
+  });
+
+  it("clears a category that belongs to the previous group when the group changes", async () => {
+    const { db } = fakeDb();
+    const shared = await db.insert("spaces", {
+      ownerId: OWNER,
+      name: "Household",
+      isDefault: false,
+      createdAt: 1,
+    });
+    await db.insert("spaceMembers", {
+      spaceId: shared,
+      userId: OWNER,
+      role: "owner",
+      canInvite: true,
+      createdAt: 1,
+    });
+    const kitchen = await db.insert("categories", {
+      ownerId: OWNER,
+      groupId: shared,
+      name: "Kitchen",
+      slug: "kitchen",
+    });
+    const created = await createTask(db, OWNER, {
+      title: "Wash up",
+      groupId: shared as Id<"spaces">,
+      categoryId: kitchen as Id<"categories">,
+    });
+
+    const moved = await updateTask(db, OWNER, created.id, { groupId: OWNER_GROUP });
+    expect(moved.groupId).toBe(OWNER_GROUP);
+    expect(moved.categoryId).toBeUndefined();
+    expect((await listTasks(db, OWNER)).find((item) => item.id === created.id)?.categoryId).toBeUndefined();
+  });
+});
+
 describe("public task surface", () => {
   it("exports the mutations the Apple client calls", () => {
     const source = readFileSync(new URL("../convex/tasks.ts", import.meta.url), "utf8");

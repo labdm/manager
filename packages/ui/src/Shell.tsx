@@ -121,6 +121,7 @@ import {
   taskUpdatePayloadFromForm,
   activityVisible,
   answerableInvites,
+  categoryRecord,
   inviteToRow,
 } from "./shellFacts";
 import {
@@ -216,6 +217,8 @@ function DetailHeader({ onBack, onEdit }: { onBack: () => void; onEdit?: () => v
 function RowDetail({
   row,
   tasks,
+  groupName,
+  categoryName,
   onBack,
   onEdit,
   onAction,
@@ -226,6 +229,8 @@ function RowDetail({
 }: {
   row: FeedRow;
   tasks: ReadonlyArray<{ id: string; title: string }>;
+  groupName?: string | null;
+  categoryName?: string | null;
   onBack: () => void;
   onEdit?: () => void;
   onAction: () => void;
@@ -251,6 +256,12 @@ function RowDetail({
         </ul>
       ) : null}
       <dl className="flex flex-col gap-2 text-sm">
+        {row.type === "task" && groupName ? (
+          <div><dt className="inline font-medium">Group: </dt><dd className="inline">{groupName}</dd></div>
+        ) : null}
+        {row.type === "task" && categoryName ? (
+          <div><dt className="inline font-medium">Category: </dt><dd className="inline">{categoryName}</dd></div>
+        ) : null}
         {row.progress ? (
           <div><dt className="inline font-medium">Progress: </dt><dd className="inline">{row.progress}</dd></div>
         ) : null}
@@ -657,8 +668,22 @@ export function Shell({
     [alertsSubscription.data],
   );
   const groups = groupsSubscription.data?.groups ?? [];
+  const writableGroups = groups.filter(
+    (group) =>
+      !group.role || group.role === "owner" || group.role === "admin" || group.role === "editor",
+  );
+  const writableDefaultGroupId =
+    (groupId && writableGroups.some((group) => group.id === groupId) ? groupId : undefined) ??
+    writableGroups.find((group) => group.isDefault)?.id ??
+    writableGroups[0]?.id;
   const invites = invitesSubscription.data?.invites ?? [];
-  const categories = Array.isArray(categoriesSubscription.data) ? categoriesSubscription.data : [];
+  const categories = useMemo(
+    () =>
+      Array.isArray(categoriesSubscription.data)
+        ? categoriesSubscription.data.map(categoryRecord)
+        : [],
+    [categoriesSubscription.data],
+  );
   const resources = Array.isArray(resourcesSubscription.data) ? resourcesSubscription.data : [];
   const routings = routingsSubscription.data?.routings ?? [];
   const meFromGroups = groupsSubscription.data?.me;
@@ -1294,9 +1319,10 @@ export function Shell({
     return {
       title: row.title,
       itemKind: calendarKindFromTitle(row.title) ?? "task",
+      groupId: (task?.groupId ?? row.groupId) || undefined,
       startsAt: timestampToDateTimeLocal(plannedStart ?? task?.remindAt ?? null),
       endsAt: "",
-      categoryId: task?.categoryId ?? row.categoryId ?? undefined,
+      categoryId: (task?.categoryId ?? row.categoryId) || undefined,
       notes: row.body ?? task?.notes ?? "",
       location: task?.location ?? "",
       deadline: timestampToDateTimeLocal(task?.deadlineAt ?? null),
@@ -1545,6 +1571,9 @@ export function Shell({
         return (
           <TaskForm
             categories={categories}
+            categoriesReady={categoriesSubscription.data !== undefined}
+            groups={writableGroups}
+            defaultGroupId={writableDefaultGroupId}
             onSubmit={(draft) => void submitTask(draft)}
             onCancel={resetPanes}
             error={error}
@@ -1555,6 +1584,16 @@ export function Shell({
           <TaskForm
             editing
             categories={categories}
+            categoriesReady={categoriesSubscription.data !== undefined}
+            groups={
+              editingRow?.groupId && !writableGroups.some((group) => group.id === editingRow.groupId)
+                ? [
+                    ...writableGroups,
+                    ...groups.filter((group) => group.id === editingRow.groupId),
+                  ]
+                : writableGroups
+            }
+            defaultGroupId={writableDefaultGroupId}
             initialDraft={editingRow ? taskDraftFromRow(editingRow) : emptyTaskDraft()}
             onSubmit={(draft) => void submitTaskEdit(draft)}
             onCancel={resetPanes}
@@ -1956,6 +1995,11 @@ export function Shell({
                   ) : selected ? (
                     <RowDetail
                       row={selected}
+                      groupName={groups.find((item) => item.id === selected.groupId)?.name}
+                      categoryName={
+                        categories.find((item) => item.id === selected.categoryId)?.name ??
+                        categories.find((item) => item.id === selected.categoryId)?.title
+                      }
                       tasks={(board?.tasks ?? []).map((task) => ({ id: String(task.id), title: task.title }))}
                       onBack={resetPanes}
                       onEdit={

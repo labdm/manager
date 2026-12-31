@@ -1,7 +1,7 @@
 import type { Id } from "@manager/backend/convex/_generated/dataModel";
 import type { AchievementCounts, AlertItem, BoardSlice, BoardTask, QuestItem, QuestionItem } from "./homeTypes";
 import { ZERO_ACHIEVEMENTS } from "./homeApi";
-import type { Chip, FeedRow, GroupItem, InviteItem, ActivityValue, TaskFormDraft } from "./shellTypes";
+import type { Chip, FeedRow, GroupItem, InviteItem, ActivityValue, CategoryRecord, TaskFormDraft } from "./shellTypes";
 import {
   civilDayToTimestamp,
   dateTimeLocalToTimestamp,
@@ -74,6 +74,18 @@ export const COLOR_OPTIONS = Object.keys(COLOR_CLASSES).map((id) => ({
   label: id.charAt(0).toUpperCase() + id.slice(1),
 }));
 
+/** categories:list returns Convex docs (`_id`). The form options need `id`. */
+export function categoryRecord(row: CategoryRecord & { _id?: string }): CategoryRecord {
+  return {
+    id: String(row.id || row._id || ""),
+    name: row.name,
+    title: row.title,
+    icon: row.icon ?? null,
+    color: row.color ?? null,
+    groupId: row.groupId ?? null,
+  };
+}
+
 export function colorClass(token: string | null | undefined): string {
   return COLOR_CLASSES[token ?? ""] ?? COLOR_CLASSES.gray;
 }
@@ -115,6 +127,7 @@ export function taskToRow(task: BoardTask, locallySeen: ReadonlySet<string>, now
     categoryId: task.categoryId,
     categoryIcon: task.categoryIcon,
     categoryColor: task.categoryColor,
+    groupId: task.groupId,
     progress:
       task.progression?.current != null && task.progression?.target != null
         ? `${task.progression.current} / ${task.progression.target}`
@@ -300,6 +313,7 @@ export function taskPayloadFromForm(draft: TaskFormDraft, timezone?: string) {
   return {
     ...base,
     timezone,
+    ...(draft.groupId ? { groupId: draft.groupId } : {}),
     ...(draft.categoryId ? { categoryId: draft.categoryId } : {}),
     routineKind: draft.routine,
     ...(draft.routine === "interval"
@@ -326,6 +340,7 @@ export function taskUpdatePayloadFromForm(id: string, draft: TaskFormDraft) {
   const remindMinutes = timeStrToMinutes(draft.remindTime);
   return {
     ...base,
+    ...(draft.groupId ? { groupId: draft.groupId } : {}),
     categoryId: draft.categoryId ?? null,
     routineKind: draft.routine,
     ...(draft.routine === "interval"

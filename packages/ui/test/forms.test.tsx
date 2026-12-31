@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppearanceForm, MessageForm, TaskForm } from "../src/Forms";
@@ -66,6 +66,201 @@ describe("entity forms", () => {
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ categoryId: "cat-1", notes: "Use the blue can" }),
     );
+  });
+
+  it("keeps kind and notes while choosing a group and category", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(
+      <TaskForm
+        categories={[
+          { id: "cat-1", name: "Home", groupId: "g1" },
+          { id: "cat-2", name: "Kitchen", groupId: "g2" },
+        ]}
+        groups={[
+          { id: "g1", name: "Personal", isDefault: true },
+          { id: "g2", name: "Household" },
+        ]}
+        defaultGroupId="g1"
+        onSubmit={onSubmit}
+        onCancel={noop}
+      />,
+    );
+
+    expect(screen.getByLabelText("Kind")).toBeTruthy();
+    await user.type(screen.getByLabelText("Title"), "Wash up");
+    await user.type(screen.getByLabelText("Notes"), "After dinner");
+    await user.selectOptions(screen.getByLabelText("Group"), "g2");
+    await user.selectOptions(screen.getByLabelText("Category"), "cat-2");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        itemKind: "task",
+        groupId: "g2",
+        categoryId: "cat-2",
+        notes: "After dinner",
+      }),
+    );
+  });
+
+  it("shows the saved group and category on edit", () => {
+    render(
+      <TaskForm
+        editing
+        categories={[{ id: "cat-2", name: "Kitchen", groupId: "g2" }]}
+        groups={[
+          { id: "g1", name: "Personal", isDefault: true },
+          { id: "g2", name: "Household" },
+        ]}
+        onSubmit={noop}
+        onCancel={noop}
+        initialDraft={{
+          title: "Wash up",
+          itemKind: "task",
+          groupId: "g2",
+          categoryId: "cat-2",
+          notes: "After dinner",
+          plannedDay: "",
+          startsAt: "",
+          endsAt: "",
+          routine: "none",
+          every: 2,
+          everyUnit: "weeks",
+          waiting: false,
+          waitingReason: "",
+          remindAt: "",
+          remindTime: "",
+        }}
+      />,
+    );
+
+    const form = screen.getByLabelText("Edit task");
+    expect((within(form).getByLabelText("Kind") as HTMLSelectElement).value).toBe("task");
+    expect((within(form).getByLabelText("Group") as HTMLSelectElement).value).toBe("g2");
+    expect((within(form).getByLabelText("Category") as HTMLSelectElement).value).toBe("cat-2");
+    expect((within(form).getByLabelText("Notes") as HTMLInputElement).value).toBe("After dinner");
+  });
+
+  it("clears a category that does not belong once the default group arrives", async () => {
+    const categories = [
+      { id: "cat-home", name: "Home", groupId: "g1" },
+      { id: "cat-kitchen", name: "Kitchen", groupId: "g2" },
+    ];
+    const { rerender } = render(
+      <TaskForm
+        categories={categories}
+        groups={[]}
+        initialDraft={{
+          title: "Wash up",
+          itemKind: "task",
+          categoryId: "cat-kitchen",
+          plannedDay: "",
+          startsAt: "",
+          endsAt: "",
+          routine: "none",
+          every: 2,
+          everyUnit: "weeks",
+          waiting: false,
+          waitingReason: "",
+          remindAt: "",
+          remindTime: "",
+        }}
+        onSubmit={noop}
+        onCancel={noop}
+      />,
+    );
+
+    expect(screen.queryByRole("option", { name: "Kitchen" })).toBeNull();
+
+    rerender(
+      <TaskForm
+        categories={categories}
+        groups={[
+          { id: "g1", name: "Personal", isDefault: true },
+          { id: "g2", name: "Household" },
+        ]}
+        defaultGroupId="g1"
+        onSubmit={noop}
+        onCancel={noop}
+      />,
+    );
+
+    await waitFor(() => {
+      expect((screen.getByLabelText("Group") as HTMLSelectElement).value).toBe("g1");
+      expect((screen.getByLabelText("Category") as HTMLSelectElement).value).toBe("");
+    });
+    expect(screen.getByRole("option", { name: "Home" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Kitchen" })).toBeNull();
+  });
+
+  it("keeps a saved category until the list loads, then clears one from another group", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const draft = {
+      title: "Wash up",
+      itemKind: "task" as const,
+      groupId: "g2",
+      categoryId: "cat-kitchen",
+      plannedDay: "",
+      startsAt: "",
+      endsAt: "",
+      routine: "none" as const,
+      every: 2,
+      everyUnit: "weeks" as const,
+      waiting: false,
+      waitingReason: "",
+      remindAt: "",
+      remindTime: "",
+    };
+    const groups = [
+      { id: "g1", name: "Personal", isDefault: true },
+      { id: "g2", name: "Household" },
+    ];
+    const { rerender } = render(
+      <TaskForm
+        editing
+        categories={[]}
+        categoriesReady={false}
+        groups={groups}
+        initialDraft={draft}
+        onSubmit={onSubmit}
+        onCancel={noop}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Save task" }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ groupId: "g2", categoryId: "cat-kitchen" }),
+    );
+
+    rerender(
+      <TaskForm
+        editing
+        categories={[{ id: "cat-kitchen", name: "Kitchen", groupId: "g2" }]}
+        categoriesReady
+        groups={groups}
+        initialDraft={draft}
+        onSubmit={onSubmit}
+        onCancel={noop}
+      />,
+    );
+    expect((screen.getByLabelText("Category") as HTMLSelectElement).value).toBe("cat-kitchen");
+
+    rerender(
+      <TaskForm
+        editing
+        categories={[{ id: "cat-kitchen", name: "Kitchen", groupId: "g1" }]}
+        categoriesReady
+        groups={groups}
+        initialDraft={draft}
+        onSubmit={onSubmit}
+        onCancel={noop}
+      />,
+    );
+    await waitFor(() => {
+      expect((screen.getByLabelText("Category") as HTMLSelectElement).value).toBe("");
+    });
   });
 
   it("files a lesson on the calendar", async () => {
