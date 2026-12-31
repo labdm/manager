@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export function isIos(): boolean {
   if (typeof navigator === "undefined") return false;
@@ -187,4 +187,62 @@ export async function localPushEndpoint(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** Resolves when `work` settles or after `timeoutMs`, whichever comes first. */
+export async function withTimeout(work: Promise<unknown>, timeoutMs: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      work.catch(() => undefined),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+/**
+ * Drops this device's push subscription before sign-out: deletes the saved
+ * endpoint server-side and always unsubscribes locally, even when the server
+ * call fails. Bounded by a timeout so a hung service-worker lookup or an
+ * offline mutation can never block sign-out itself; any cleanup still in
+ * flight continues in the background.
+ */
+export async function dropPushSubscriptionBeforeSignOut(
+  removeSaved: (endpoint: string) => Promise<unknown>,
+  timeoutMs = 3_000,
+): Promise<void> {
+  const cleanup = (async () => {
+    const endpoint = await localPushEndpoint();
+    try {
+      if (endpoint) await removeSaved(endpoint);
+    } finally {
+      await unsubscribeFromPush().catch(() => undefined);
+    }
+  })();
+  await withTimeout(cleanup, timeoutMs);
+}
+
+/**
+ * Covers sign-out paths that bypass the Settings button (the Clerk account
+ * menu, session expiry): once a signed-in session ends, unsubscribe this
+ * device locally so the previous account's reminders stop arriving. The
+ * saved server row is dropped by the push service returning 410 on the
+ * next send, which sendToUser already cleans up.
+ */
+export function useDropPushOnSignOut(isSignedIn: boolean | undefined): void {
+  const wasSignedIn = useRef(false);
+  useEffect(() => {
+    if (isSignedIn) {
+      wasSignedIn.current = true;
+      return;
+    }
+    if (isSignedIn === false && wasSignedIn.current) {
+      wasSignedIn.current = false;
+      void unsubscribeFromPush().catch(() => undefined);
+    }
+  }, [isSignedIn]);
 }

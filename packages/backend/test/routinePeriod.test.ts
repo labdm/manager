@@ -120,6 +120,21 @@ describe("routine periods", () => {
     const afterThatReminder = nextReminderAt(at + 60_000, ZONE, { kind: "daily" }, remindMinutes, resetMinute);
     expect(afterThatReminder).toBe(Date.UTC(2026, 0, 16, 0, 0));
   });
+
+  it("skips missed periods when a reminder is recovered late", () => {
+    // Daily 09:00 Warsaw (UTC+1 in January). The accepted reminder was due
+    // 2026-01-10, but delivery only recovered on 2026-01-15 at 08:00 local.
+    const acceptedRemindAt = Date.UTC(2026, 0, 10, 8, 0);
+    const recoveredAt = Date.UTC(2026, 0, 15, 7, 0);
+    const next = nextReminderAt(
+      Math.max(acceptedRemindAt + 1, recoveredAt),
+      ZONE,
+      { kind: "daily" },
+      9 * 60,
+    );
+    // Next is today 09:00 local, not a replay of the 11th-14th.
+    expect(next).toBe(Date.UTC(2026, 0, 15, 8, 0));
+  });
 });
 
 describe("completion records reset a routine without a cron", () => {

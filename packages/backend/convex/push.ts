@@ -151,8 +151,10 @@ async function scheduleNextReminder(
   const routine = readRoutine(task);
   if (task.remindMinutes === undefined || routine.kind === "none") return;
   const zone = task.routineTimezone || DEFAULT_TIMEZONE;
+  // Anchor at now, not the (possibly long-past) accepted instant, so a
+  // reminder recovered after a long outage does not replay missed periods.
   const next = nextReminderAt(
-    expectedRemindAt + 1,
+    Math.max(expectedRemindAt + 1, Date.now()),
     zone,
     { ...routine, anchorOn: task.routineAnchor },
     task.remindMinutes,
@@ -185,20 +187,24 @@ async function claimReminder(
   const routine = readRoutine(task);
   const zone = task.routineTimezone || DEFAULT_TIMEZONE;
   const resetMinute = await resetMinuteFor(ctx.db, task.ownerId);
-  const current =
+  // Judge completion for the period the reminder belongs to, but only sync
+  // the stored done flag when that is still the current period. A late
+  // reminder must not overwrite the current period's completion state.
+  const reminderPeriod =
     routine.kind === "none" ? null : periodId(routine, expectedRemindAt, zone, resetMinute);
+  const currentPeriod =
+    routine.kind === "none" ? null : periodId(routine, Date.now(), zone, resetMinute);
   let alreadyDone = routine.kind === "none" && task.done === true;
-  if (current) {
+  if (reminderPeriod) {
     const rows = await ctx.db
       .query("taskCompletions")
-      .withIndex("by_task_period", (q) => q.eq("taskId", task._id).eq("periodId", current))
+      .withIndex("by_task_period", (q) => q.eq("taskId", task._id).eq("periodId", reminderPeriod))
       .collect();
     alreadyDone = rows.length > 0;
-    const storedDone = rows.length > 0;
-    if (task.done !== storedDone) {
+    if (reminderPeriod === currentPeriod && task.done !== alreadyDone) {
       await ctx.db.patch(task._id, {
-        done: storedDone,
-        completedAt: storedDone ? task.completedAt : undefined,
+        done: alreadyDone,
+        completedAt: alreadyDone ? task.completedAt : undefined,
       });
     }
   }
@@ -207,7 +213,8 @@ async function claimReminder(
     await scheduleNextReminder(ctx, task, expectedRemindAt);
     return true;
   }
-  await ctx.db.patch(task._id, { reminderAttemptAt: Date.now() });
+  const attemptAt = Date.now();
+  await ctx.db.patch(task._id, { reminderAttemptAt: attemptAt });
   await ctx.scheduler.runAfter(0, internal.pushNode.sendToUser, {
     userId: task.ownerId,
     title: task.title,
@@ -218,6 +225,7 @@ async function claimReminder(
     requestedAt: expectedRemindAt,
     taskId: task._id,
     remindAt: expectedRemindAt,
+    reminderAttemptAt: attemptAt,
   });
   return true;
 }
@@ -239,11 +247,13 @@ export const markReminderAccepted = internalMutation({
 
 /** Lets the next pass retry a reminder the push service did not accept. */
 export const releaseReminderAttempt = internalMutation({
-  args: { taskId: v.id("tasks"), remindAt: v.number() },
+  args: { taskId: v.id("tasks"), remindAt: v.number(), attemptAt: v.number() },
   handler: async (ctx, args) => {
     const task = await ctx.db.get(args.taskId);
     if (!task || task.remindAt !== args.remindAt) return;
     if (task.remindedAt === args.remindAt) return;
+    // A newer attempt may already be in flight; only release our own lock.
+    if (task.reminderAttemptAt !== args.attemptAt) return;
     await ctx.db.patch(task._id, { reminderAttemptAt: undefined });
   },
 });
