@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { findCurrentUser, requireUser } from "./users";
 import { rollOwner } from "./lib/rollService";
 import {
@@ -52,14 +53,24 @@ export const reconcile = mutation({
 });
 
 /** One sweep for every user. Called by the cron, never by a client. */
+const RECONCILE_BATCH = 25;
+
 export const reconcileAll = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const users = await ctx.db.query("users").collect();
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const page = await ctx.db.query("users").paginate({
+      cursor: args.cursor ?? null,
+      numItems: RECONCILE_BATCH,
+    });
     const now = Date.now();
-    for (const user of users) {
+    for (const user of page.page) {
       await rollOwner(ctx.db, user._id, now);
     }
-    return { users: users.length };
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.recurrences.reconcileAll, {
+        cursor: page.continueCursor,
+      });
+    }
+    return { users: page.page.length, done: page.isDone };
   },
 });

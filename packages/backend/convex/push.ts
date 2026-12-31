@@ -265,15 +265,22 @@ export const deliverOne = internalMutation({
   },
 });
 
+const DELIVER_DUE_BATCH = 200;
+
 export const deliverDue = internalMutation({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
-    const tasks = await ctx.db.query("tasks").collect();
+    const tasks = await ctx.db
+      .query("tasks")
+      .withIndex("by_remind_at", (q) => q.gt("remindAt", 0).lte("remindAt", now))
+      .take(DELIVER_DUE_BATCH);
     for (const task of tasks) {
       if (task.deletedAt !== undefined || task.remindAt === undefined) continue;
-      if (task.remindAt > now) continue;
       await claimReminder(ctx, task._id, task.remindAt);
+    }
+    if (tasks.length === DELIVER_DUE_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.push.deliverDue, {});
     }
   },
 });

@@ -1,12 +1,11 @@
 import { ClerkProvider, useAuth } from "@clerk/react";
-import { AppErrorBoundary, GlobalErrorReporter } from "@manager/ui";
+import { AppErrorBoundary, GlobalErrorReporter } from "@manager/ui/errors";
 import { RouterProvider } from "@tanstack/react-router";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { webConfigError } from "./config";
-import { PreviewPage } from "./preview";
 import { router } from "./router";
 import { installSafeArea } from "./safeArea";
 import { installZoomLock } from "./zoomLock";
@@ -21,7 +20,9 @@ const root = document.getElementById("root");
 if (!root) throw new Error("Root element missing");
 
 if (import.meta.env.DEV && window.location.pathname === "/preview") {
-  createRoot(root).render(<PreviewPage />);
+  void import("./preview").then(({ PreviewPage }) => {
+    createRoot(root).render(<PreviewPage />);
+  });
 } else if (configError || !convexUrl || !clerkPublishableKey) {
   createRoot(root).render(
     <main className="shell">

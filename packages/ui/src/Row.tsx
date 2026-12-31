@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
-import { resolveLucideIcon } from "./iconCatalog";
+import { useLucideIcon } from "./iconCatalog";
 import { cn } from "./lib/utils";
 import {
   dragOffset,
@@ -81,7 +81,8 @@ export function ProductRow({
     row.type === "task"
       ? ROUTINE_ICONS[(row.routineKind as keyof typeof ROUTINE_ICONS) ?? "none"] ?? Swords
       : null;
-  const CategoryIcon = row.categoryIcon ? resolveLucideIcon(row.categoryIcon) : null;
+  const categoryIcon = useLucideIcon(row.categoryIcon);
+  const CategoryIcon = row.categoryIcon ? categoryIcon : null;
   const settled = row.type === "task" && row.done && !row.waiting;
   const activeTask = row.type === "task" && !row.done && !row.waiting;
   const canRight = Boolean(swipe?.right);

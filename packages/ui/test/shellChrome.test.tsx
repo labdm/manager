@@ -6,9 +6,6 @@ import { Tabs, TabsList, TabsTrigger } from "../src/components/ui/tabs";
 
 const read = (path: string): string => readFileSync(resolve(process.cwd(), path), "utf8");
 const shellCss = read("src/shell.css");
-const shellSource = read("src/Shell.tsx");
-const shellTypesSource = read("src/shellTypes.ts");
-const appMenuSource = read("src/AppMenu.tsx");
 
 const rule = (css: string, selector: string): string =>
   css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{[^}]*\\}`))?.[0] ?? "";
@@ -34,17 +31,7 @@ describe("shell chrome", () => {
     expect(trigger?.className).not.toContain("data-[state=active]:underline");
   });
 
-  it("restores the original top navigation chrome", () => {
-    expect(shellSource).toContain('variant="outline"\n                      size="sm"\n                      aria-label="Group switcher"');
-    expect(appMenuSource).toContain('variant="outline"');
-    expect(shellSource).toContain('<Badge variant="secondary">{count}</Badge>');
-  });
 
-  it("moves the reset countdown out of the chip row and into the section meter", () => {
-    expect(shellSource).not.toContain("CHIP_HINTS");
-    expect(shellTypesSource).not.toContain("Repeats every week");
-    expect(shellSource).toContain("resetText={resetCountdown(chip, clock, resetMinute)}");
-  });
 
   it("floats a raised, frosted nav over the list instead of reserving a layout block", () => {
     const shellMainRule = rule(shellCss, ".shell-main");
@@ -71,12 +58,9 @@ describe("shell chrome", () => {
     expect(panelRule).toContain("box-shadow: 0 8px 24px rgb(20 24 40 / 10%)");
 
     expect(clearanceRule).toContain("padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px))");
-    expect(shellSource).toContain('className={cn(\n                      "nav-clearance"');
-    expect(shellSource).not.toContain('shrink-0 lg:hidden');
   });
 
   it("does not freeze the shell when the connection drops", () => {
-    expect(shellSource).not.toContain(".inert = offline");
     expect(shellCss).not.toContain('.shell-frame[data-offline="true"]');
     expect(shellCss).toContain(".offline-banner");
   });

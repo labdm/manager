@@ -1,10 +1,13 @@
 {
   "name": "@manager/ui",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./download": "./src/DownloadPage.tsx",
+    "./errors": "./src/ErrorReporting.tsx",
+    "./tasks": "./src/TasksPage.tsx"
   },
   "scripts": {
     "lint": "eslint .",

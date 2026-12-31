@@ -52,6 +52,7 @@ import type * as questions from "../questions.js";
 import type * as quests from "../quests.js";
 import type * as recurrences from "../recurrences.js";
 import type * as resources from "../resources.js";
+import type * as retention from "../retention.js";
 import type * as routings from "../routings.js";
 import type * as tasks from "../tasks.js";
 import type * as users from "../users.js";
@@ -108,6 +109,7 @@ declare const fullApi: ApiFromModules<{
   quests: typeof quests;
   recurrences: typeof recurrences;
   resources: typeof resources;
+  retention: typeof retention;
   routings: typeof routings;
   tasks: typeof tasks;
   users: typeof users;

@@ -24,6 +24,11 @@ describe("build version", () => {
     try {
       mkdirSync(join(dir, "assets"));
       writeFileSync(join(dir, "assets", "index-abc.js"), "export {}");
+      writeFileSync(join(dir, "assets", "icons-xyz.js"), "export {}");
+      writeFileSync(
+        join(dir, "index.html"),
+        '<script type="module" src="/assets/index-abc.js"></script>',
+      );
       writeFileSync(
         join(dir, "sw.js"),
         'const BUILD = "__MANAGER_VERSION__";\nconst SHA = "__MANAGER_SHA__";\nconst ASSETS = "__MANAGER_ASSET_LIST__";\n',
@@ -38,6 +43,8 @@ describe("build version", () => {
       expect(sw).toContain('const BUILD = "0.1.10";');
       expect(sw).toContain('const SHA = "abcdef0";');
       expect(sw).toContain('const ASSETS = ["/assets/index-abc.js"];');
+      // Lazy chunks are runtime-cached, not precached at install.
+      expect(sw).not.toContain("icons-xyz");
       expect(sw).not.toContain("__MANAGER_VERSION__");
       expect(sw).not.toContain("__MANAGER_ASSET_LIST__");
 

@@ -102,6 +102,16 @@ export const list = mutation({
   },
 });
 
+/** One task by id. Null when deleted, finished, or in an unreadable group. */
+export const get = mutation({
+  args: { ...proofArgs, id: v.id("tasks") },
+  handler: async (ctx, args) => {
+    const user = await requireMcpUser(ctx, args);
+    await reconcileOwner(ctx.db, user._id);
+    return await taskService.getTask(ctx.db, user._id, args.id);
+  },
+});
+
 export const create = mutation({
   args: {
     ...proofArgs,

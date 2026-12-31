@@ -74,10 +74,11 @@ export const runOne = internalMutation({
 export const runDue = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const rows = await ctx.db.query("routings").collect();
-    const due = rows.filter(
-      (row) => row.deletedAt === undefined && row.trigger.type === "cron",
-    );
+    const rows = await ctx.db
+      .query("routings")
+      .withIndex("by_trigger_type", (q) => q.eq("trigger.type", "cron"))
+      .take(500);
+    const due = rows.filter((row) => row.deletedAt === undefined);
     for (const row of due) {
       await ctx.scheduler.runAfter(0, internal.routings.runOne, {
         routingId: row._id,

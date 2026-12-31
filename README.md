@@ -42,12 +42,16 @@ https://manager.labdm.dev/mcp
 }
 ```
 
-The first connection opens Clerk OAuth in your browser. Sign in, then ask your agent to manage your tasks. Available tools:
+The first connection opens Clerk OAuth in your browser. Sign in, then ask your agent to manage your tasks. Available tools (34):
 
-- `whoami` — check the authenticated user and role
-- `create_task` — add a task (optional `dueAt`)
-- `list_tasks` — read your tasks
-- `complete_task`, `reopen_task`, `delete_task` — update them
+- Identity: `whoami`
+- Tasks: `list_tasks`, `get_task`, `create_task`, `update_task`, `complete_task`, `reopen_task`, `set_task_waiting`, `unblock_task`, `delete_task`
+- Recurrences: `create_recurrence`, `list_recurrences`
+- Board and views: `get_slice`, `create_view`, `attach`, `detach`, `pin`, `unpin`, `include`, `exclude`
+- Progressions and quests: `create_progression`, `log_progress`, `create_quest`, `add_quest_step`
+- Questions and alerts: `create_question`, `answer_question`, `create_alert`
+- Resources: `create_resource`, `list_resources`, `set_task_resource_effect`
+- Groups and automations: `create_group`, `invite`, `create_routing`, `list_routings`
 
 OAuth metadata is published at `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource/mcp`. Sign in on the web app at [manager.labdm.dev](https://manager.labdm.dev); native clients and download links are listed on the [download page](https://manager.labdm.dev/download).
 

@@ -1,5 +1,6 @@
 import { UserButton } from "@clerk/react";
-import { DownloadPage, TasksPage } from "@manager/ui";
+import { TasksPage } from "@manager/ui/tasks";
+import { lazy, Suspense } from "react";
 import {
   Outlet,
   createRootRoute,
@@ -8,7 +9,12 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { buildInfo } from "./buildInfo";
-import { PreviewPage } from "./preview";
+const DownloadPage = lazy(() =>
+  import("@manager/ui/download").then((module) => ({ default: module.DownloadPage })),
+);
+const PreviewPage = lazy(() =>
+  import("./preview").then((module) => ({ default: module.PreviewPage })),
+);
 import { PwaUpdate } from "./pwa";
 import { UpdateProvider, useUpdate } from "./update";
 
@@ -67,14 +73,20 @@ const downloadRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/download",
   component: () => (
-    <DownloadPage deployEnv={import.meta.env.VITE_DEPLOY_ENV} />
+    <Suspense fallback={null}>
+      <DownloadPage deployEnv={import.meta.env.VITE_DEPLOY_ENV} />
+    </Suspense>
   ),
 });
 
 const previewRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/preview",
-  component: PreviewPage,
+  component: () => (
+    <Suspense fallback={null}>
+      <PreviewPage />
+    </Suspense>
+  ),
 });
 
 // Account management moved into the Clerk popover in the menu drawer.
